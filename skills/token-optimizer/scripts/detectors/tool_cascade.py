@@ -1,6 +1,6 @@
 """Tool cascade detector: 3+ consecutive tool errors forming an error chain."""
 
-import json
+from detectors import jsonl_records
 
 
 def detect_tool_cascade(session_data):
@@ -17,13 +17,7 @@ def detect_tool_cascade(session_data):
     streaks = []
 
     try:
-        with open(jsonl_path, "r", encoding="utf-8", errors="replace") as f:
-            for line in f:
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-
+        for record in jsonl_records(session_data):  # fork: parsed once per run (detectors/__init__.py)
                 if record.get("type") != "tool_result":
                     continue
 

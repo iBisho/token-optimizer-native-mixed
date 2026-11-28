@@ -30,16 +30,22 @@ _TRIAGE_MIN_TOKENS = 5000
 def run_all_detectors(session_data):
     """Run all session and config detectors. Returns sorted findings list."""
     findings = []
-    for d in ALL_DETECTORS:
-        try:
-            results = d["fn"](session_data)
-            for r in (results or []):
-                if r.get("always_show") or r.get("confidence", 0) > 0.3:
-                    findings.append(r)
-        except Exception as e:
-            import sys
-            print(f"[token-optimizer] detector {d['name']} failed: {type(e).__name__}: {e}", file=sys.stderr)
-            continue
+    from detectors import preload_records, _RECORDS_KEY
+    preloaded = preload_records(session_data)
+    try:
+        for d in ALL_DETECTORS:
+            try:
+                results = d["fn"](session_data)
+                for r in (results or []):
+                    if r.get("always_show") or r.get("confidence", 0) > 0.3:
+                        findings.append(r)
+            except Exception as e:
+                import sys
+                print(f"[token-optimizer] detector {d['name']} failed: {type(e).__name__}: {e}", file=sys.stderr)
+                continue
+    finally:
+        if preloaded:
+            session_data.pop(_RECORDS_KEY, None)
     findings.sort(key=lambda f: f.get("confidence", 0), reverse=True)
     # Deduplicate config-check findings (always_show=True) only. Session-data
     # detectors may legitimately emit multiple distinct findings with one name.

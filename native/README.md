@@ -270,6 +270,10 @@ Native layer:
   fully indexed large transcript.
 - `_measure/nudge_followthrough.py`: `_project_index` warms, `_rows` reads `nudge`.
 - `_measure/daemon.py`: `_native_procs_csv` replaces the three PowerShell calls.
+- `_measure/cache_policy.py`: `coach` warms the native parsers for 30 days
+  first (`native_index.warm_window`), as a dashboard regen does.
+- `detectors/`: `run_all_detectors` parses a transcript once (up to 64 MB)
+  for the five transcript detectors instead of once per detector.
 - `credential_patterns.py`, `_measure/continuity.py`: the hook shortcuts of
   "Hook handlers" above (`native_index.git_head` holds the `.git` reader).
 

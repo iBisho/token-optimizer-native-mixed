@@ -6381,9 +6381,9 @@ def _recs_cli(argv):
 
 
 def _coach_cli(args):
-    """`measure.py coach [--json] [--focus F]` handler (extracted verbatim
-    from the __main__ dispatch so tests can drive the JSON surface)."""
+    """`measure.py coach [--json] [--focus F]` handler (extracted from __main__ so tests can drive the JSON)."""
     _measure_facade = _compat.facade()
+    from . import native_index; native_index.warm_window(_measure_facade, 30)  # fork: one native batch for every parse below
     focus = None
     output_json = "--json" in args
     for i, a in enumerate(args):

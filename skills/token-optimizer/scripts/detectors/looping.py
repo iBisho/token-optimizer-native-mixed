@@ -1,6 +1,6 @@
 """Looping detector: high user-message similarity with low progress."""
 
-import json
+from detectors import jsonl_records
 
 
 def _word_set(text):
@@ -30,13 +30,7 @@ def detect_looping(session_data):
     user_messages = []
 
     try:
-        with open(jsonl_path, "r", encoding="utf-8", errors="replace") as f:
-            for line in f:
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-
+        for record in jsonl_records(session_data):  # fork: parsed once per run (detectors/__init__.py)
                 if record.get("type") != "user":
                     continue
 

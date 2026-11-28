@@ -1,7 +1,8 @@
 """Bad decomposition detector: monolithic prompts that should be split."""
 
-import json
 import re
+
+from detectors import jsonl_records
 
 # Imperative verbs commonly starting task instructions
 _IMPERATIVE_PATTERN = re.compile(
@@ -26,13 +27,7 @@ def detect_bad_decomposition(session_data):
     monolith_count = 0
 
     try:
-        with open(jsonl_path, "r", encoding="utf-8", errors="replace") as f:
-            for line in f:
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-
+        for record in jsonl_records(session_data):  # fork: parsed once per run (detectors/__init__.py)
                 if record.get("type") != "user":
                     continue
 

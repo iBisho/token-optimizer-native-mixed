@@ -3,7 +3,7 @@
 Claude Code only (extended thinking is CC-specific).
 """
 
-import json
+from detectors import jsonl_records
 
 
 def detect_wasteful_thinking(session_data):
@@ -20,13 +20,7 @@ def detect_wasteful_thinking(session_data):
     total_wasted = 0
 
     try:
-        with open(jsonl_path, "r", encoding="utf-8", errors="replace") as f:
-            for line in f:
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-
+        for record in jsonl_records(session_data):  # fork: parsed once per run (detectors/__init__.py)
                 if record.get("type") != "assistant":
                     continue
 
