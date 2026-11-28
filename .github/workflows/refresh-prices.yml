@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -20,7 +21,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -41,13 +42,16 @@ jobs:
             *)  echo "::error::refresh_prices.py failed ($code); nothing written."; exit "$code" ;;
           esac
 
-      - name: Run the tests
+      # Only the price tests here (about a minute). The full suite takes ~37 min
+      # unsharded and hit the job timeout; it runs sharded on the review branch
+      # through tests.yml (dispatched below).
+      - name: Run the price tests
         id: tests
         if: steps.refresh.outputs.code != '0'
         continue-on-error: true
         run: |
           python -m pip install --quiet pytest
-          python -m pytest tests/ -q
+          python -m pytest -q tests/*pric*.py tests/test_session_cost.py
 
       - name: Open a review PR
         if: steps.refresh.outputs.code != '0'
@@ -66,12 +70,19 @@ jobs:
             echo "The daily price refresh found changes."
             echo
             if [ "${{ steps.tests.outcome }}" != "success" ]; then
-              echo "**Tests failed with the new prices.** Check the workflow run log."
+              echo "**The price tests failed with the new prices.** Check the workflow run log."
               echo
             fi
+            echo "The full suite runs on this branch (Tests workflow); see the checks."
+            echo
             cat "$RUNNER_TEMP/prices-summary.md"
           } > "$RUNNER_TEMP/pr-body.md"
-          gh pr view "$BRANCH" >/dev/null 2>&1 \
-            || gh pr create --base main --head "$BRANCH" \
-                 --title "Refresh model prices" \
-                 --body-file "$RUNNER_TEMP/pr-body.md"
+          # Pushes made with GITHUB_TOKEN start no workflows, except a dispatch.
+          gh workflow run tests.yml --ref "$BRANCH"
+          if gh pr view "$BRANCH" >/dev/null 2>&1; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr create --base main --head "$BRANCH" \
+              --title "Refresh model prices" \
+              --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
