@@ -125,9 +125,11 @@ def test_unborn_branch_defers(base):
     assert measure._capture_git_state(cwd=str(base / "repo")) == (None, None)
 
 
-def test_not_a_repository(base):
+def test_not_a_repository(base, monkeypatch):
     plain = base / "plain"
     plain.mkdir()
+    # Stop the walk at the test dir (on Windows runners TEMP is under the real home).
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(base))
     assert native_index.git_head(str(plain)) == (None, None) == git_says(plain)
 
 

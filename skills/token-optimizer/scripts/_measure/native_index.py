@@ -317,8 +317,22 @@ def warm(paths, profile, timeout=None):
 # not reproduced: a repository git would refuse as "dubious ownership" still
 # gets its label here.
 # ---------------------------------------------------------------------------
-_GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES",
+_GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR",
             "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE")
+
+
+def _git_ceilings():
+    """GIT_CEILING_DIRECTORIES as git applies it: discovery never moves up
+    into one of these. Empty or relative entries change git's rules: unsure."""
+    raw = os.environ.get("GIT_CEILING_DIRECTORIES")
+    if not raw:
+        return set()
+    out = set()
+    for entry in raw.split(os.pathsep):
+        if not entry or not os.path.isabs(entry):
+            raise _Unsure()
+        out.add(os.path.normcase(os.path.realpath(entry)))
+    return out
 _HEX = frozenset("0123456789abcdef")
 
 
@@ -363,6 +377,7 @@ def _git_dirs(start):
     no repository. Raises _Unsure for anything git might see differently."""
     d = start
     dev = os.stat(d).st_dev
+    ceilings = _git_ceilings()
     while True:
         dot = os.path.join(d, ".git")
         if os.path.isdir(dot):
@@ -376,7 +391,7 @@ def _git_dirs(start):
             if os.path.isfile(os.path.join(d, "HEAD")):
                 raise _Unsure()  # a bare repository or a cwd inside .git
             parent = os.path.dirname(d)
-            if parent == d:
+            if parent == d or os.path.normcase(parent) in ceilings:
                 return None
             if os.name != "nt" and os.stat(parent).st_dev != dev:
                 raise _Unsure()

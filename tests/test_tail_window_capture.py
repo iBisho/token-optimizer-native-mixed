@@ -164,7 +164,10 @@ def test_capture_git_state_single_spawn(monkeypatch):
     assert sha == full_sha[:7]
 
 
-def test_capture_git_state_outside_repo(tmp_path):
+def test_capture_git_state_outside_repo(tmp_path, monkeypatch):
+    # Fork: the .git reader walks up in-process; stop it at the test dir
+    # (Windows runners keep TEMP under the real home).
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.resolve().parent))
     assert measure._capture_git_state(cwd=str(tmp_path)) == (None, None)
 
 
