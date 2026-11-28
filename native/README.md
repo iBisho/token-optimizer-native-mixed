@@ -46,6 +46,7 @@ reader. Output is identical by construction:
 | `session` | `sessions._parse_session_jsonl`  | binary `_raw_lines`, every dict record kept |
 | `product` | `transcript_product.scan`        | text mode, tag pre-filter |
 | `nudge`   | `nudge_followthrough._rows`      | text mode, every dict row kept (order matters) |
+| `detect`  | `detectors._read_records` (five transcript detectors) | text mode, non-dict JSON lines kept (the detectors raise on them) |
 
 ### 2. Native parsers (`toidx compute`)
 
@@ -174,6 +175,30 @@ as much as the work it would replace. These stay in Python and get cheaper:
 `tests/test_git_head_fastpath.py` and `tests/test_fork_hook_fastpaths.py`
 check them against git and the plain computation.
 
+### 7. Waste detectors (`detect` profile, findings cache)
+
+A regen runs the detectors on the 10 most recent sessions; the five that read
+the transcript (retry_churn, tool_cascade, looping, bad_decomposition,
+wasteful_thinking) cost about 12 s, and a transcript over the 64 MB preload
+cap was read and parsed five times. `detectors/__init__.py` now:
+
+- Keeps their results in `<plugin data>/toidx/detect/findings/`, one JSON
+  file per transcript, keyed by path, size, `mtime_ns` and a digest of
+  `detectors/*.py` plus the Python version. They read nothing but the
+  transcript, so nothing else is in the key; the config detectors (CLAUDE.md,
+  settings, MCP state) always run. A result is stored only when all five ran
+  to completion over an unchanged file and it survives a JSON round trip with
+  its exact types. Entries older than 30 days are pruned.
+- Parses, for transcripts over 16 MB, the `detect` projection
+  (`native/toidx/detect.go`): only `tool_result`, `assistant` and `user`
+  records, reduced to the fields the five read, raw values byte for byte.
+  Projections over 64 MB, a missing binary or any error fall back to the
+  previous path.
+
+`TOKEN_OPTIMIZER_DETECT_CACHE=0` turns the findings cache off (it is also off
+with `TOKEN_OPTIMIZER_NATIVE_INDEX=0`). `tests/test_detect_cache.py` and
+`native/toidx/detect_test.go` cover it.
+
 ### Fallbacks and switches
 
 Everything is fail-open: no binary, a stale projection, a file that changed
@@ -282,6 +307,10 @@ Native layer:
   first (`native_index.warm_window`), as a dashboard regen does.
 - `detectors/`: `run_all_detectors` parses a transcript once (up to 64 MB)
   for the five transcript detectors instead of once per detector.
+- `detectors/`: the five transcript detectors' results are cached on disk per
+  transcript stat and detector sources ("Waste detectors" above).
+- `native/toidx/detect.go`: `detect` projection profile; `detectors/` reads it
+  for transcripts over 16 MB.
 - `credential_patterns.py`, `_measure/continuity.py`: the hook shortcuts of
   "Hook handlers" above (`native_index.git_head` holds the `.git` reader).
 

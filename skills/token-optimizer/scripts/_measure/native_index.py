@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 FORMAT_VERSION = 2  # must match formatVersion in native/toidx/main.go
-PROFILES = ("turns", "product", "nudge", "session")
+PROFILES = ("turns", "product", "nudge", "session", "detect")
 _DISABLE_ENV = "TOKEN_OPTIMIZER_NATIVE_INDEX"
 _BINARY_ENV = "TOKEN_OPTIMIZER_TOIDX"
 _ATTEMPTED = set()  # (profile, key, size, mtime_ns) already sent to the binary

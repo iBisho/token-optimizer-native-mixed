@@ -1,8 +1,9 @@
 name: Tests
 
-# The Python suite in tests/ on Linux and Windows, at the oldest and newest
-# supported interpreters. Hooks run under whatever python3 a user has, so the
-# floor (3.9) is tested, not assumed.
+# The Python suite in tests/: Linux at the oldest and newest supported
+# interpreters (hooks run under whatever python3 a user has, so the 3.9 floor
+# is tested, not assumed) and Windows at the newest. Fork: 9 jobs instead of
+# 20 (Windows 3.11 and the Windows floor added little over 3.9 + 3.14).
 on:
   push:
     branches: [main]
@@ -25,23 +26,10 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.14"]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
         exclude:
           - os: windows-latest
             python-version: "3.9"
-        include:
-          - os: windows-latest
-            python-version: "3.11"
-            shard: 1
-          - os: windows-latest
-            python-version: "3.11"
-            shard: 2
-          - os: windows-latest
-            python-version: "3.11"
-            shard: 3
-          - os: windows-latest
-            python-version: "3.11"
-            shard: 4
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,7 +41,7 @@ jobs:
         run: python -m pip install --upgrade pip pytest
       - name: Run tests
         env:
-          TO_TEST_SHARD: ${{ matrix.shard }}/4
+          TO_TEST_SHARD: ${{ matrix.shard }}/3
           # Hosted Windows runners start processes slowly and unevenly; the hook
           # latency test (tests/test_hook_latency_budget.py) fails there now and
           # then upstream too (e.g. edit p50 0.367 s vs 0.350 s). Give it 3x.
@@ -81,9 +69,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: desktop/token-optimizer-desktop/package-lock.json
       - run: npm ci --ignore-scripts --prefix desktop/token-optimizer-desktop

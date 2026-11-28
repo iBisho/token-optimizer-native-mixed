@@ -36,7 +36,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: native/toidx/go.mod
           cache-dependency-path: native/toidx/go.sum
@@ -66,7 +66,7 @@ jobs:
       - name: hook front door matches run.py
         if: runner.os == 'Windows'
         run: cd ../.. && python native/tests/hook_equivalence.py native/toidx/dist/toidx.exe
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: toidx-${{ runner.os }}
           path: native/toidx/dist/${{ matrix.out }}

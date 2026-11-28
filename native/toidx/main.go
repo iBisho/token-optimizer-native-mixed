@@ -65,6 +65,7 @@ var profiles = map[string]profile{
 	"product": {"product", false, projectProduct},
 	"nudge":   {"nudge", false, projectNudge},
 	"session": {"session", true, projectSession},
+	"detect":  {"detect", false, projectDetect}, // detect.go
 }
 
 // cacheName must match native_index.py:_projection.
@@ -490,7 +491,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       toidx compute -cache DIR -ctx CTX.json < jobs")
 		fmt.Fprintln(os.Stderr, "       toidx procs get-process PREFIX | cim PREFIX | names")
 		fmt.Fprintln(os.Stderr, "       toidx version")
-		fmt.Fprintln(os.Stderr, "profiles: turns, product, nudge, session")
+		fmt.Fprintln(os.Stderr, "profiles: turns, product, nudge, session, detect")
 	}
 	flag.Parse()
 	if flag.NArg() == 1 && flag.Arg(0) == "version" {

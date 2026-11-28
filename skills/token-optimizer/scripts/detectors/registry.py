@@ -30,12 +30,19 @@ _TRIAGE_MIN_TOKENS = 5000
 def run_all_detectors(session_data):
     """Run all session and config detectors. Returns sorted findings list."""
     findings = []
-    from detectors import preload_records, _RECORDS_KEY
-    preloaded = preload_records(session_data)
+    # Fork: transcript detectors share one parse, or a cached result (detectors/__init__.py).
+    from detectors import TRANSCRIPT_DETECTORS, begin_transcript_run, end_transcript_run
+    run = begin_transcript_run(session_data)
+    fresh = {}
     try:
         for d in ALL_DETECTORS:
             try:
-                results = d["fn"](session_data)
+                if d["name"] in run.cached:
+                    results = run.cached[d["name"]]
+                else:
+                    results = d["fn"](session_data)
+                    if d["name"] in TRANSCRIPT_DETECTORS:
+                        fresh[d["name"]] = results
                 for r in (results or []):
                     if r.get("always_show") or r.get("confidence", 0) > 0.3:
                         findings.append(r)
@@ -44,8 +51,7 @@ def run_all_detectors(session_data):
                 print(f"[token-optimizer] detector {d['name']} failed: {type(e).__name__}: {e}", file=sys.stderr)
                 continue
     finally:
-        if preloaded:
-            session_data.pop(_RECORDS_KEY, None)
+        end_transcript_run(session_data, run, fresh)
     findings.sort(key=lambda f: f.get("confidence", 0), reverse=True)
     # Deduplicate config-check findings (always_show=True) only. Session-data
     # detectors may legitimately emit multiple distinct findings with one name.
