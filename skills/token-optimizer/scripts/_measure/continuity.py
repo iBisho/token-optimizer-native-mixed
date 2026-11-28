@@ -350,14 +350,14 @@ def _capture_git_state(cwd=None):
     _measure_facade = _compat.facade()
     try:
         import subprocess
-        kw = {"capture_output": True, "text": True, "timeout": 2}
-        if cwd:
-            kw["cwd"] = cwd
-        # One spawn, not two: rev-parse mode flags apply in argument order,
-        # so the HEAD before --abbrev-ref resolves to the full sha and the
-        # HEAD after it to the branch. The sha is only a display label; [:7]
-        # matches git's default --short abbreviation for any repo below its
-        # auto-lengthen threshold.
+        from . import native_index  # fork: read .git without a spawn when certain
+        known = native_index.git_head(cwd)
+        if known is not None:
+            return known
+        kw = {"capture_output": True, "text": True, "timeout": 2, **({"cwd": cwd} if cwd else {})}
+        # One spawn: mode flags apply in argument order, so the HEAD before
+        # --abbrev-ref is the full sha and the one after it the branch. The sha
+        # is only a label; [:7] is git's --short below its auto-lengthening.
         r = subprocess.run(["git", "rev-parse", "HEAD", "--abbrev-ref", "HEAD"], **kw, creationflags=_measure_facade._NO_WINDOW)
         if r.returncode == 0:
             out = r.stdout.splitlines()
@@ -2485,13 +2485,14 @@ def _resume_intent(text):
 
 
 def _in_ranges(cp, ranges):
-    _measure_facade = _compat.facade()
     return any(lo <= cp <= hi for lo, hi in ranges)
 
 
 def _topic_token_kept(w):
     _measure_facade = _compat.facade()
-    cps = [ord(ch) for ch in w if not _measure_facade._in_ranges(ord(ch), _measure_facade._TOPIC_MARK_RANGES)]
+    if max(w, default="") < "̀":  # fork: Latin, no mark, not wide: same floor without the per-char scan
+        return len(w) > 3
+    cps =[ord(ch) for ch in w if not _measure_facade._in_ranges(ord(ch), _measure_facade._TOPIC_MARK_RANGES)]
     if any(cp >= _measure_facade._TOPIC_WIDE_MIN for cp in cps):
         return len(cps) >= 2
     if any(not _measure_facade._in_ranges(cp, _measure_facade._TOPIC_LATIN_RANGES) for cp in cps):
@@ -2559,7 +2560,6 @@ def _checkpoint_in_project(sidecar, cwd):
     _case_insensitive = _measure_facade.platform.system() in ("Windows", "Darwin")
 
     def _norm(p):
-        _measure_facade = _compat.facade()
         s = str(p).replace("\\", "/").rstrip("/")
         return s.casefold() if _case_insensitive else s
 
@@ -2637,7 +2637,6 @@ def _cwd_roots(cwd):
     _case_insensitive = _measure_facade.platform.system() in ("Windows", "Darwin")
 
     def _norm(p):
-        _measure_facade = _compat.facade()
         s = str(p).replace("\\", "/").rstrip("/")
         return s.casefold() if _case_insensitive else s
 

@@ -149,7 +149,8 @@ def test_capture_git_state_single_spawn(monkeypatch):
     monkeypatch.setattr(subprocess, "run", spy)
     branch, sha = measure._capture_git_state(cwd=str(REPO))
     rev_parse_calls = [c for c in calls if "rev-parse" in c]
-    assert len(rev_parse_calls) == 1
+    # Fork: none when .git can be read directly (tests/test_git_head_fastpath.py).
+    assert len(rev_parse_calls) <= 1
 
     expected_branch = real_run(
         ["git", "rev-parse", "--abbrev-ref", "HEAD"],

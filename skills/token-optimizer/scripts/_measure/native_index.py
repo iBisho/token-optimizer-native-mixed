@@ -299,3 +299,152 @@ def warm(paths, profile, timeout=None):
         return len(todo)
     except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
         return None
+
+
+# ---------------------------------------------------------------------------
+# The checkpoint's git label without spawning git (continuity._capture_git_state
+# runs on every Stop; one `git` spawn costs 250-400 ms on Windows).
+#
+# git_head(cwd) answers what `git rev-parse HEAD --abbrev-ref HEAD` would print,
+# as (branch, sha[:7]), by reading .git directly, or returns None whenever it is
+# not certain, and the caller then runs git as before. "Not certain" covers: any
+# GIT_* variable that moves discovery, a cwd whose real path differs, a bare repo
+# or a cwd inside .git, repository extensions (reftable...), a HEAD that is a
+# symlink or points outside refs/heads, an unborn or symbolic branch ref, a
+# branch name another ref could shadow (tag, refs/<name>, a file in .git), a
+# different filesystem on the way up, and, on POSIX, a repository owned by
+# another user (git's safe.directory check). On Windows that ownership check is
+# not reproduced: a repository git would refuse as "dubious ownership" still
+# gets its label here.
+# ---------------------------------------------------------------------------
+_GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES",
+            "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE")
+_HEX = frozenset("0123456789abcdef")
+
+
+class _Unsure(Exception):
+    pass
+
+
+def _git_read(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read().decode("utf-8")
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeError):
+        raise _Unsure()
+
+
+def _git_oid(text):
+    text = text.strip()
+    if len(text) in (40, 64) and set(text) <= _HEX:
+        return text
+    raise _Unsure()
+
+
+def _git_is_dir(gitdir, common):
+    return (os.path.isfile(os.path.join(gitdir, "HEAD"))
+            and os.path.isdir(os.path.join(common, "objects"))
+            and os.path.isdir(os.path.join(common, "refs")))
+
+
+def _git_owned(path):
+    if os.name == "nt":
+        return True
+    uid = os.geteuid()
+    if uid == 0 and os.environ.get("SUDO_UID", "").isdigit():
+        uid = int(os.environ["SUDO_UID"])
+    return os.stat(path).st_uid == uid
+
+
+def _git_dirs(start):
+    """(gitdir, commondir) git would use from start; None when there is surely
+    no repository. Raises _Unsure for anything git might see differently."""
+    d = start
+    dev = os.stat(d).st_dev
+    while True:
+        dot = os.path.join(d, ".git")
+        if os.path.isdir(dot):
+            gitdir = dot
+        elif os.path.isfile(dot):
+            text = (_git_read(dot) or "").rstrip("\r\n")
+            if not text.startswith("gitdir: "):
+                raise _Unsure()
+            gitdir = os.path.normpath(os.path.join(d, text[len("gitdir: "):]))
+        else:
+            if os.path.isfile(os.path.join(d, "HEAD")):
+                raise _Unsure()  # a bare repository or a cwd inside .git
+            parent = os.path.dirname(d)
+            if parent == d:
+                return None
+            if os.name != "nt" and os.stat(parent).st_dev != dev:
+                raise _Unsure()
+            d = parent
+            continue
+        common = gitdir
+        rel = _git_read(os.path.join(gitdir, "commondir"))
+        if rel is not None:
+            common = os.path.normpath(os.path.join(gitdir, rel.rstrip("\r\n")))
+        if not _git_is_dir(gitdir, common) or not (_git_owned(d) and _git_owned(gitdir)):
+            raise _Unsure()
+        return gitdir, common
+
+
+def _git_packed(common):
+    refs = {}
+    for line in (_git_read(os.path.join(common, "packed-refs")) or "").splitlines():
+        if line and line[0] not in "#^":
+            oid, _, name = line.partition(" ")
+            refs[name.rstrip("\r")] = oid
+    return refs
+
+
+def _git_ref_exists(gitdir, common, packed, name):
+    return (os.path.lexists(os.path.join(gitdir, name)) or os.path.lexists(os.path.join(common, name))
+            or name in packed)
+
+
+def git_head(cwd=None):
+    """(branch, short_sha) or (None, None) as git would report them, or None
+    when only git can tell (see the block comment above). Never raises."""
+    try:
+        if any(os.environ.get(k) for k in _GIT_ENV):
+            return None
+        start = os.path.abspath(cwd or os.getcwd())
+        if os.path.normcase(os.path.realpath(start)) != os.path.normcase(start) or not os.path.isdir(start):
+            return None
+        dirs = _git_dirs(start)
+        if dirs is None:
+            return None, None
+        gitdir, common = dirs
+        config = (_git_read(os.path.join(common, "config")) or "").lower()
+        head_path = os.path.join(gitdir, "HEAD")
+        if "[extensions" in config or "[include" in config or os.path.islink(head_path):
+            return None
+        head = (_git_read(head_path) or "").strip()
+        if not head.startswith("ref: "):
+            return "HEAD", _git_oid(head)[:7]
+        ref = head[len("ref: "):].strip()
+        name = ref[len("refs/heads/"):]
+        if not ref.startswith("refs/heads/") or not name or name == ".invalid":
+            return None
+        packed = _git_packed(common)
+        loose_path = os.path.join(common, *ref.split("/"))
+        if os.path.islink(loose_path) or os.path.isdir(loose_path):
+            return None
+        loose = _git_read(loose_path)
+        if loose is not None and loose.startswith("ref:"):
+            return None
+        oid = _git_oid(loose) if loose is not None else packed.get(ref)
+        if oid is None:
+            return None  # unborn branch: git prints an error, let it
+        # --abbrev-ref is strict by default (core.warnAmbiguousRefs): any other
+        # rule of git's ref_rev_parse_rules that resolves makes it print heads/<name>.
+        for other in (name, "refs/" + name, "refs/tags/" + name, "refs/remotes/" + name,
+                      "refs/remotes/" + name + "/HEAD"):
+            if _git_ref_exists(gitdir, common, packed, other):
+                return None
+        return name, _git_oid(oid)[:7]
+    except (_Unsure, OSError, ValueError, UnicodeError):
+        return None

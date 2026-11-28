@@ -151,6 +151,29 @@ scenarios through `run.py` and `toidx hook` and compares what the handler
 received. POSIX keeps the launcher: there `run.py`'s runtime detection scans
 the process tree for OpenCode, which is not ported.
 
+### 6. Hook handlers (Python only)
+
+Not everything belongs in Go: credential redaction is Python `re` with
+lookarounds and user-supplied patterns, which Go's engine does not run the
+same way, and on Windows starting any extra process (toidx included) costs
+as much as the work it would replace. These stay in Python and get cheaper:
+
+- Stop, `credential_patterns.redact_credentials_deep`: each distinct string
+  is redacted once per checkpoint (a real one: 17,786 strings, 2,974
+  distinct; redaction was 1.6 s of the 2 s Stop).
+- Stop, `continuity._capture_git_state`: `native_index.git_head` reads
+  `.git` (HEAD, loose refs, `packed-refs`, linked worktrees) instead of
+  spawning `git rev-parse`. It runs git as before for anything it cannot
+  answer exactly (see the comment above `git_head`). The one difference: on
+  Windows it does not reproduce git's "dubious ownership" refusal, so such a
+  repository gets a branch label where git gave none.
+- UserPromptSubmit, `continuity._topic_token_kept`: words whose characters
+  are all below U+0300 skip the per-character Unicode range scan (same
+  answer; that scan was most of the 0.9-1.8 s continuity hint).
+
+`tests/test_git_head_fastpath.py` and `tests/test_fork_hook_fastpaths.py`
+check them against git and the plain computation.
+
 ### Fallbacks and switches
 
 Everything is fail-open: no binary, a stale projection, a file that changed
@@ -247,6 +270,8 @@ Native layer:
   fully indexed large transcript.
 - `_measure/nudge_followthrough.py`: `_project_index` warms, `_rows` reads `nudge`.
 - `_measure/daemon.py`: `_native_procs_csv` replaces the three PowerShell calls.
+- `credential_patterns.py`, `_measure/continuity.py`: the hook shortcuts of
+  "Hook handlers" above (`native_index.git_head` holds the `.git` reader).
 
 Packaging (Claude Code only):
 

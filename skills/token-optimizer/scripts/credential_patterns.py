@@ -1477,23 +1477,23 @@ def redact_credentials_deep(value):
     redactors had (open_questions, todos, agent descriptions and paths were
     persisted verbatim because nobody listed them).
 
-    Rebuilds dicts, lists, tuples and sets preserving container type; keys
-    are redacted too (a key derived from transcript text is attacker
-    content). Non-strings pass through unchanged. Returns a new structure;
-    the input is not mutated.
-
-    Raises RedactionConfigError exactly like redact_credentials — callers
-    persisting the result must treat that as "do not write".
+    Rebuilds dicts, lists, tuples and sets preserving container type; keys are redacted
+    too (a key from transcript text is attacker content). Non-strings pass through
+    unchanged; the input is not mutated. Raises RedactionConfigError exactly like
+    redact_credentials — callers persisting the result must treat that as "do not write".
+    Each distinct string is redacted once per call (a real state: 17,786 strings,
+    2,974 distinct; redact_credentials is pure); the type in the key keeps str subclasses apart.
     """
-    if isinstance(value, str):
-        return redact_credentials(value)
-    if isinstance(value, dict):
-        return {
-            redact_credentials_deep(k): redact_credentials_deep(v)
-            for k, v in value.items()
-        }
-    if isinstance(value, (list, tuple)):
-        return type(value)(redact_credentials_deep(v) for v in value)
-    if isinstance(value, (set, frozenset)):
-        return type(value)(redact_credentials_deep(v) for v in value)
-    return value
+    memo = {}
+    def _walk(v):
+        if isinstance(v, str):
+            key = (type(v), v)
+            if key not in memo:
+                memo[key] = redact_credentials(v)
+            return memo[key]
+        if isinstance(v, dict):
+            return {_walk(k): _walk(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple, set, frozenset)):
+            return type(v)(_walk(x) for x in v)
+        return v
+    return _walk(value)
