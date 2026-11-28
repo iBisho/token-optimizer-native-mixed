@@ -171,18 +171,6 @@
     ],
     [
      "def",
-     "_adapter_activity_ts"
-    ],
-    [
-     "def",
-     "_store_adapter_activity"
-    ],
-    [
-     "def",
-     "_insert_normalized_session"
-    ],
-    [
-     "def",
      "_safe_json_dict"
     ],
     [
@@ -204,14 +192,6 @@
     [
      "def",
      "_migrate_streaming_dedup"
-    ],
-    [
-     "def",
-     "_hermes_refresh_session_totals"
-    ],
-    [
-     "def",
-     "_collect_hermes_sessions"
     ]
    ]
   },
@@ -224,16 +204,7 @@
     "stmt",
     "2edc36f42fbfffbe50e31f350e94d4687a33d6983f4ef184d24ab91027b16052"
    ],
-   "run": [
-    [
-     "def",
-     "_parse_hermes_rollup_skills"
-    ],
-    [
-     "def",
-     "_parse_hermes_rollup_context"
-    ]
-   ]
+   "run": []
   },
   {
    "after": [
@@ -244,20 +215,7 @@
     "stmt",
     "a7676ee2a6b0dda3b273f7f70b5d485d62baf555e1b9cbdd2b9cbab382542302"
    ],
-   "run": [
-    [
-     "def",
-     "_hermes_transcript_dir"
-    ],
-    [
-     "def",
-     "_sweep_hermes_transcripts"
-    ],
-    [
-     "def",
-     "hermes_checkpoint"
-    ]
-   ]
+   "run": []
   },
   {
    "after": [
@@ -268,72 +226,7 @@
     "stmt",
     "f67ea659f069bd8be8668a1c3c6e5bb398939a2a79ee6f24ab2fc7eb86a4e0df"
    ],
-   "run": [
-    [
-     "def",
-     "_hermes_checkpoint_cli"
-    ],
-    [
-     "def",
-     "hermes_turn_context"
-    ],
-    [
-     "def",
-     "_resolve_copilot_home_wsl_aware"
-    ],
-    [
-     "def",
-     "_write_copilot_restore_context"
-    ],
-    [
-     "def",
-     "_grok_summary"
-    ],
-    [
-     "def",
-     "_collect_grok_sessions"
-    ],
-    [
-     "def",
-     "_copilot_summary"
-    ],
-    [
-     "def",
-     "_collect_copilot_sessions"
-    ],
-    [
-     "def",
-     "_write_cursor_restore_context"
-    ],
-    [
-     "def",
-     "_cursor_summary"
-    ],
-    [
-     "def",
-     "_collect_cursor_sessions"
-    ],
-    [
-     "def",
-     "_antigravity_restore_clean"
-    ],
-    [
-     "def",
-     "_write_antigravity_restore_context"
-    ],
-    [
-     "def",
-     "_price_antigravity_session"
-    ],
-    [
-     "def",
-     "_antigravity_summary"
-    ],
-    [
-     "def",
-     "_collect_antigravity_sessions"
-    ]
-   ]
+   "run": []
   },
   {
    "after": [
@@ -582,10 +475,6 @@
  ],
  "source_sha256": "e675f01b22b12923f412c0404e102faaba94e55fe616987f385b61e5c696bcfc",
  "symbols": {
-  "_adapter_activity_ts": {
-   "binding": "_adapter_activity_ts = _measure_compat.bind(_measure_providers['sessions']._adapter_activity_ts, __name__)",
-   "provider_sha256": "b8216f7f9e14b003e9c4d0499e46dd93816f63ef9ff3c0708530d79312feb361"
-  },
   "_aggregate_request_usage": {
    "binding": "_aggregate_request_usage = _measure_compat.bind(_measure_providers['sessions']._aggregate_request_usage, __name__)",
    "provider_sha256": "50b08defc667eedeb9824e7389b54fa2ab5573d3baa0f18caff76eeaa194b3f9"
@@ -593,14 +482,6 @@
   "_analyze_subagent_costs": {
    "binding": "_analyze_subagent_costs = _measure_compat.bind(_measure_providers['sessions']._analyze_subagent_costs, __name__, defaults=(None,))",
    "provider_sha256": "b73688cfd87a73414196db3e9fd6f7563c5b32727fa66036a96cdb089bc6df85"
-  },
-  "_antigravity_restore_clean": {
-   "binding": "_antigravity_restore_clean = _measure_compat.bind(_measure_providers['sessions']._antigravity_restore_clean, __name__)",
-   "provider_sha256": "74efb2cf73aa3ca1eecd40b604dd0550db5a8ae7b50716941bdd458720d5187f"
-  },
-  "_antigravity_summary": {
-   "binding": "_antigravity_summary = _measure_compat.bind(_measure_providers['sessions']._antigravity_summary, __name__)",
-   "provider_sha256": "fad67a64bfda0925e13c4feea268ee9fef33f8f099087733d6d51eb35d4bd5ee"
   },
   "_canonical_session_uuid": {
    "binding": "_canonical_session_uuid = _measure_compat.bind(_measure_providers['sessions']._canonical_session_uuid, __name__)",
@@ -622,37 +503,9 @@
    "binding": "_clean_project_name = _measure_compat.bind(_measure_providers['sessions']._clean_project_name, __name__)",
    "provider_sha256": "5aa42c95d2f176566f020db386e4ba4c6ee076dde3c932577f4961c5aaccbde4"
   },
-  "_collect_antigravity_sessions": {
-   "binding": "_collect_antigravity_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_antigravity_sessions, __name__, defaults=(90, False, False,))",
-   "provider_sha256": "b9a5dd327c042d42be9c58ecf01273b349faa7068d0de9c3ac347b7bf3ef2f6a"
-  },
-  "_collect_copilot_sessions": {
-   "binding": "_collect_copilot_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_copilot_sessions, __name__, defaults=(90, False, False,))",
-   "provider_sha256": "e0938daa818e06c2b662e0172896f89b0247649580e978e40df8539144bd4e1b"
-  },
-  "_collect_cursor_sessions": {
-   "binding": "_collect_cursor_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_cursor_sessions, __name__, defaults=(90, False, False,))",
-   "provider_sha256": "d8b60f0e6f6d9ad0183b961ca415caedd091e4e452582f7a1ef4dea2eeb5cd15"
-  },
   "_collect_drain_mode": {
    "binding": "_collect_drain_mode = _measure_compat.bind(_measure_providers['sessions']._collect_drain_mode, __name__)",
    "provider_sha256": "137f5e51db993ed27d8254b9b4b330c39c6d4634bd96ad241b8654d27e4260fb"
-  },
-  "_collect_grok_sessions": {
-   "binding": "_collect_grok_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_grok_sessions, __name__, defaults=(90, False, False,))",
-   "provider_sha256": "c92684c39f9cefe7d045055096be0692ce2239ee24eb382e9509b79f178582e0"
-  },
-  "_collect_hermes_sessions": {
-   "binding": "_collect_hermes_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_hermes_sessions, __name__, defaults=(90, False, False,))",
-   "provider_sha256": "9b3f7ac726489613ad37bc057a7962dfb3c344fd1b93544c1d06628376f9d316"
-  },
-  "_copilot_summary": {
-   "binding": "_copilot_summary = _measure_compat.bind(_measure_providers['sessions']._copilot_summary, __name__)",
-   "provider_sha256": "68f9c4be4e5239ec3614fee534f3670632932f9c9a45739d6518a4ef4bb6659d"
-  },
-  "_cursor_summary": {
-   "binding": "_cursor_summary = _measure_compat.bind(_measure_providers['sessions']._cursor_summary, __name__)",
-   "provider_sha256": "8c40eddd9b42698f52e4fa7d36ed0553df75b74ce9962c3de0537479a259608b"
   },
   "_daily_usage_from_merged": {
    "binding": "_daily_usage_from_merged = _measure_compat.bind(_measure_providers['sessions']._daily_usage_from_merged, __name__)",
@@ -693,26 +546,6 @@
   "_find_subagent_jsonl_files": {
    "binding": "_find_subagent_jsonl_files = _measure_compat.bind(_measure_providers['sessions']._find_subagent_jsonl_files, __name__)",
    "provider_sha256": "bdeb2d8ede4c6a4a353999744eade420bd12ffb3053cbc9768e4e032b62468db"
-  },
-  "_grok_summary": {
-   "binding": "_grok_summary = _measure_compat.bind(_measure_providers['sessions']._grok_summary, __name__)",
-   "provider_sha256": "ac9cd6e821166ed5c2369c91b7a73ed7e9b880d011e7ce3041c3902ed0efc56a"
-  },
-  "_hermes_checkpoint_cli": {
-   "binding": "_hermes_checkpoint_cli = _measure_compat.bind(_measure_providers['sessions']._hermes_checkpoint_cli, __name__)",
-   "provider_sha256": "73aa8847ad85fd202d58fddf6239c2a48a45c0ec05195415e6c871f7461d42e3"
-  },
-  "_hermes_refresh_session_totals": {
-   "binding": "_hermes_refresh_session_totals = _measure_compat.bind(_measure_providers['sessions']._hermes_refresh_session_totals, __name__)",
-   "provider_sha256": "8bc8cc9a11d511db218e435d75894cd9b6c63fb9f0687b78b9bb814e4580f9da"
-  },
-  "_hermes_transcript_dir": {
-   "binding": "_hermes_transcript_dir = _measure_compat.bind(_measure_providers['sessions']._hermes_transcript_dir, __name__)",
-   "provider_sha256": "bb7b6add5dd53f4e05abea2d4b016615f89730ac6a8e11de9976d162937b761e"
-  },
-  "_insert_normalized_session": {
-   "binding": "_insert_normalized_session = _measure_compat.bind(_measure_providers['sessions']._insert_normalized_session, __name__, defaults=(False,))",
-   "provider_sha256": "97a90c75bffb17c57a74d425688c3642abc8eaf7150f672399519f73dbbaf77c"
   },
   "_is_file_collected": {
    "binding": "_is_file_collected = _measure_compat.bind(_measure_providers['sessions']._is_file_collected, __name__, defaults=(False,))",
@@ -770,14 +603,6 @@
    "binding": "_osrc_prompt_text = _measure_compat.bind(_measure_providers['sessions']._osrc_prompt_text, __name__)",
    "provider_sha256": "83b6f05721abd7984e516bbafb0d11d3c13de1dc245244fd203303fc68908fdf"
   },
-  "_parse_hermes_rollup_context": {
-   "binding": "_parse_hermes_rollup_context = _measure_compat.bind(_measure_providers['sessions']._parse_hermes_rollup_context, __name__)",
-   "provider_sha256": "52c645ae683cadc46cd6e30ff66ca5a9152eec25b4243a2d2802f38867263540"
-  },
-  "_parse_hermes_rollup_skills": {
-   "binding": "_parse_hermes_rollup_skills = _measure_compat.bind(_measure_providers['sessions']._parse_hermes_rollup_skills, __name__)",
-   "provider_sha256": "0506ff088e512c8c17d08a2c8f975293ee159f580860e3babddd4929104e5dd3"
-  },
   "_parse_session_jsonl": {
    "binding": "_parse_session_jsonl = _measure_compat.bind(_measure_providers['sessions']._parse_session_jsonl, __name__, defaults=(None, None,))",
    "provider_sha256": "6f76a24698608cf1c2da7697ff3cba9a9e954375af4cf2dcfd55c74b4e2f95fb"
@@ -793,10 +618,6 @@
   "_parsed_with_requests": {
    "binding": "_parsed_with_requests = _measure_compat.bind(_measure_providers['sessions']._parsed_with_requests, __name__)",
    "provider_sha256": "a3e1579ba2e0d2833ee71fb1ba577fe610dfd0ee67c72d4642d98baed5faa749"
-  },
-  "_price_antigravity_session": {
-   "binding": "_price_antigravity_session = _measure_compat.bind(_measure_providers['sessions']._price_antigravity_session, __name__)",
-   "provider_sha256": "103878fc6507223b33b88c900188033cf1cf9b04686f4432bb4c1389148587b4"
   },
   "_price_session_row": {
    "binding": "_price_session_row = _measure_compat.bind(_measure_providers['sessions']._price_session_row, __name__)",
@@ -821,10 +642,6 @@
   "_request_local_day": {
    "binding": "_request_local_day = _measure_compat.bind(_measure_providers['sessions']._request_local_day, __name__)",
    "provider_sha256": "06ce9b201629af0ffb0a85e03951580b3a07c3668de8afc76fe4fdab85f8666e"
-  },
-  "_resolve_copilot_home_wsl_aware": {
-   "binding": "_resolve_copilot_home_wsl_aware = _measure_compat.bind(_measure_providers['sessions']._resolve_copilot_home_wsl_aware, __name__, defaults=(None,))",
-   "provider_sha256": "3ed0f38a14b55aee55e31afc3d61b7f0ad3643eb0b20eefbf8f51176d3750437"
   },
   "_resolve_installed_skill": {
    "binding": "_resolve_installed_skill = _measure_compat.bind(_measure_providers['sessions']._resolve_installed_skill, __name__)",
@@ -898,14 +715,6 @@
    "binding": "_stamp_usage_parser_version = _measure_compat.bind(_measure_providers['sessions']._stamp_usage_parser_version, __name__)",
    "provider_sha256": "445f5bad460e2794f4b01a33d79b05a3199bad0e4e6dbd1cee5b5a75e693ed04"
   },
-  "_store_adapter_activity": {
-   "binding": "_store_adapter_activity = _measure_compat.bind(_measure_providers['sessions']._store_adapter_activity, __name__)",
-   "provider_sha256": "9be287884dba48b1d195979258bb4ce84f38a42f01f2357fe7e2910f7d6d94c8"
-  },
-  "_sweep_hermes_transcripts": {
-   "binding": "_sweep_hermes_transcripts = _measure_compat.bind(_measure_providers['sessions']._sweep_hermes_transcripts, __name__, defaults=(None,))",
-   "provider_sha256": "5e841b4ebdd5b6833f54065b7d18aab0b255915b666c1e16bb379488eeb08cd6"
-  },
   "_upgrade_drain_after_pass": {
    "binding": "_upgrade_drain_after_pass = _measure_compat.bind(_measure_providers['sessions']._upgrade_drain_after_pass, __name__)",
    "provider_sha256": "f684ccb0230d9ece4f8a4f5863bb4a599ee8cec02b0780063bb0cf90b15f5cd7"
@@ -946,18 +755,6 @@
    "binding": "_usage_request_key = _measure_compat.bind(_measure_providers['sessions']._usage_request_key, __name__, defaults=(None,))",
    "provider_sha256": "fd401d90fb545648a89f5799e4e7fba57a0077fc687fbdfe91f0593a1b092bcc"
   },
-  "_write_antigravity_restore_context": {
-   "binding": "_write_antigravity_restore_context = _measure_compat.bind(_measure_providers['sessions']._write_antigravity_restore_context, __name__, defaults=(False,))",
-   "provider_sha256": "295ca656ac276d15a2f283617ffb4cf0c761b42534c1827715d02965508cf7e2"
-  },
-  "_write_copilot_restore_context": {
-   "binding": "_write_copilot_restore_context = _measure_compat.bind(_measure_providers['sessions']._write_copilot_restore_context, __name__, defaults=(False,))",
-   "provider_sha256": "f6aaecdd30821a3d3f45e5800f930cf4542ff0506dac4b122c06bc15e571e85b"
-  },
-  "_write_cursor_restore_context": {
-   "binding": "_write_cursor_restore_context = _measure_compat.bind(_measure_providers['sessions']._write_cursor_restore_context, __name__, defaults=(False,))",
-   "provider_sha256": "c1015c3cc46bf2f372eedb4208da27b5dc5f84ed502343d93432304ee7512274"
-  },
   "collect_sessions": {
    "binding": "collect_sessions = _measure_compat.bind(_measure_providers['sessions'].collect_sessions, __name__, defaults=(90, False, False,))",
    "provider_sha256": "b724948ea1b7cb8d7dae55644c3f4ec037879762bb67284bec37b29a4b3827a8"
@@ -965,14 +762,6 @@
   "conn_total_sessions": {
    "binding": "conn_total_sessions = _measure_compat.bind(_measure_providers['sessions'].conn_total_sessions, __name__)",
    "provider_sha256": "f43092a4ca4f62a933810a30e1094d8d27e65e63f67ec4595311d0743181861e"
-  },
-  "hermes_checkpoint": {
-   "binding": "hermes_checkpoint = _measure_compat.bind(_measure_providers['sessions'].hermes_checkpoint, __name__, defaults=(\"stop\", None, None,))",
-   "provider_sha256": "4b4051e254c4a6ed68fd7d941ae039421197d1edad3b62dc1a643423945cc5b4"
-  },
-  "hermes_turn_context": {
-   "binding": "hermes_turn_context = _measure_compat.bind(_measure_providers['sessions'].hermes_turn_context, __name__)",
-   "provider_sha256": "6291316aa6f0636e38098c5aa32ebdca42bc1594c9570e3586b71d73559006e7"
   },
   "parse_session_turns": {
    "binding": "parse_session_turns = _measure_compat.bind(_measure_providers['sessions'].parse_session_turns, __name__)",

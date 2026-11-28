@@ -89,11 +89,12 @@ def _measure_for(tmp_path, mode, path=None):
 @pytest.mark.parametrize('mode', MODES)
 def test_review_caller_assignment_survives_the_first_load(tmp_path, mode):
     """Finding 1: a direct assignment before any lookup in its domain wins."""
-    fake = lambda: {'model': 'review-sentinel'}  # noqa: E731
+    fake = lambda model, env=None, settings=None: {'tokens': 'review-sentinel', 'source': 'fixture'}  # noqa: E731
     with _measure_for(tmp_path, mode) as m:
-        m._read_codex_config = fake
-        assert m._codex_config_model() == 'review-sentinel'  # a real sibling consumer
-        assert m._read_codex_config is fake
+        m._resolve_compact_window = fake
+        # a real sibling consumer
+        assert m.effective_compact_window('sonnet', env={}, settings={}) == ('review-sentinel', 'fixture')
+        assert m._resolve_compact_window is fake
 
 
 @pytest.mark.parametrize('mode', MODES)
@@ -125,7 +126,7 @@ def test_review_cached_provider_that_disappears_fails_the_reload(tmp_path, mode)
     """Finding 3: a removed provider fails the facade reload even when cached."""
     tree = _copied_scripts(tmp_path)
     with _measure_for(tmp_path, mode, tree / 'measure.py') as m:
-        m._codex_config_model()
+        m.effective_compact_window('sonnet', env={}, settings={})
         assert '_measure.audit' in sys.modules
         (tree / '_measure/audit.py').unlink()
         sys.modules['_measure'].HOOK_IMPORT = mode == 'hook'

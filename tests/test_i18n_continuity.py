@@ -9,7 +9,7 @@ nothing above U+007F. Non-Latin prompts tokenized to ``[]`` and scored a hard
 all three topic-scoring sites (``_resume_topic_score`` x2, ``keyword_relevance_score``).
 
 Two design points:
-  * The floor uses fixed code-point ranges shared with OpenClaw and OpenCode: U+3000 and
+  * The floor uses fixed code-point ranges: U+3000 and
     above (CJK, fullwidth) keep len>=2, other non-Latin letters len>=3, Latin len>3.
     Combining marks never count toward the length.
   * ``_RECOVER_TOKEN_RE`` is deliberately NOT widened — doing so makes non-Latin items
@@ -17,8 +17,7 @@ Two design points:
 
 Tests assert against the PRODUCTION symbols (``mod._TOPIC_TOKEN_RE`` / ``mod._topic_tokens``),
 never a re-declared copy, so a drift in the shipped regex turns them red. The parity fixture
-(``tests/fixtures/i18n_topic_score_parity.json``) is the same JSON asserted by the OpenClaw
-and OpenCode suites.
+is ``tests/fixtures/i18n_topic_score_parity.json``.
 """
 
 from __future__ import annotations
@@ -44,8 +43,7 @@ def _measure():
 
 
 def test_resume_topic_score_i18n_parity_fixture():
-    """_resume_topic_score's match/no-match must equal the shared fixture for every row —
-    the same rows the OpenClaw and OpenCode suites assert, so all three runtimes agree."""
+    """_resume_topic_score's match/no-match must equal the shared fixture for every row."""
     mod = _measure()
     tmp = Path(tempfile.mkdtemp(prefix="to-127-"))
     for row in I18N_FIXTURE:
@@ -59,8 +57,8 @@ def test_resume_topic_score_i18n_parity_fixture():
 
 
 def test_keyword_relevance_score_i18n_parity_fixture():
-    """keyword_relevance_score (the 3rd changed site, live in OpenClaw's cross-session
-    scorer) must agree with the fixture too — closes the coverage gap."""
+    """keyword_relevance_score (the 3rd changed site) must agree with the fixture
+    too — closes the coverage gap."""
     mod = _measure()
     tmp = Path(tempfile.mkdtemp(prefix="to-127-kr-"))
     for row in I18N_FIXTURE:

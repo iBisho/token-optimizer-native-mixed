@@ -135,7 +135,7 @@ def consented_home(root: Path) -> Path:
 def run_hook(command: str, plugin_root: Path, payload: dict, home: Path, log: Path,
              timeout: float = 90.0) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("CLAUDE_", "TOKEN_OPTIMIZER_", "CODEX_", "TO_TEST_"))
+           if not k.startswith(("CLAUDE_", "TOKEN_OPTIMIZER_", "TO_TEST_"))
            or k in ("TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S", "TOKEN_OPTIMIZER_HOOK_BUDGET_MS")}
     env.update({
         "HOME": str(home), "USERPROFILE": str(home),
@@ -143,7 +143,6 @@ def run_hook(command: str, plugin_root: Path, payload: dict, home: Path, log: Pa
         "XDG_DATA_HOME": str(home / ".local" / "share"), "XDG_STATE_HOME": str(home / ".local" / "state"),
         "CLAUDE_PLUGIN_ROOT": str(plugin_root),
         "CLAUDE_PROJECT_DIR": payload["cwd"],
-        "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1",
         "PYTHONPATH": str(MONITOR_DIR),
         "TO_TEST_RAISE_LOG": str(log),
         "TO_TEST_RAISE_ROOT": str(plugin_root),

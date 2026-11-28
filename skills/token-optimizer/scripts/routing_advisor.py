@@ -32,12 +32,12 @@ TIER_ORDER = ("budget", "mid", "capable", "frontier")
 # Models that are only ever appropriate for genuinely easy work, named across
 # platforms. Kept in one place so the floor, the guidance block, and the tests
 # all read the same list.
-VERY_CHEAP_MODELS = frozenset({"haiku", "luna"})
+VERY_CHEAP_MODELS = frozenset({"haiku"})
 
 
 def is_very_cheap(model):
     """True if a model name is one of the very-cheap models, matched on name
-    parts so a platform-qualified name (e.g. gpt-5.6-luna) is still caught."""
+    parts so a full model id (e.g. claude-haiku-4-5) is still caught."""
     if not model:
         return False
     parts = re.split(r"[^a-z0-9]+", str(model).lower())
@@ -75,63 +75,6 @@ ROUTING_TABLES = {
         "efforts": EFFORT_ORDER,
         "effort_kind": "native",          # thinking budget
         "effort_knob": "thinking budget",
-    },
-    "codex": {
-        # GPT-5.6 three-tier family (Sol flagship > Terra workhorse > Luna cheap).
-        # Verified 2026-07-23 against OpenAI's GPT-5.6 preview + Codex CLI /model list.
-        "models": {
-            "budget": "gpt-5.6-luna",
-            "mid": "gpt-5.6-terra",
-            "capable": "gpt-5.6-sol",
-            "frontier": "gpt-5.6-sol",
-        },
-        "efforts": EFFORT_ORDER,
-        "effort_kind": "native",          # model_reasoning_effort
-        "effort_knob": "model_reasoning_effort",
-    },
-    "opencode": {
-        # OpenCode runs user-configured models (any provider). The caller resolves
-        # the real ladder from opencode.json (`model` / `small_model`) and passes it
-        # to recommend(models=...); this table is the fallback when config is absent
-        # or unreadable. No native reasoning-effort knob -> advisory.
-        "models": {
-            "budget": "haiku",
-            "mid": "sonnet",
-            "capable": "opus",
-            "frontier": "opus",
-        },
-        "efforts": ("low", "medium", "high"),
-        "effort_kind": "advisory",
-        "effort_knob": "prompt directive",
-    },
-    "copilot": {
-        # Copilot CLI is a rotating multi-vendor catalog with "Auto" as the GA default and
-        # no native reasoning-effort knob (advisory). Ladder anchored to real, priced OpenAI
-        # slugs Copilot routes to; exact per-plan availability varies. Verified 2026-07-23.
-        "models": {
-            "budget": "gpt-5.4-mini",
-            "mid": "gpt-5.4",
-            "capable": "gpt-5.5",
-            "frontier": "gpt-5.6-sol",
-        },
-        "efforts": ("low", "medium", "high"),
-        "effort_kind": "advisory",
-        "effort_knob": "prompt directive",
-    },
-    "hermes": {
-        # Hermes is a Claude runtime (reads ~/.claude, models = Claude ladder), so the
-        # ladder below is correct, not a placeholder. Hermes exposes no per-tier model
-        # config; a single active model can be pinned via HERMES_MODEL, which the caller
-        # folds into the ladder. Advisory effort (no native reasoning-effort knob).
-        "models": {
-            "budget": "haiku",
-            "mid": "sonnet",
-            "capable": "opus",
-            "frontier": "opus",
-        },
-        "efforts": ("low", "medium", "high"),
-        "effort_kind": "advisory",
-        "effort_knob": "prompt directive",
     },
     "cowork": {
         # Cowork IS Claude Code (same engine, in a VM), so the ladder mirrors
@@ -293,9 +236,9 @@ def baseline(significance, runtime, models=None):
 def _coerce_model_map(models, fallback):
     """Return a complete tier->model map, or `fallback` if `models` is unusable.
 
-    The engine stays pure: platforms whose models are user-configured (opencode,
-    hermes) have the caller read the config and pass the resolved map in. A
-    partial or malformed map falls back to the table so the floor never breaks.
+    The engine stays pure: a caller with a config-resolved ladder passes the
+    resolved map in. A partial or malformed map falls back to the table so the
+    floor never breaks.
     """
     if not isinstance(models, dict):
         return fallback
@@ -312,8 +255,8 @@ def recommend(task, runtime, models=None):
     """Return a recommendation dict for `task` on `runtime`.
 
     `models` optionally overrides the platform's tier->model ladder with values
-    resolved from the platform's own config (used for user-configured platforms
-    like opencode/hermes); a malformed map is ignored and the table is used.
+    resolved from the platform's own config; a malformed map is ignored and the
+    table is used.
 
     Keys: significance, confidence, category, tier, model, effort, effort_kind,
     effort_knob, floor {min_tier, min_effort}, why. Never raises.

@@ -13,8 +13,8 @@ root was never pinned. This test makes that class fail at collection time
 instead of on someone's machine.
 
 Rule enforced: any test file that spawns a subprocess with a destructive verb
-(``cleanup``, ``setup-*``, ``*-uninstall``, ``*-install`` for codex/copilot/
-hermes, ``keepwarm-scheduler``, ``--uninstall``) must set BOTH
+(``cleanup``, ``setup-*``, ``*-uninstall``, ``*-install``,
+``keepwarm-scheduler``, ``--uninstall``) must set BOTH
 ``CLAUDE_CONFIG_DIR`` and ``HOME`` somewhere in the file. ``claude_home()``
 honors ``CLAUDE_CONFIG_DIR`` for any absolute, existing, non-symlink dir, so
 pinning it redirects settings.json into the fixture. ``HOME`` matters
@@ -22,9 +22,8 @@ independently: ``LAUNCH_AGENTS_DIR = Path.home() / "Library" / "LaunchAgents"``
 (measure.py) and the systemd/schtasks unit paths derive from ``HOME``, NOT
 from ``CLAUDE_CONFIG_DIR``. A scheduler-installing verb (``setup-daemon``,
 ``keepwarm-scheduler install``) writes a launchd/systemd/schtasks unit under
-``HOME``; a codex/copilot/hermes ``*-install`` writes that runtime's host
-config under ``HOME``. Pinning ``CLAUDE_CONFIG_DIR`` alone leaves the real
-``~/Library/LaunchAgents`` (and ``~/.codex`` etc.) exposed, which is exactly
+``HOME``. Pinning ``CLAUDE_CONFIG_DIR`` alone leaves the real
+``~/Library/LaunchAgents`` exposed, which is exactly
 the class the 2026-07-30 incident fix closed by pinning BOTH.
 
 This is a lint, not a proof -- a file can pin the var and still misuse it. The
@@ -43,12 +42,10 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parent
 
 # Verbs and hook entrypoints that write host state: settings.json,
-# launchd/systemd/schtasks units,
-# a runtime's host config dir (~/.codex etc.), or the plugin manifests. Matched
+# launchd/systemd/schtasks units, or the plugin manifests. Matched
 # as CLI arguments, not as prose in a docstring.
 #   - cleanup / setup-* / *-uninstall / --uninstall : original set
-#   - *-install : codex-install / copilot-install / hermes-install write a
-#     sibling runtime's HOME-derived host config
+#   - *-install : any install verb writes HOME-derived host config
 #   - keepwarm-scheduler : installs/removes a launchd/systemd/schtasks unit
 #     under HOME (keepwarm-scheduler install|uninstall)
 #   - ensure-health / consolidated prompt runners: dispatch daemon-revive,
@@ -58,8 +55,8 @@ _DESTRUCTIVE = re.compile(
 )
 _SPAWNS = re.compile(r"subprocess\.(?:run|Popen|check_output|call)")
 _PINS_CONFIG = "CLAUDE_CONFIG_DIR"
-# HOME must be pinned too: launchd/systemd/schtasks unit paths and runtime
-# host-config dirs derive from Path.home(), independent of CLAUDE_CONFIG_DIR.
+# HOME must be pinned too: launchd/systemd/schtasks unit paths derive from
+# Path.home(), independent of CLAUDE_CONFIG_DIR.
 # Matched as a quoted env-dict key so prose/comments mentioning HOME do not
 # satisfy it.
 _PINS_HOME = re.compile(r"""["']HOME["']""")
@@ -154,10 +151,10 @@ def test_guard_requires_home_not_just_config_dir(tmp_path, monkeypatch):
     assert _offenders() == ["test_ccd_only.py"]
 
 
-def test_guard_catches_scheduler_and_runtime_install_verbs(tmp_path, monkeypatch):
+def test_guard_catches_scheduler_and_install_verbs(tmp_path, monkeypatch):
     """The verbs the guard exists to catch: a launchd-installing scheduler verb
-    and a sibling-runtime host-config install, both unisolated."""
-    for verb in ("keepwarm-scheduler", "codex-install", "copilot-install", "hermes-install"):
+    and generic install/uninstall verbs, all unisolated."""
+    for verb in ("keepwarm-scheduler", "setup-daemon", "plugin-install", "plugin-uninstall"):
         planted = tmp_path / "test_verb.py"
         planted.write_text(
             "import subprocess, sys\n"

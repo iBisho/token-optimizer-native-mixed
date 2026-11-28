@@ -1,4 +1,4 @@
-"""Advisory subscription-limit audits for Claude Code and Codex.
+"""Advisory subscription-limit audits for Claude Code.
 
 All checks here are strictly advisory: they inspect configuration, frontmatter,
 and local telemetry to surface quota-saving proposals and never modify user
@@ -93,47 +93,6 @@ def parse_yaml_frontmatter(text: str) -> dict:
     return data
 
 
-def _read_toml_file(path: Path, facade=None) -> dict:
-    if not path.is_file():
-        return {}
-    tomllib_mod = getattr(facade, "tomllib", None) if facade is not None else None
-    if tomllib_mod is None:
-        try:
-            import tomllib as tomllib_mod
-        except ImportError:
-            return {}
-    try:
-        with path.open("rb") as handle:
-            data = tomllib_mod.load(handle)
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-def _load_merged_codex_config(facade, cwd: Path | None = None) -> tuple[dict, list[Path]]:
-    merged: dict = {}
-    sources: list[Path] = []
-    try:
-        global_cfg = facade._read_codex_config()
-        if isinstance(global_cfg, dict) and global_cfg:
-            merged.update(global_cfg)
-            sources.append(facade.RUNTIME_DIR / "config.toml")
-    except Exception:
-        pass
-    base = Path(cwd) if cwd is not None else Path(facade.Path.cwd())
-    proj_path = base / ".codex" / "config.toml"
-    proj_cfg = _read_toml_file(proj_path, facade)
-    if proj_cfg:
-        if isinstance(proj_cfg.get("mcp_servers"), dict) and isinstance(merged.get("mcp_servers"), dict):
-            combined_mcp = {**merged["mcp_servers"], **proj_cfg["mcp_servers"]}
-            merged.update(proj_cfg)
-            merged["mcp_servers"] = combined_mcp
-        else:
-            merged.update(proj_cfg)
-        sources.append(proj_path)
-    return merged, sources
-
-
 def _scan_claude_agents(facade, cwd: Path | None = None) -> list[dict]:
     """Scan global, project, and enabled plugin agent markdown definitions."""
     agents: list[dict] = []
@@ -208,7 +167,7 @@ def _scan_claude_agents(facade, cwd: Path | None = None) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# 1. Effort audit (Claude settings, env var, Codex config.toml, subagents)
+# 1. Effort audit (Claude settings, env var, subagents)
 # ---------------------------------------------------------------------------
 
 def audit_claude_effort(components: dict, facade, cwd: Path | None = None) -> list[dict]:
@@ -328,40 +287,6 @@ def audit_claude_effort(components: dict, facade, cwd: Path | None = None) -> li
                 "Review subagent frontmatter and set effort: medium or high unless maximum reasoning is required."
             ),
         })
-    return findings
-
-
-def audit_codex_effort(facade, cwd: Path | None = None) -> list[dict]:
-    """Flag xhigh/max default model_reasoning_effort in Codex config.toml. Advisory only."""
-    findings: list[dict] = []
-    cfg, _ = _load_merged_codex_config(facade, cwd=cwd)
-    for key in ("model_reasoning_effort", "plan_mode_reasoning_effort"):
-        raw = cfg.get(key)
-        low_val = str(raw).strip().lower() if raw else ""
-        if low_val in HIGH_QUOTA_EFFORT_LEVELS:
-            findings.append({
-                "kind": f"codex_{key}",
-                "severity": "medium",
-                "bucket": "quick" if key == "model_reasoning_effort" else "medium",
-                "key": key,
-                "level": low_val,
-                "title": f"Codex `{key}` is set to \"{low_val}\"",
-                "markdown": (
-                    f"**Lower Codex `{key}` from \"{low_val}\" to \"medium\" or \"high\"**: "
-                    f"Your Codex `config.toml` sets `{key} = \"{low_val}\"`. "
-                    f"Running `{low_val}` reasoning effort by default consumes significantly more "
-                    f"reasoning tokens on routine turns and burns through weekly subscription quota faster. "
-                    f"Advisory only (never auto-downgraded): set `{key} = \"medium\"` (or `\"high\"`) "
-                    f"in `~/.codex/config.toml` and raise effort only for deep debugging or architecture tasks."
-                ),
-                "coach_detail": (
-                    f"Codex config.toml sets {key} = \"{low_val}\", increasing reasoning-token "
-                    "consumption against weekly subscription limits."
-                ),
-                "coach_fix": (
-                    f"Set {key} = \"medium\" or \"high\" in ~/.codex/config.toml (never auto-downgraded)."
-                ),
-            })
     return findings
 
 
@@ -493,105 +418,6 @@ def audit_monorepo_claude_md(components: dict, facade, cwd: Path | None = None) 
 
 
 # ---------------------------------------------------------------------------
-# 5. Codex MCP: servers whose tools are never used in Codex session logs
-# ---------------------------------------------------------------------------
-
-def _extract_codex_mcp_servers_used(session_files: list[Path]) -> tuple[set[str], int]:
-    """Return (set of used MCP server names, number of readable sessions)."""
-    used: set[str] = set()
-    sessions_read = 0
-    for jf in session_files:
-        path = Path(jf)
-        if not path.is_file():
-            continue
-        sessions_read += 1
-        try:
-            with path.open("r", encoding="utf-8", errors="replace") as handle:
-                for line in handle:
-                    if "mcp" not in line.lower():
-                        continue
-                    try:
-                        rec = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    payload = rec.get("payload") if isinstance(rec.get("payload"), dict) else rec
-                    if not isinstance(payload, dict):
-                        continue
-                    ptype = str(payload.get("type") or "")
-                    if ptype in ("function_call", "custom_tool_call"):
-                        name = str(payload.get("name") or "")
-                        if name.startswith("mcp__"):
-                            parts = name.split("__")
-                            if len(parts) >= 3 and parts[1]:
-                                used.add(parts[1])
-                    elif ptype in ("mcp_tool_call_begin", "mcp_tool_call_end"):
-                        inv = payload.get("invocation") if isinstance(payload.get("invocation"), dict) else {}
-                        srv = payload.get("server") or payload.get("server_name") or inv.get("server") or inv.get("server_name")
-                        if isinstance(srv, str) and srv.strip():
-                            used.add(srv.strip())
-        except OSError:
-            continue
-    return used, sessions_read
-
-
-def audit_codex_mcp_unused(facade, cwd: Path | None = None, session_files=None) -> list[dict]:
-    """Flag enabled Codex MCP servers never used in Codex session logs; suggest enabled_tools/disabled_tools."""
-    cfg, _ = _load_merged_codex_config(facade, cwd=cwd)
-    servers = cfg.get("mcp_servers")
-    if not isinstance(servers, dict) or not servers:
-        return []
-    enabled_servers = {
-        str(name): (scfg if isinstance(scfg, dict) else {})
-        for name, scfg in servers.items()
-        if not (isinstance(scfg, dict) and scfg.get("enabled", True) is False)
-    }
-    if not enabled_servers:
-        return []
-
-    if session_files is None:
-        try:
-            session_paths = [Path(e[0]) for e in facade.codex_session.find_all_jsonl_files(days=30, max_files=200)]
-        except Exception:
-            session_paths = []
-    else:
-        session_paths = [Path(p) for p in session_files]
-
-    used_servers, sessions_read = _extract_codex_mcp_servers_used(session_paths)
-    if sessions_read == 0:
-        return []
-
-    unused = [
-        {"name": _clean_label(name, facade), "has_tool_filter": bool(sdict.get("enabled_tools") or sdict.get("disabled_tools"))}
-        for name, sdict in sorted(enabled_servers.items())
-        if name not in used_servers
-    ]
-    if not unused:
-        return []
-
-    names = ", ".join(u["name"] for u in unused[:8])
-    more = f" (+{len(unused) - 8} more)" if len(unused) > 8 else ""
-    sample = unused[0]["name"]
-    return [{
-        "kind": "codex_mcp_unused",
-        "severity": "medium",
-        "bucket": "medium",
-        "unused_servers": unused,
-        "sessions_scanned": sessions_read,
-        "title": f"Unused Codex MCP Servers ({len(unused)} of {len(enabled_servers)})",
-        "markdown": (
-            f"**Prune {len(unused)} unused Codex MCP server(s) ({names}{more})**: "
-            f"None of these servers' tools appeared in your last {sessions_read} Codex session log(s). "
-            "Unlike deferred tool search, Codex loads enabled MCP server tool schemas into context every turn.\n"
-            f"  In `~/.codex/config.toml`, restrict each server's tool surface with `enabled_tools` "
-            f"or `disabled_tools` (or set `enabled = false` if unused), for example:\n"
-            f"  `[mcp_servers.{sample}]` -> `enabled_tools = [\"<needed_tool>\"]` or `disabled_tools = [\"<unused_tool>\"]`."
-        ),
-        "coach_detail": f"{len(unused)} enabled Codex MCP server(s) ({names}{more}) had 0 tool calls across {sessions_read} session log(s).",
-        "coach_fix": "Add enabled_tools / disabled_tools under [mcp_servers.<name>] (or enabled = false) in ~/.codex/config.toml.",
-    }]
-
-
-# ---------------------------------------------------------------------------
 # 6. Output style audit + verbosity-steer suppression
 # ---------------------------------------------------------------------------
 
@@ -686,28 +512,15 @@ def append_claude_recommendations(components, trends, quick, medium, deep, habit
             continue
 
 
-def append_codex_recommendations(components, trends, quick, medium, deep, habits, facade) -> None:
-    """Append Codex subscription-limit advisory findings to recommendation buckets."""
-    for fn, args in ((audit_codex_effort, (facade,)), (audit_codex_mcp_unused, (facade,))):
-        try:
-            for finding in fn(*args):
-                _dispatch_to_bucket(finding, quick, medium, deep, habits)
-        except Exception:
-            continue
-
-
-def append_coach_findings(components, trends, is_claude, is_codex, patterns_good, patterns_bad, questions, facade) -> None:
+def append_coach_findings(components, trends, is_claude, patterns_good, patterns_bad, questions, facade) -> None:
     """Append subscription-limit advisory findings to generate_coach_data() outputs."""
-    if is_claude:
-        runners = (
-            (audit_claude_effort, (components, facade)),
-            (audit_monorepo_claude_md, (components, facade)),
-            (audit_output_style, (facade, trends)),
-        )
-    elif is_codex:
-        runners = ((audit_codex_effort, (facade,)), (audit_codex_mcp_unused, (facade,)))
-    else:
+    if not is_claude:
         return
+    runners = (
+        (audit_claude_effort, (components, facade)),
+        (audit_monorepo_claude_md, (components, facade)),
+        (audit_output_style, (facade, trends)),
+    )
     for fn, args in runners:
         try:
             for finding in fn(*args):

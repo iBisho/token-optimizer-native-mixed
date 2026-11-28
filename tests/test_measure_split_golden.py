@@ -123,7 +123,7 @@ def test_unapproved_posix_spawn_remains_blocked(tmp_path):
 
 
 _FIXTURE_ROOTS = ('LOCALAPPDATA', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME',
-                  'CODEX_HOME', 'TOKEN_OPTIMIZER_SNAPSHOT_DIR')
+                  'TOKEN_OPTIMIZER_SNAPSHOT_DIR')
 
 
 def _isolation_violations(env, case):
@@ -328,7 +328,7 @@ def test_compiled_fixture_cache_preserves_runpy_and_annotation_semantics(tmp_pat
 def test_hook_has_deterministic_watchdog_order(variant):
     import uuid
     row = next(row for row in json.loads(golden.CASES.read_text())['cases']
-               if row['id'] == 'hook-hooks_userpromptsubmit_runner.py-UserPromptSubmit-' + variant + '-codex')
+               if row['id'] == 'hook-hooks_userpromptsubmit_runner.py-UserPromptSubmit-' + variant + '-claude')
     work = REPO / '.scratch-u0' / ('deadline-order-test-' + uuid.uuid4().hex)
     for name in ('first', 'second'):
         golden.capture(REPO, work / 'fixed-path', work / name, [row])
@@ -375,7 +375,7 @@ def test_every_dispatch_spelling_has_manifest_rows():
     manifest = json.loads(golden.CASES.read_text())
     rows = manifest['cases']
     assert set(commands) == set(manifest['spellings'])
-    assert len(commands) >= 146
+    assert len(commands) >= 100
     for command in commands:
         assert any(row['entry'] == 'cli' and row['argv'] == [command] for row in rows), command
         assert any(row['entry'] == 'cli' and row['argv'] == [command, '--json'] for row in rows), command

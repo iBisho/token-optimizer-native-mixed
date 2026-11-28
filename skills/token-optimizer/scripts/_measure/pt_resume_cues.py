@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 
 # Single source of truth for Portuguese resume cues in Python continuity.
-# Mirrors openclaw/src/pt-resume-cues.ts and opencode/src/continuity/resume-lean.ts.
 #
 # Guardrails:
 # - Bare "continua"/"continuar" does NOT match.

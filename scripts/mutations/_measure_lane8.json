@@ -1,49 +1,17 @@
 [
   {
-    "mutation": "Stop flush outcome never recorded",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "        _measure_facade._record_hook_status(\"stop_flush\", _flush_result)\n",
-    "new": "",
-    "symbol": "_run_session_end_flush_worker"
-  },
-  {
-    "mutation": "every cached plugin version counted",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "                    and newest_version.get((rel.parts[0], rel.parts[1])) != rel.parts[2]):\n",
-    "new": "                    and False):\n",
-    "symbol": "_collect_codex_skill_inventory"
-  },
-  {
-    "mutation": "Codex plugin users get the Claude Code '/plugin -> Marketplaces' first-run tip",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "                and _measure_facade.detect_runtime() == \"claude\"\n                and _measure_facade._is_running_from_plugin_cache()\n",
-    "new": "                and _measure_facade._is_running_from_plugin_cache()\n",
-    "symbol": "run_ensure_health"
-  },
-  {
-    "mutation": "Bug 1 repair: a script install keeps a statusLine that runs the Codex plugin cache's copy",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "        if _measure_facade.Path(old_path).expanduser().is_file() and not in_codex:\n",
-    "new": "        if _measure_facade.Path(old_path).expanduser().is_file():\n",
-    "symbol": "_heal_dangling_statusline"
-  },
-  {
     "mutation": "Bug 1 repair: ensure-health never calls the dangling-statusLine heal",
     "edit": 0,
     "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "            if _measure_facade._heal_dangling_statusline():\n",
-    "new": "            if False:\n",
+    "old": "        if _measure_facade._heal_dangling_statusline():\n",
+    "new": "        if False:\n",
     "symbol": "run_ensure_health"
   },
   {
     "mutation": "Bug 1 repair overreaches: an existing dev-clone statusline.js gets re-pointed",
     "edit": 0,
     "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "        if _measure_facade.Path(old_path).expanduser().is_file() and not in_codex:\n            return False\n        new_cmd = cmd[:start] + ours + cmd[end:]\n",
+    "old": "        if _measure_facade.Path(old_path).expanduser().is_file():\n            return False\n        new_cmd = cmd[:start] + ours + cmd[end:]\n",
     "new": "        new_cmd = cmd[:start] + ours + cmd[end:]\n",
     "symbol": "_heal_dangling_statusline"
   },

@@ -30,7 +30,7 @@ def _launch_opener(argv):
 
     The opener and the browser it starts must not inherit our stdin/stdout/
     stderr: Chrome logs freely to whatever stderr it gets, which painted over
-    TUI hosts like OpenCode. A new session keeps a TUI's Ctrl-C from reaching
+    TUI hosts. A new session keeps a TUI's Ctrl-C from reaching
     the browser. We still wait briefly so a failing opener (bad exit code)
     falls back to printing the URL; a slow opener is assumed to have launched.
     """
@@ -328,33 +328,17 @@ def _serve_dashboard(filepath, port=None, host=None):
             ok = False
             msg = ""
             if path == "/api/skill/archive":
-                if _measure_facade.detect_runtime() == "codex":
-                    ok = _measure_facade._manage_codex_skill("disable", raw_path=name)
-                    msg = f"Disabled Codex skill: {name}" if ok else f"Failed to disable Codex skill: {name}"
-                else:
-                    ok = _measure_facade._manage_skill("archive", name)
-                    msg = f"Archived skill: {name}" if ok else f"Failed to archive: {name}"
+                ok = _measure_facade._manage_skill("archive", name)
+                msg = f"Archived skill: {name}" if ok else f"Failed to archive: {name}"
             elif path == "/api/skill/restore":
-                if _measure_facade.detect_runtime() == "codex":
-                    ok = _measure_facade._manage_codex_skill("enable", raw_path=name)
-                    msg = f"Enabled Codex skill: {name}" if ok else f"Failed to enable Codex skill: {name}"
-                else:
-                    ok = _measure_facade._manage_skill("restore", name)
-                    msg = f"Restored skill: {name}" if ok else f"Failed to restore: {name}"
+                ok = _measure_facade._manage_skill("restore", name)
+                msg = f"Restored skill: {name}" if ok else f"Failed to restore: {name}"
             elif path == "/api/mcp/disable":
-                if _measure_facade.detect_runtime() == "codex":
-                    ok = _measure_facade._manage_codex_mcp("disable", name)
-                    msg = f"Disabled Codex MCP server: {name}" if ok else f"Failed to disable Codex MCP: {name}"
-                else:
-                    ok = _measure_facade._manage_mcp("disable", name)
-                    msg = f"Disabled MCP server: {name}" if ok else f"Failed to disable: {name}"
+                ok = _measure_facade._manage_mcp("disable", name)
+                msg = f"Disabled MCP server: {name}" if ok else f"Failed to disable: {name}"
             elif path == "/api/mcp/enable":
-                if _measure_facade.detect_runtime() == "codex":
-                    ok = _measure_facade._manage_codex_mcp("enable", name)
-                    msg = f"Enabled Codex MCP server: {name}" if ok else f"Failed to enable Codex MCP: {name}"
-                else:
-                    ok = _measure_facade._manage_mcp("enable", name)
-                    msg = f"Enabled MCP server: {name}" if ok else f"Failed to enable: {name}"
+                ok = _measure_facade._manage_mcp("enable", name)
+                msg = f"Enabled MCP server: {name}" if ok else f"Failed to enable: {name}"
             elif path == "/api/v5/toggle":
                 # v5 feature toggle: body has {"name": "feature_name", "enabled": true/false}
                 enabled = bool(body.get("enabled", False))
@@ -449,7 +433,7 @@ def _serve_dashboard(filepath, port=None, host=None):
 def _sanitize_dashboard_paths(data):
     """Redact home-directory prefixes from paths embedded in dashboard HTML.
 
-    Applies to ALL runtimes (Claude Code and Codex). Replaces /Users/xxx
+    Replaces /Users/xxx
     or /home/xxx with ~ so the rendered dashboard doesn't expose the full
     filesystem path. Paths that the daemon API needs (e.g. jsonl_path for
     on-demand session-turn loading) are kept functional since ~ is only
@@ -477,147 +461,6 @@ def _sanitize_dashboard_paths(data):
             mr["target"] = _measure_facade._display_path(target)
 
     return data
-
-def _codex_state_summary():
-    """Collect Codex runtime-state metrics for display, or None unless Codex.
-
-    Combines read-only SQLite state (subagent costs, memory overhead, goal
-    budgets) with the current session's parsed signals (rate limits, effort,
-    compaction compression). Returns None on the Claude runtime so dashboard,
-    report, and doctor consumers can treat the key as optional (no Claude-path
-    behavior change). All sources degrade to empty rather than raising.
-    """
-    _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() != "codex":
-        return None
-    # Resolve the invoking thread id ONCE (CODEX_THREAD_ID) and scope every
-    # thread-specific Codex-state metric to it: subagent and goal totals to
-    # its goal subtree. When the identity is unresolved, do NOT fall back to
-    # the whole-DB aggregation for those: that would present other threads'
-    # tokens and goals as the current thread's. Report an explicit unresolved
-    # state instead. Memory overhead is different: it is a machine-wide
-    # metric across all threads on this machine, so it is measured without a
-    # thread filter and needs no identity.
-    try:
-        current_tid = _measure_facade.codex_state.current_thread_id()
-    except Exception:
-        current_tid = None
-    res = _measure_facade._codex_thread_resolution()
-    if current_tid:
-        subagents = _measure_facade.codex_state.subagent_costs(root_thread_id=current_tid)
-        goals = _measure_facade.codex_state.goal_budgets(root_thread_id=current_tid)
-    else:
-        subagents = {**_measure_facade.codex_state._empty_subagents(), "unresolved": True}
-        goals = {**_measure_facade.codex_state._empty_goals(), "unresolved": True}
-    memory = _measure_facade.codex_state.memory_overhead()
-    summary = {
-        "subagents": subagents,
-        "memory": memory,
-        "goals": goals,
-        "selected_thread_id": current_tid,
-        "thread_resolution": res["status"],
-        "thread_resolution_reason": res["reason"],
-        "rate_limits": None,
-        "effort": None,
-        "compaction": None,
-    }
-    import codex_models
-    summary['available_models'] = codex_models.visible_models()
-    try:
-        # Session signals follow the same identity: never the newest-mtime file.
-        current = res["path"]
-        if current:
-            session = _measure_facade.codex_session.parse_session_jsonl(current)
-            if session:
-                summary.update({
-                    "rate_limits": session.get("rate_limits"),
-                    "effort": session.get("effort"),
-                    "effort_breakdown": session.get("effort_breakdown"),
-                    "tool_duration_p90_ms": session.get("tool_duration_p90_ms"),
-                    "task_duration_ms_max": session.get("task_duration_ms_max"),
-                    "ttft_ms_avg": session.get("ttft_ms_avg"),
-                })
-            quality = _measure_facade.codex_session.parse_jsonl_for_quality(current)
-            if quality and quality.get("compaction_ratios"):
-                ratios = [r["ratio"] for r in quality["compaction_ratios"] if r.get("ratio") is not None]
-                summary["compaction"] = {
-                    "count": quality.get("compactions", 0),
-                    "ratios": quality["compaction_ratios"],
-                    "avg_ratio": round(sum(ratios) / len(ratios), 3) if ratios else None,
-                }
-    except Exception:
-        pass
-    return summary
-
-def codex_state_report(as_json=None):
-    """Print the Codex runtime-state summary (subagents, memory, goals, signals)."""
-    _measure_facade = _compat.facade()
-    summary = _measure_facade._codex_state_summary()
-    if as_json:
-        print(_measure_facade.json.dumps(summary, indent=2, default=str))
-        return
-    if summary is None:
-        print("Codex runtime state is only available on the Codex runtime.")
-        return
-    print("\nToken Optimizer - Codex Runtime State")
-    print("=" * 38)
-
-    if summary.get("thread_resolution") == "unresolved":
-        reason = summary.get("thread_resolution_reason")
-        why = (f"no transcript found for {summary.get('selected_thread_id')}"
-               if reason == "transcript_not_found" else _measure_facade._codex_identity_reason())
-        print(f"\nCurrent thread: unresolved ({why}). "
-              + ("Session signals are not shown; thread-scoped subagent and goal totals are not shown."
-                 if not summary.get("selected_thread_id")
-                 else f"Session signals are not shown; totals below are for thread {summary.get('selected_thread_id')}, not its transcript."))
-
-    sub = summary["subagents"]
-    if sub.get("unresolved"):
-        print("\nSubagents: unresolved (no invoking thread id)")
-    elif sub.get("available"):
-        print(f"\nSubagents: {sub['total_subagents']} total "
-              f"({sub['open_subagents']} open, {sub['closed_subagents']} closed, "
-              f"{sub['leaked_subagents']} leaked)")
-        print(f"  Subagent token cost: {sub['total_child_tokens']:,}")
-        for leak in sub.get("leaked", [])[:5]:
-            age = f"{leak['age_minutes']}min" if leak["age_minutes"] is not None else "unknown age"
-            print(f"  ! leaked {leak['child_thread_id'][:16]} ({leak['tokens_used']:,} tokens, open {age})")
-    else:
-        print("\nSubagents: no state data yet (no spawn edges recorded)")
-
-    mem = summary["memory"]
-    if mem.get("available") and mem["thread_count"]:
-        print(f"\nMemory overhead: {mem['total_memory_tokens']:,} tokens across {mem['thread_count']}{'+' if mem.get('truncated') else ''} thread(s) on this machine"
-              f"{' (partial: scan cap reached)' if mem.get('truncated') else ''}; "
-              f"largest {mem['max_thread_memory_tokens']:,}")
-    else:
-        print("\nMemory overhead: none recorded")
-
-    goals = summary["goals"]
-    if goals.get("unresolved"):
-        print("\nGoals: unresolved (no invoking thread id)")
-    elif goals.get("available") and goals["total_goals"]:
-        print(f"\nGoals: {goals['total_goals']} ({goals['active_goals']} active)")
-        if goals["budget_limited"] or goals["usage_limited"] or goals["over_budget"]:
-            print(f"  ! {goals['budget_limited']} budget-limited, {goals['usage_limited']} usage-limited, "
-                  f"{goals['over_budget']} over budget")
-    else:
-        print("\nGoals: none active")
-
-    rl = summary.get("rate_limits") or {}
-    primary = rl.get("primary")
-    if isinstance(primary, dict) and primary.get("used_percent") is not None:
-        print(f"\nRate limit (primary): {primary['used_percent']:.0f}% used")
-    if summary.get("effort"):
-        print(f"Effort (dominant this session): {summary['effort']}")
-    if summary.get("task_duration_ms_max"):
-        print(f"Longest task: {summary['task_duration_ms_max'] / 1000:.0f}s"
-              + (f" (first token ~{summary['ttft_ms_avg'] / 1000:.0f}s avg)" if summary.get("ttft_ms_avg") else ""))
-    comp = summary.get("compaction")
-    if comp and comp.get("avg_ratio") is not None:
-        print(f"Compaction: {comp['count']} this session, "
-              f"avg compression to {comp['avg_ratio'] * 100:.0f}% of pre-compaction context")
-    print()
 
 def generate_dashboard(coord_path):
     """Generate an interactive HTML dashboard from audit results."""
@@ -799,7 +642,6 @@ def generate_dashboard(coord_path):
         "version": _measure_facade.TOKEN_OPTIMIZER_VERSION,
         "runtime": _measure_facade.detect_runtime(),
         "runtime_label": _measure_facade.runtime_name_for_humans(),
-        "codex_state": _measure_facade._codex_state_summary(),
     }
     data = _measure_facade._sanitize_dashboard_paths(data)
 
@@ -931,19 +773,6 @@ def _display_path(absolute_path):
 def _collect_hook_status_for_dashboard():
     """Collect hook installation status for dashboard toggle panel."""
     _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() == "codex":
-        return _measure_facade._collect_codex_hook_status_for_dashboard()
-    if _measure_facade.detect_runtime() == "hermes":
-        return _measure_facade._collect_hermes_hook_status_for_dashboard()
-    if _measure_facade.detect_runtime() == "copilot":
-        return _measure_facade._collect_copilot_hook_status_for_dashboard()
-    if _measure_facade.detect_runtime() == "cursor":
-        return _measure_facade._collect_cursor_hook_status_for_dashboard()
-    if _measure_facade.detect_runtime() == "antigravity":
-        return _measure_facade._collect_antigravity_hook_status_for_dashboard()
-    if _measure_facade.detect_runtime() == "grok":
-        return _measure_facade._collect_grok_hook_status_for_dashboard()
-
     settings, _ = _measure_facade._read_settings_json()
 
     # Check each hook type
@@ -972,577 +801,6 @@ def _collect_hook_status_for_dashboard():
         },
     }
 
-def _collect_codex_hook_status_for_dashboard():
-    """Collect Codex project hook status for dashboard toggle panel."""
-    _measure_facade = _compat.facade()
-    import codex_doctor
-
-    mp_cmd = _measure_facade._shell_script_path()
-    project = _measure_facade.Path.cwd().resolve(strict=False)
-    checks = codex_doctor.run_checks(project=project)
-    by_name = {check["name"]: check for check in checks}
-
-    def _ok(name):
-        _measure_facade = _compat.facade()
-        return by_name.get(name, {}).get("status") == "OK"
-
-    project_arg = _measure_facade.shlex.quote(str(project))
-    base = f"{_measure_facade._runtime_cli('codex')} codex-install --project {project_arg}"
-    try:
-        hooks_text = (project / ".codex" / "hooks.json").read_text(encoding="utf-8")
-    except OSError:
-        hooks_text = ""
-    return {
-        "codex_project": {
-            "installed": _ok("Project hooks"),
-            "label": "Codex Project Hooks",
-            "description": "Installs the aggressive default profile (max savings): SessionStart/UserPromptSubmit for quality tracking, Stop for dashboard refresh and checkpoint capture, plus silent PostToolUse archiving and context-intel. All hooks run silently (no visible Codex Desktop rows). Bash compression stays opt-in (Codex can't rewrite command input yet).",
-            "install_cmd": base,
-            "uninstall_cmd": base + " --uninstall",
-        },
-        "codex_compact_prompt": {
-            "installed": _ok("Compact prompt"),
-            "partial": by_name.get("Compact prompt", {}).get("status") == "WARN",
-            "label": "Codex Compact Prompt",
-            "description": "Adds Token Optimizer compact guidance to Codex config so manual compaction preserves decisions, files, and continuation state.",
-            "install_cmd": f"{_measure_facade._runtime_cli('codex')} codex-compact-prompt --install",
-            "uninstall_cmd": "Edit ~/.codex/config.toml and remove compact_prompt / experimental_compact_prompt_file",
-        },
-        "codex_bash_compression": {
-            "installed": "PreToolUse" in hooks_text and "bash_hook.py" in hooks_text,
-            "partial": False,
-            "label": "Experimental Bash Compression",
-            "description": "Codex PreToolUse currently cannot rewrite command input, so true invisible Bash compression is not available yet. This hook is experimental and visible.",
-            "install_cmd": base + " --enable-bash-compression",
-            "uninstall_cmd": base + " --disable-bash-compression",
-        },
-        "codex_balanced_profile": {
-            "installed": "UserPromptSubmit" in hooks_text and "codex_hook_bridge.py" in hooks_text,
-            "label": "Balanced Quality Profile",
-            "description": "Default profile. Enables prompt/session hooks for live quality cache and loop nudges with far less noise than per-tool hooks.",
-            "install_cmd": base,
-            "uninstall_cmd": base + " --uninstall",
-        },
-        "codex_telemetry_profile": {
-            "installed": "PostToolUse" in hooks_text and ("archive_result.py" in hooks_text or "context_intel.py" in hooks_text),
-            "label": "PostToolUse Telemetry Profile",
-            "description": "Enables exact tool-output archiving/context-intel. Wired to run silently (archive redirects output, context-intel emits nothing, Bash-only matcher avoids unsupported MCP replacement), so no visible Codex Desktop rows. Included in the aggressive default.",
-            "install_cmd": base + " --profile telemetry",
-            "uninstall_cmd": base + " --uninstall",
-        },
-        "codex_status_line": {
-            "installed": _ok("Codex CLI status line"),
-            "partial": by_name.get("Codex CLI status line", {}).get("status") == "WARN",
-            "label": "Codex CLI Status Line",
-            "description": "Shows model, fast mode, context remaining/used, token count, branch, and cwd in the Codex terminal UI.",
-            "install_cmd": base + " --enable-status-line",
-            "uninstall_cmd": "Edit ~/.codex/config.toml and remove the Token Optimizer [tui] status line block",
-        },
-        "codex_stop_refresh": {
-            "installed": _ok("Feature: Session continuity and dashboard refresh"),
-            "label": "Stop Refresh and Continuity",
-            "description": "On Codex Stop, collects sessions, regenerates the dashboard, and saves a checkpoint for continuity.",
-            "install_cmd": base + " --profile quiet",
-            "uninstall_cmd": base + " --uninstall",
-        },
-    }
-
-def _collect_copilot_hook_status_for_dashboard():
-    """Hook status for the dashboard toggle panel under the Copilot runtime.
-
-    Mirrors the Codex/Hermes collectors. copilot_doctor uses lowercase
-    statuses ("ok"/"warn"/"fail") and check names from copilot_doctor.py.
-    """
-    _measure_facade = _compat.facade()
-    import copilot_doctor  # noqa: PLC0415
-
-    mp_cmd = _measure_facade._shell_script_path()
-    checks = copilot_doctor.run_checks()
-    by_name = {check["name"]: check for check in checks}
-
-    def _ok(name):
-        _measure_facade = _compat.facade()
-        return by_name.get(name, {}).get("status") == "ok"
-
-    install_cmd = f"{_measure_facade._runtime_cli('copilot')} copilot-install"
-    doctor_cmd = f"{_measure_facade._runtime_cli('copilot')} copilot-doctor"
-
-    return {
-        "copilot_hooks": {
-            "installed": _ok("TO hook config"),
-            # Installed stays tied to the hook config; a dead legacy `stop` entry
-            # or a bridge that cannot find measure.py (session-end refresh paused), or a
-            # damaged hook payload (missing bridge modules) is installed-but-partial,
-            # not healthy.
-            "partial": any(
-                by_name.get(n, {}).get("status") == "warn"
-                for n in ("TO hook config", "TO session-end hook", "session-end refresh")
-            ) or by_name.get("hook payload", {}).get("status") in ("warn", "fail"),
-            "label": "Copilot CLI Hooks",
-            "description": "Wires Token Optimizer into ~/.copilot/hooks/: sessionStart continuity restore, preToolUse bash compression (capability-gated), postToolUse crash-recovery tally + nudges, session-end rollup.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": f"{_measure_facade._runtime_cli('copilot')} copilot-uninstall",
-        },
-        "copilot_capabilities": {
-            "installed": _ok("capabilities"),
-            "partial": any(
-                by_name.get(n, {}).get("status") == "warn"
-                for n in ("capabilities", "capabilities freshness", "capability matrix age")
-            ),
-            "label": "Hook Capability Matrix",
-            "description": "Per-CLI-version map of which Copilot hook powers actually work (upstream fields break release to release). Engine features auto-gate on it; reseeds when the CLI version changes.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-        "copilot_cli_data": {
-            "installed": _ok("CLI session data"),
-            "partial": by_name.get("CLI session data", {}).get("status") == "warn",
-            "label": "Copilot CLI Sessions",
-            "description": "Reads ~/.copilot/session-state/ for per-session token totals, compactions, and tool activity. Crash-killed sessions are recovered from partial data.",
-            "install_cmd": doctor_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-        "copilot_vscode_data": {
-            "installed": _ok("VS Code debug-logs") or _ok("VS Code OTel DB"),
-            "partial": by_name.get("VS Code data plane", {}).get("status") == "warn",
-            "label": "VS Code Copilot Data",
-            "description": "Per-request AI-credit cost from Copilot Chat debug logs (authoritative), or the OTel trace DB as fallback. One active source at a time — never summed.",
-            "install_cmd": doctor_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-    }
-
-def _collect_cursor_hook_status_for_dashboard():
-    """Hook status for the dashboard toggle panel under the Cursor runtime.
-
-    Mirrors _collect_copilot_hook_status_for_dashboard(). cursor_doctor uses
-    lowercase statuses ("ok"/"warn"/"fail") and check names from
-    cursor_doctor.py; the toggles surface install, payload, and data readiness.
-    """
-    _measure_facade = _compat.facade()
-    import cursor_doctor  # noqa: PLC0415
-
-    mp_cmd = _measure_facade._shell_script_path()
-    checks = cursor_doctor.run_checks()
-    by_name = {check["name"]: check for check in checks}
-
-    def _ok(name):
-        _measure_facade = _compat.facade()
-        return by_name.get(name, {}).get("status") == "ok"
-
-    install_cmd = f"{_measure_facade._runtime_cli('cursor')} cursor-install"
-    doctor_cmd = f"{_measure_facade._runtime_cli('cursor')} cursor-doctor"
-
-    return {
-        "cursor_hooks": {
-            "installed": _ok("TO hook config"),
-            "partial": by_name.get("TO hook config", {}).get("status") == "warn",
-            "label": "Cursor Hooks",
-            "description": "Merges Token Optimizer into ~/.cursor/hooks.json: sessionStart continuity restore, preToolUse Shell bash compression, postToolUse tally + nudges, preCompact capture, stop-time rollup and session-end dashboard refresh.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": f"{_measure_facade._runtime_cli('cursor')} cursor-uninstall",
-        },
-        "cursor_payload": {
-            "installed": _ok("hook payload"),
-            "partial": any(
-                by_name.get(n, {}).get("status") == "warn"
-                for n in ("measure-path locator", "persisted python")
-            ),
-            "label": "Cursor Hook Payload",
-            "description": "The installed hook bridge plus its measure-path locator and a trusted absolute Python interpreter (never a bare python3).",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-        "cursor_data": {
-            "installed": _ok("IDE token plane") or _ok("CLI transcript plane"),
-            "partial": any(
-                by_name.get(n, {}).get("status") == "warn"
-                for n in ("IDE token plane", "CLI transcript plane")
-            ),
-            "label": "Cursor Session Data",
-            "description": "Best-effort token counts from state.vscdb (IDE) with a chars-over-four transcript estimate as fallback; the hook tally is always authoritative for calls/turns/compactions.",
-            "install_cmd": doctor_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-    }
-
-def _collect_grok_hook_status_for_dashboard():
-    """Hook status for the dashboard toggle panel under the Grok Build runtime.
-
-    Mirrors the Codex/Hermes/Antigravity collectors. grok_doctor reports
-    lowercase statuses ("ok"/"warn"/"fail") and check names matching
-    grok_doctor.py's emitted names exactly.
-    """
-    _measure_facade = _compat.facade()
-    import grok_doctor  # noqa: PLC0415
-
-    mp_cmd = _measure_facade._shell_script_path()
-    checks = grok_doctor.run_checks()
-    by_name = {check["name"]: check for check in checks}
-
-    def _ok(name):
-        _measure_facade = _compat.facade()
-        return by_name.get(name, {}).get("status") == "ok"
-
-    install_cmd = f"{_measure_facade._runtime_cli('grok')} grok-install"
-    doctor_cmd = f"{_measure_facade._runtime_cli('grok')} grok-doctor"
-
-    return {
-        "grok_hooks": {
-            "installed": _ok("TO hook config"),
-            "partial": by_name.get("TO hook config", {}).get("status") == "warn",
-            "label": "Grok Build Hooks",
-            "description": "Wires Token Optimizer into $GROK_HOME/hooks/token-optimizer.json: sessionStart continuity restore, userPromptSubmit quality tracking, preToolUse bash compression (capability-gated), postToolUse crash-recovery tally + nudges, stop-time rollup.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": f"{_measure_facade._runtime_cli('grok')} grok-uninstall",
-        },
-        "grok_session_store": {
-            "installed": _ok("session store"),
-            "partial": by_name.get("session store", {}).get("status") == "warn",
-            "label": "Grok Build Sessions",
-            "description": "Reads $GROK_HOME/sessions/ for per-session token totals (updates.jsonl), signals, compactions, and cost (costUsdTicks). Crash-killed sessions recovered from partial data.",
-            "install_cmd": doctor_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-        "grok_dashboard_port": {
-            # The doctor's check name is "dashboard daemon" (lowercase, with
-            # the port in the detail text, not the name) — the lookup must
-            # match it exactly or the toggle can never turn green.
-            "installed": _ok("dashboard daemon"),
-            "label": "Dashboard Port 24848",
-            "description": "Confirms that port 24848 is available or already serving the Grok Build Token Optimizer dashboard.",
-            "install_cmd": f"{_measure_facade._runtime_cli('grok')} open-dashboard",
-            "uninstall_cmd": "",
-        },
-    }
-
-def _collect_hermes_hook_status_for_dashboard():
-    """Collect Hermes plugin hook status for dashboard toggle panel.
-
-    Mirrors _collect_codex_hook_status_for_dashboard(). Uses hermes_doctor
-    to determine whether the plugin payload is installed and wired correctly,
-    and exposes the same install/uninstall command surface.
-    """
-    _measure_facade = _compat.facade()
-    import hermes_doctor  # noqa: PLC0415
-
-    mp_cmd = _measure_facade._shell_script_path()
-    checks = hermes_doctor.run_checks()
-    by_name = {check["name"]: check for check in checks}
-
-    def _ok(name):
-        _measure_facade = _compat.facade()
-        return by_name.get(name, {}).get("status") == "OK"
-
-    install_cmd = f"{_measure_facade._runtime_cli('hermes')} hermes-install"
-    doctor_cmd = f"{_measure_facade._runtime_cli('hermes')} hermes-doctor"
-
-    return {
-        "hermes_plugin": {
-            "installed": _ok("Plugin directory") and _ok("Plugin files"),
-            "label": "Hermes Plugin",
-            "description": "Installs the Token Optimizer plugin into ~/.hermes/plugins/token-optimizer/. Provides pre_llm_call nudges, post_api_request capture, and session rollup hooks.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": install_cmd + " --uninstall",
-        },
-        "hermes_hooks": {
-            "installed": _ok("Declared hooks"),
-            "partial": by_name.get("Declared hooks", {}).get("status") == "WARN",
-            "label": "Hermes Hook Declarations",
-            "description": "Verifies that plugin.yaml declares all required hooks: pre_llm_call, post_api_request, on_session_finalize, on_session_end.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": install_cmd + " --uninstall",
-        },
-        "hermes_state_db": {
-            "installed": _ok("state.db readable"),
-            "partial": by_name.get("state.db", {}).get("status") == "WARN",
-            "label": "Hermes State DB",
-            "description": "Checks that ~/.hermes/state.db is present and readable. Created automatically on first Hermes session.",
-            "install_cmd": doctor_cmd,
-            "uninstall_cmd": "",
-        },
-        "hermes_dashboard_port": {
-            "installed": _ok(f"Dashboard port {hermes_doctor.DASHBOARD_PORT}"),
-            "label": "Dashboard Port 24844",
-            "description": "Confirms that port 24844 is available or already serving the Hermes Token Optimizer dashboard.",
-            "install_cmd": f"{_measure_facade._runtime_cli('hermes')} open-dashboard",
-            "uninstall_cmd": "",
-        },
-    }
-
-def _collect_antigravity_hook_status_for_dashboard():
-    """Antigravity plugin hook status for the dashboard toggle panel.
-
-    Mirrors _collect_hermes_hook_status_for_dashboard(). Uses antigravity_doctor
-    to determine whether the plugin payload is installed and wired, and exposes
-    the same install/uninstall command surface. antigravity_doctor reports
-    lowercase statuses ("ok"/"warn"/"fail").
-    """
-    _measure_facade = _compat.facade()
-    import antigravity_doctor  # noqa: PLC0415
-
-    mp_cmd = _measure_facade._shell_script_path()
-    checks = antigravity_doctor.run_checks()
-    by_name = {check["name"]: check for check in checks}
-
-    def _ok(name):
-        _measure_facade = _compat.facade()
-        return by_name.get(name, {}).get("status") == "ok"
-
-    install_cmd = f"{_measure_facade._runtime_cli('antigravity')} antigravity-install"
-    doctor_cmd = f"{_measure_facade._runtime_cli('antigravity')} antigravity-doctor"
-
-    return {
-        "antigravity_plugin": {
-            "installed": _ok("plugin directory") and _ok("plugin payload"),
-            "label": "Antigravity Plugin",
-            "description": "Installs the Token Optimizer plugin into ~/.gemini/config/plugins/token-optimizer/. Provides continuity restore, context nudges, bash compression, and stop rollup.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": f"{_measure_facade._runtime_cli('antigravity')} antigravity-uninstall",
-        },
-        "antigravity_hooks": {
-            "installed": _ok("plugin hooks"),
-            "partial": by_name.get("plugin hooks", {}).get("status") == "warn",
-            "label": "Antigravity Hook Declarations",
-            "description": "Verifies hooks.json declares PreInvocation, PreToolUse (run_command matcher), and Stop.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": f"{_measure_facade._runtime_cli('antigravity')} antigravity-uninstall",
-        },
-        "antigravity_consent": {
-            "installed": _ok("consent record"),
-            "partial": by_name.get("consent record", {}).get("status") == "warn",
-            "label": "Data Consent",
-            "description": "Checks that the install-time consent record exists, which gates data collection.",
-            "install_cmd": install_cmd,
-            "uninstall_cmd": doctor_cmd,
-        },
-        "antigravity_dashboard_port": {
-            # The doctor's check name is "dashboard daemon" (lowercase, with
-            # the port in the detail text, not the name) — the lookup must
-            # match it exactly or the toggle can never turn green.
-            "installed": _ok("dashboard daemon"),
-            "label": "Dashboard Port 24847",
-            "description": "Confirms that port 24847 is available or already serving the Antigravity Token Optimizer dashboard.",
-            "install_cmd": f"{_measure_facade._runtime_cli('antigravity')} open-dashboard",
-            "uninstall_cmd": "",
-        },
-    }
-
-def _parse_skill_frontmatter(path: Path) -> dict:
-    _measure_facade = _compat.facade()
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return {}
-    meta = {}
-    if text.startswith("---"):
-        end = text.find("\n---", 3)
-        if end != -1:
-            for line in text[3:end].splitlines():
-                if ":" not in line:
-                    continue
-                key, value = line.split(":", 1)
-                key = key.strip()
-                value = value.strip().strip('"').strip("'")
-                if key in {"name", "description"}:
-                    meta[key] = value
-    if "name" not in meta:
-        meta["name"] = path.parent.name
-    # Codex discovers skills from metadata; the SKILL.md body is loaded when
-    # the skill is selected. Count the discovery surface here, not the full
-    # on-demand skill body, otherwise startup/context recommendations are wildly
-    # inflated for large skills.
-    discovery_text = f"name: {meta.get('name', '')}\ndescription: {meta.get('description', '')}\n"
-    meta["tokens"] = _measure_facade._estimate_tokens(discovery_text)
-    meta["body_tokens"] = _measure_facade._estimate_tokens(text)
-    return meta
-
-def _collect_codex_skill_inventory(cfg: dict, *, project: Path) -> dict[str, list[dict]]:
-    _measure_facade = _compat.facade()
-    disabled_paths = set()
-    skills_cfg = cfg.get("skills")
-    if isinstance(skills_cfg, dict):
-        entries = skills_cfg.get("config")
-        if isinstance(entries, list):
-            for entry in entries:
-                if not isinstance(entry, dict) or entry.get("enabled", True):
-                    continue
-                raw_path = entry.get("path")
-                if isinstance(raw_path, str):
-                    resolved = _measure_facade.Path(raw_path).expanduser().resolve(strict=False)
-                    disabled_paths.add(str(resolved))
-                    if resolved.name != "SKILL.md":
-                        disabled_paths.add(str((resolved / "SKILL.md").resolve(strict=False)))
-
-    candidates: list[tuple[_measure_facade.Path, str]] = []
-    for root, source in (
-        (project / ".codex" / "skills", "project"),
-        (_measure_facade.RUNTIME_DIR / "skills", "user"),
-    ):
-        if root.exists():
-            candidates.extend((p, source) for p in root.rglob("SKILL.md"))
-
-    plugin_cache = _measure_facade.RUNTIME_DIR / "plugins" / "cache"
-    if plugin_cache.exists():
-        candidates.extend((p, "plugin") for p in plugin_cache.rglob("skills/*/SKILL.md"))
-
-    # Plugins disabled in config.toml ([plugins."name@marketplace"] enabled=false)
-    # do not expose their cached skills to the model — they belong in "disabled",
-    # not "active", or the inventory reports an advertised surface larger than
-    # what Codex actually loads.
-    disabled_plugin_keys: set[str] = set()
-    plugins_cfg = cfg.get("plugins")
-    if isinstance(plugins_cfg, dict):
-        for _pkey, _pcfg in plugins_cfg.items():
-            if isinstance(_pcfg, dict) and not _pcfg.get("enabled", True):
-                disabled_plugin_keys.add(str(_pkey))
-
-    def _plugin_key_for(path_str: str) -> str | None:
-        # Cache layout: <cache>/<marketplace>/<plugin>/<version>/skills/<name>/SKILL.md
-        _measure_facade = _compat.facade()
-        try:
-            rel = _measure_facade.Path(path_str).relative_to(plugin_cache.resolve(strict=False))
-        except ValueError:
-            return None
-        parts = rel.parts
-        if len(parts) >= 5 and parts[-3] == "skills":
-            return f"{parts[1]}@{parts[0]}"
-        return None
-
-    # The cache keeps old versions after an upgrade, but Codex loads one
-    # version per plugin. Counting every cached copy inflated the plugin
-    # skill total several times over (issue #276).
-    def _version_key(name: str):
-        _measure_facade = _compat.facade()
-        nums = _measure_facade.re.findall(r"\d+", name)
-        return tuple(int(n) for n in nums) if nums else (-1,)
-
-    newest_version: dict[tuple[str, str], str] = {}
-    for path, source in candidates:
-        if source != "plugin":
-            continue
-        try:
-            rel = path.relative_to(plugin_cache)
-        except ValueError:
-            continue
-        if len(rel.parts) >= 6 and rel.parts[-3] == "skills":
-            key = (rel.parts[0], rel.parts[1])
-            current = newest_version.get(key)
-            if current is None or _version_key(rel.parts[2]) > _version_key(current):
-                newest_version[key] = rel.parts[2]
-
-    active = []
-    disabled = []
-    seen: set[str] = set()
-    mp_cmd = _measure_facade._shell_script_path()
-    for path, source in candidates:
-        if source == "plugin":
-            try:
-                rel = path.relative_to(plugin_cache)
-            except ValueError:
-                rel = None
-            if (rel is not None and len(rel.parts) >= 6 and rel.parts[-3] == "skills"
-                    and newest_version.get((rel.parts[0], rel.parts[1])) != rel.parts[2]):
-                continue
-        resolved = str(path.expanduser().resolve(strict=False))
-        if resolved in seen:
-            continue
-        seen.add(resolved)
-        meta = _measure_facade._parse_skill_frontmatter(path)
-        item = {
-            "name": meta.get("name") or path.parent.name,
-            "skill_name": meta.get("name") or path.parent.name,
-            "description": meta.get("description", ""),
-            "tokens": meta.get("tokens", 0),
-            "source": source,
-            "path": _measure_facade._display_path(resolved),
-            "disable_cmd": f"{_measure_facade._runtime_cli('codex')} codex-skill disable --path {_measure_facade.shlex.quote(resolved)}",
-            "enable_cmd": f"{_measure_facade._runtime_cli('codex')} codex-skill enable --path {_measure_facade.shlex.quote(resolved)}",
-        }
-        _pkey = _plugin_key_for(resolved)
-        if _pkey is not None:
-            item["plugin"] = _pkey
-        if resolved in disabled_paths or (_pkey is not None and _pkey in disabled_plugin_keys):
-            disabled.append(item)
-        else:
-            active.append(item)
-    active.sort(key=lambda item: ((_measure_facade := _compat.facade()), (item["source"], item["name"]))[1])
-    disabled.sort(key=lambda item: ((_measure_facade := _compat.facade()), (item["source"], item["name"]))[1])
-    return {"active": active, "disabled": disabled}
-
-def _collect_codex_mcp_inventory(cfg: dict) -> list[dict]:
-    _measure_facade = _compat.facade()
-    servers = cfg.get("mcp_servers")
-    if not isinstance(servers, dict):
-        return []
-    items = []
-    mp_cmd = _measure_facade._shell_script_path()
-    for name, server in servers.items():
-        if not isinstance(server, dict):
-            server = {}
-        enabled = bool(server.get("enabled", True))
-        transport = "http" if server.get("url") else "stdio"
-        command = server.get("url") or server.get("command") or ""
-        items.append({
-            "name": name,
-            "command": str(command),
-            "transport": transport,
-            "tokens": _measure_facade.TOKENS_PER_DEFERRED_TOOL,
-            "enabled": enabled,
-            "disable_cmd": f"{_measure_facade._runtime_cli('codex')} codex-mcp disable {_measure_facade.shlex.quote(str(name))}",
-            "enable_cmd": f"{_measure_facade._runtime_cli('codex')} codex-mcp enable {_measure_facade.shlex.quote(str(name))}",
-        })
-    return sorted(items, key=lambda item: ((_measure_facade := _compat.facade()), item["name"])[1])
-
-def _collect_codex_plugin_inventory(cfg: dict) -> list[dict]:
-    _measure_facade = _compat.facade()
-    plugins = cfg.get("plugins")
-    if not isinstance(plugins, dict):
-        return []
-    items = []
-    for name, plugin_cfg in plugins.items():
-        enabled = True
-        if isinstance(plugin_cfg, dict):
-            enabled = bool(plugin_cfg.get("enabled", True))
-        items.append({"name": name, "enabled": enabled})
-    return sorted(items, key=lambda item: ((_measure_facade := _compat.facade()), item["name"])[1])
-
-def _codex_config_path() -> Path:
-    _measure_facade = _compat.facade()
-    return _measure_facade.runtime_home() / "config.toml"
-
-def _safe_codex_config_path() -> Path:
-    _measure_facade = _compat.facade()
-    home = _measure_facade.runtime_home().resolve(strict=False)
-    path = _measure_facade._codex_config_path()
-    if path.exists() and path.is_symlink():
-        raise ValueError(f"{path} must not be a symlink")
-    parent = path.parent
-    if parent.exists():
-        if parent.is_symlink() or not parent.is_dir():
-            raise ValueError(f"{parent} must be a real directory")
-        if not parent.resolve(strict=True).is_relative_to(home):
-            raise ValueError(f"{parent} escapes Codex home")
-    else:
-        parent.mkdir(mode=0o700)
-    return path
-
-def _codex_config_lock():
-    """Bounded portable lease for config.toml writes.
-
-    Serializes concurrent read-modify-write cycles on config.toml (skill
-    enable/disable, MCP toggles). Contenders skip the mutation after 75ms
-    rather than blocking a hook.
-    """
-    _measure_facade = _compat.facade()
-    lease_path = _measure_facade._CODEX_CONFIG_LOCK_PATH.with_suffix(".lease")
-    with _measure_facade.lease_lock(
-        lease_path,
-        deadline=_measure_facade.current_deadline(),
-        acquire_timeout=0.075,
-    ) as acquired:
-        yield acquired
-
 def _skill_mgmt_lock():
     """Bounded portable lease serializing skill archive/restore mutations.
 
@@ -1562,142 +820,6 @@ def _skill_mgmt_lock():
         yield acquired
 
 
-def _write_codex_config(text: str) -> None:
-    _measure_facade = _compat.facade()
-    path = _measure_facade._safe_codex_config_path()
-    with _measure_facade._codex_config_lock() as acquired:
-        if not acquired:
-            return
-        _measure_facade.codex_io.atomic_write(path, text)
-
-
-def _toml_string(value: str) -> str:
-    _measure_facade = _compat.facade()
-    return _measure_facade.json.dumps(value)
-
-
-def _set_toml_key(block: str, key: str, value: str) -> str:
-    _measure_facade = _compat.facade()
-    pattern = _measure_facade.re.compile(rf"(?m)^([ \t]*){_measure_facade.re.escape(key)}([ \t]*=[^\n]*)$")
-    if pattern.search(block):
-        return pattern.sub(lambda match: ((_measure_facade := _compat.facade()), f"{match.group(1)}{key} = {value}")[1], block, count=1)
-    suffix = "" if block.endswith("\n") else "\n"
-    return block + suffix + f"{key} = {value}\n"
-
-
-def _iter_toml_array_table_spans(text: str, header: str):
-    _measure_facade = _compat.facade()
-    pattern = _measure_facade.re.compile(rf"(?m)^[ \t]*\[\[{_measure_facade.re.escape(header)}\]\][ \t]*(?:#.*)?$")
-    next_header = _measure_facade.re.compile(r"(?m)^[ \t]*\[\[?[^\]\n]+\]?\][ \t]*(?:#.*)?$")
-    for match in pattern.finditer(text):
-        next_match = next_header.search(text, match.end())
-        yield match.start(), next_match.start() if next_match else len(text)
-
-
-def _decode_toml_string(raw: str) -> str:
-    _measure_facade = _compat.facade()
-    raw = raw.strip()
-    if raw.startswith('"') and raw.endswith('"'):
-        try:
-            return _measure_facade.json.loads(raw)
-        except _measure_facade.json.JSONDecodeError:
-            return raw.strip('"')
-    return raw.strip("'\"")
-
-
-def _codex_skill_target(raw_path: str | None = None, name: str | None = None) -> Path | None:
-    _measure_facade = _compat.facade()
-    project = _measure_facade.Path.cwd().resolve(strict=False)
-    cfg = _measure_facade._read_codex_config()
-    inventory = _measure_facade._collect_codex_skill_inventory(cfg, project=project)
-    all_items = inventory["active"] + inventory["disabled"]
-    if raw_path:
-        target = _measure_facade.Path(raw_path).expanduser().resolve(strict=False)
-        if target.name != "SKILL.md":
-            target = target / "SKILL.md"
-        for item in all_items:
-            if _measure_facade.Path(item["path"]).expanduser().resolve(strict=False) == target:
-                return target
-        return target if target.exists() else None
-    if name:
-        matches = [item for item in all_items if item["name"] == name or item.get("skill_name") == name]
-        if len(matches) == 1:
-            return _measure_facade.Path(matches[0]["path"]).expanduser().resolve(strict=False)
-    return None
-
-
-def _manage_codex_skill(action: str, *, raw_path: str | None = None, name: str | None = None) -> bool:
-    _measure_facade = _compat.facade()
-    target = _measure_facade._codex_skill_target(raw_path=raw_path, name=name)
-    if not target:
-        return False
-    try:
-        text = _measure_facade._safe_codex_config_path().read_text(encoding="utf-8")
-    except OSError:
-        text = ""
-
-    enabled = action == "enable"
-    target_str = str(target)
-    replacement = None
-    for start, end in _measure_facade._iter_toml_array_table_spans(text, "skills.config"):
-        block = text[start:end]
-        path_match = _measure_facade.re.search(r"(?m)^[ \t]*path[ \t]*=[ \t]*(.+?)[ \t]*(?:#.*)?$", block)
-        if not path_match:
-            continue
-        configured = _measure_facade.Path(_measure_facade._decode_toml_string(path_match.group(1))).expanduser().resolve(strict=False)
-        if configured.name != "SKILL.md":
-            configured = configured / "SKILL.md"
-        if configured == target:
-            replacement = text[:start] + _measure_facade._set_toml_key(block, "enabled", "true" if enabled else "false") + text[end:]
-            break
-
-    if replacement is None:
-        suffix = "" if not text or text.endswith("\n") else "\n"
-        replacement = (
-            text
-            + suffix
-            + "\n[[skills.config]]\n"
-            + f"path = {_measure_facade._toml_string(target_str)}\n"
-            + f"enabled = {'true' if enabled else 'false'}\n"
-        )
-    _measure_facade._write_codex_config(replacement)
-    return True
-
-
-def _toml_table_header_variants(prefix: str, name: str) -> list[str]:
-    _measure_facade = _compat.facade()
-    if _measure_facade.re.fullmatch(r"[A-Za-z0-9_-]+", name):
-        return [f"[{prefix}.{name}]"]
-    return [f"[{prefix}.{_measure_facade._toml_string(name)}]"]
-
-
-def _set_codex_named_table_enabled(prefix: str, name: str, enabled: bool) -> bool:
-    _measure_facade = _compat.facade()
-    path = _measure_facade._safe_codex_config_path()
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return False
-    next_header = _measure_facade.re.compile(r"(?m)^[ \t]*\[[^\]\n]+\][ \t]*(?:#.*)?$")
-    for header in _measure_facade._toml_table_header_variants(prefix, name):
-        pattern = _measure_facade.re.compile(rf"(?m)^[ \t]*{_measure_facade.re.escape(header)}[ \t]*(?:#.*)?$")
-        match = pattern.search(text)
-        if not match:
-            continue
-        next_match = next_header.search(text, match.end())
-        end = next_match.start() if next_match else len(text)
-        block = text[match.start():end]
-        updated = _measure_facade._set_toml_key(block, "enabled", "true" if enabled else "false")
-        _measure_facade._write_codex_config(text[:match.start()] + updated + text[end:])
-        return True
-    return False
-
-
-def _manage_codex_mcp(action: str, name: str) -> bool:
-    _measure_facade = _compat.facade()
-    return _measure_facade._set_codex_named_table_enabled("mcp_servers", name, action == "enable")
-
-
 def _collect_management_data(components=None, trends=None):
     """Collect data for the Manage tab: active/archived skills, MCP servers."""
     _measure_facade = _compat.facade()
@@ -1705,67 +827,6 @@ def _collect_management_data(components=None, trends=None):
         components = _measure_facade.measure_components()
 
     mp_cmd = _measure_facade._shell_script_path()
-    if _measure_facade.detect_runtime() == "codex":
-        project = _measure_facade.Path.cwd().resolve(strict=False)
-        project_arg = _measure_facade.shlex.quote(str(project))
-        base = f"{_measure_facade._runtime_cli('codex')} codex-install --project {project_arg}"
-        cfg = _measure_facade._read_codex_config()
-        codex_skills = _measure_facade._collect_codex_skill_inventory(cfg, project=project)
-        codex_mcp = _measure_facade._collect_codex_mcp_inventory(cfg)
-        codex_mcp_active = [item for item in codex_mcp if item.get("enabled", True)]
-        codex_mcp_disabled = [item for item in codex_mcp if not item.get("enabled", True)]
-        codex_plugins = _measure_facade._collect_codex_plugin_inventory(cfg)
-        return {
-            "mode": "codex",
-            "codex": {
-                "project": _measure_facade._display_path(project),
-                "install_cmd": base,
-                "install_quiet_profile_cmd": base + " --profile quiet",
-                "install_balanced_profile_cmd": base + " --profile balanced",
-                "install_telemetry_profile_cmd": base + " --profile telemetry",
-                "install_aggressive_profile_cmd": base + " --profile aggressive",
-                "install_with_bash_compression_cmd": base + " --enable-bash-compression",
-                "install_with_hot_path_hooks_cmd": base + " --enable-hot-path-hooks --enable-prompt-hooks",
-                "install_with_status_line_cmd": base + " --enable-status-line",
-                "refresh_cmd": f"{_measure_facade._runtime_cli('codex')} session-end-flush --trigger manual --no-defer",
-                "doctor_cmd": f"{_measure_facade._runtime_cli('codex')} codex-doctor --project {project_arg}",
-                "dashboard_cmd": f"{_measure_facade._runtime_cli('codex')} dashboard",
-            },
-            "skills": {"active": codex_skills["active"], "archived": [], "disabled": codex_skills["disabled"]},
-            "mcp_servers": {"active": codex_mcp_active, "disabled": codex_mcp_disabled, "cloud": []},
-            "plugins": codex_plugins,
-            "v5_features": _measure_facade._get_v5_feature_status(),
-        }
-
-    # Hermes: list its own skills (~/.hermes/skills) and MCP servers
-    # (config.yaml mcp_servers) read-only, without scanning CLAUDE_DIR,
-    # settings.json or claude_desktop_config.json.
-    if _measure_facade.detect_runtime() == "hermes":
-        hermes_cfg = _measure_facade._hermes_config(_measure_facade.runtime_home())
-        hermes_skills = _measure_facade._hermes_skill_inventory(_measure_facade.runtime_home(), hermes_cfg)
-        hermes_mcp = _measure_facade._hermes_mcp_inventory(hermes_cfg)
-        return {
-            "mode": "hermes",
-            "read_only": True,
-            "skills": hermes_skills,
-            "mcp_servers": {"active": [i for i in hermes_mcp if i["enabled"]],
-                            "disabled": [i for i in hermes_mcp if not i["enabled"]], "cloud": []},
-            "plugins": [],
-            "v5_features": _measure_facade._get_v5_feature_status(),
-        }
-
-    # Cursor: same shape as Hermes — Cursor has no Claude-style skills/MCP/
-    # settings.json management surface, and falling through would silently
-    # collect CLAUDE_DIR/_backups and Claude skills/MCP under a Cursor pin.
-    if _measure_facade.detect_runtime() == "cursor":
-        return {
-            "mode": "cursor",
-            "skills": {"active": [], "archived": []},
-            "mcp_servers": {"active": [], "disabled": [], "cloud": []},
-            "plugins": [],
-            "v5_features": _measure_facade._get_v5_feature_status(),
-        }
-
     backups_dir = _measure_facade.CLAUDE_DIR / "_backups"
 
     # Active skills
@@ -1901,13 +962,6 @@ def plugin_cleanup(dry_run=None, quiet=None, *, selected_items=None, plan_token=
     if selected_items is not None:
         from . import apply_safe
         if not apply_safe.validate_token(_measure_facade, selected_ids, plan_token) or set(selected_items) != {s.split(':', 1)[1] for s in selected_ids if s.startswith('duplicate_skill:')}: return actions_taken
-
-    # Defense-in-depth: under a foreign runtime (OpenCode, Copilot),
-    # do not touch ~/.claude.
-    if _measure_facade._is_foreign_runtime():
-        if not quiet:
-            print(f"  Skipped: {_measure_facade.runtime_name_for_humans()} runtime detected; not modifying ~/.claude.")
-        return actions_taken
 
     registry = _measure_facade.CLAUDE_DIR / "plugins" / "installed_plugins.json"
     cache_dir = _measure_facade.CLAUDE_DIR / "plugins" / "cache"
@@ -2084,12 +1138,8 @@ def _manage_skill_locked(action, name):
     import shutil
 
     # Defense-in-depth: never mutate ~/.claude/skills when running
-    # under a foreign runtime (OpenCode, Copilot), even if reached outside the
+    # under a foreign runtime, even if reached outside the
     # CLI dispatch guard (e.g. the dashboard /api/v5/toggle path).
-    if _measure_facade._is_foreign_runtime():
-        print(f"  [!] Refusing to modify ~/.claude skills under the {_measure_facade.runtime_name_for_humans()} runtime.")
-        return False
-
     if not isinstance(name, str) or not name or "/" in name or "\\" in name or name in (".", "..") or "\0" in name:
         print(f"  [!] Invalid skill name: {name}")
         return False
@@ -2191,14 +1241,10 @@ def _manage_skill_locked(action, name):
 def _manage_mcp(action, name):
     """Disable or enable an MCP server by moving between mcpServers and _disabledMcpServers."""
     # Defense-in-depth: never mutate ~/.claude/settings.json under
-    # a foreign runtime (OpenCode, Copilot), even when reached outside the CLI
+    # a foreign runtime, even when reached outside the CLI
     # dispatch guard (e.g. the dashboard /api/mcp/{enable,disable} HTTP path),
     # mirroring _manage_skill_locked.
     _measure_facade = _compat.facade()
-    if _measure_facade._is_foreign_runtime():
-        print(f"  [!] Refusing to modify ~/.claude settings under the {_measure_facade.runtime_name_for_humans()} runtime.")
-        return False
-
     # Writes `settings` back.
     settings, _ok = _measure_facade._read_settings_for_write()
     if not _ok or not settings:
@@ -2243,25 +1289,6 @@ def _manage_mcp(action, name):
     else:
         print(f"  Unknown action: {action}")
         return False
-
-
-def _codex_memory_review_data(mem):
-    """Dashboard memory card data for the Codex machine-wide memory component.
-
-    Codex memory lives in state_*.sqlite rows, not a MEMORY.md file, so there is
-    no line count, entry index, topic-file listing or link audit. Only report
-    what was measured: thread count, tokens, largest thread, and scan status.
-    """
-    _measure_facade = _compat.facade()
-    files = mem.get("files") or []
-    return {
-        "codex": True,
-        "target": mem.get("path", ""),
-        "thread_count": int(mem.get("thread_count", 0) or 0),
-        "total_tokens": int(mem.get("tokens", 0) or 0),
-        "largest_thread_tokens": max((int(f.get("memory_tokens", 0) or 0) for f in files), default=0),
-        "scan_partial": bool(mem.get("truncated")),
-    }
 
 
 def generate_standalone_dashboard(days=None, quiet=None, force=None):
@@ -2434,9 +1461,7 @@ def generate_standalone_dashboard(days=None, quiet=None, force=None):
     mr_data = None
     try:
         mem = components.get("memory_md", {})
-        if _measure_facade.detect_runtime() == "codex" and mem.get("exists"):
-            mr_data = _measure_facade._codex_memory_review_data(mem)
-        elif mem.get("exists") and mem.get("path"):
+        if mem.get("exists") and mem.get("path"):
             mem_path = _measure_facade.Path(mem["path"])
             memory_dir = mem_path.parent
             parsed = _measure_facade._mr_parse_memory_index(str(mem_path))
@@ -2465,17 +1490,10 @@ def generate_standalone_dashboard(days=None, quiet=None, force=None):
     # CLAUDE.md health summary for dashboard card (from already-computed components)
     claude_md_health = None
     try:
-        if _measure_facade.detect_runtime() not in ("claude", "codex"):
-            # Only Claude Code and Codex have an instruction-file chain this
-            # card describes; other runtimes would show a "CLAUDE.md" card.
-            raise LookupError
         instruction_tokens = 0
         context_window = components.get("context_window") or _measure_facade.detect_context_window()[0]
         for key in components:
-            if (
-                (_measure_facade.detect_runtime() == "codex" and key.startswith("agents_md"))
-                or (_measure_facade.detect_runtime() != "codex" and key.startswith("claude_md"))
-            ) and components[key].get("exists"):
+            if key.startswith("claude_md") and components[key].get("exists"):
                 instruction_tokens += components[key].get("tokens", 0)
         instruction_pct = instruction_tokens / context_window * 100 if context_window else 0
         instruction_status = "good"
@@ -2554,7 +1572,7 @@ def generate_standalone_dashboard(days=None, quiet=None, force=None):
         "generated_at": _measure_facade.datetime.now().isoformat(),
         "pricing_tier": pricing_tier,
         "pricing_tier_label": _measure_facade._pricing_tier_label(pricing_tier),
-        "pricing_tiers": {} if _measure_facade.detect_runtime() == "codex" else {k: v["label"] for k, v in _measure_facade.PRICING_TIERS.items()},
+        "pricing_tiers": {k: v["label"] for k, v in _measure_facade.PRICING_TIERS.items()},
         "ttl_period_summary": ttl_period_summary,
         "session_turns": session_turns,
         "memory_review": mr_data,
@@ -2814,7 +1832,7 @@ def _activity_window_predicate(conn, cutoff):
     are unavailable (pre-migration shapes), keeping the unfiltered scan.
 
     last_activity_day is maintained by every daily_usage_json writer (collect,
-    _backfill_daily_usage, _store_adapter_activity, repair_activity_dates and
+    _backfill_daily_usage, repair_activity_dates and
     _collect_trends_from_jsonl). Bounds cover the union of combined usage,
     parent usage and metadata days. NULL bounds keep rows with no dated evidence.
     The fragment is a superset of "has an in-window slice", never a subset:

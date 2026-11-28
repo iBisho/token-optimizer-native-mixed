@@ -58,7 +58,6 @@ def m(monkeypatch):
         del sys.modules["measure"]
     mod = importlib.import_module("measure")
     importlib.reload(mod)
-    monkeypatch.setattr(mod, "_is_foreign_runtime", lambda: False)
     monkeypatch.setattr(mod, "detect_runtime", lambda: "claude")
     _legacy_sandbox = Path(tmp) / "legacy"
     monkeypatch.setattr(mod, "_legacy_daemon_dir",

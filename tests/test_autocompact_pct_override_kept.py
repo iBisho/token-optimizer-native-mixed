@@ -60,7 +60,6 @@ def measure(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "SETTINGS_PATH", settings)
     monkeypatch.setattr(mod, "_SETTINGS_LOCK_PATH", home / ".settings.lock")
     monkeypatch.setattr(mod, "CLAUDE_DIR", home)
-    monkeypatch.setattr(mod, "_is_foreign_runtime", lambda: False)
     # Keep the ambient environment from leaking a runtime identity in.
     for key in ("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE",
                 "CLAUDE_CODE_AUTO_COMPACT_WINDOW", "TOKEN_OPTIMIZER_CONTEXT_SIZE"):

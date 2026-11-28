@@ -51,17 +51,8 @@ def _gate_env(tmp_path: Path) -> dict:
     env["PYTHONPATH"] = str(SCRIPTS)
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
-    # Ensure we're detected as the claude runtime, not codex/hermes/opencode/etc.
-    # detect_runtime() checks TOKEN_OPTIMIZER_RUNTIME first, so setting it to
-    # "claude" forces claude_home() which honors CLAUDE_CONFIG_DIR.
+    # claude_home() honors CLAUDE_CONFIG_DIR.
     env["TOKEN_OPTIMIZER_RUNTIME"] = "claude"
-    env.pop("CODEX_HOME", None)
-    env.pop("HERMES_HOME", None)
-    env.pop("COPILOT_HOME", None)
-    env.pop("TOKEN_OPTIMIZER_COPILOT_HOME", None)
-    env.pop("TOKEN_OPTIMIZER_CURSOR_HOME", None)
-    env.pop("CURSOR_PROJECT_DIR", None)
-    env.pop("CURSOR_VERSION", None)
     env.pop("CLAUDE_PLUGIN_DATA", None)
     env.pop("TOKEN_OPTIMIZER_PLUGIN_DATA", None)
     return env

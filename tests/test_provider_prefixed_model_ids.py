@@ -6,7 +6,7 @@ family regex in ``_claude_model_window`` and fell through to the 1M
 "unrecognized" default, understating fill ~5x for 200K models. The same prefix
 blindness kept per-model ``modelSettings`` keys (canonicalized id match) from
 applying to provider-prefixed session models in both measure.py and
-statusline.js, and dropped Hermes' 1M models to the 200K fallback.
+statusline.js.
 
 Prefixes cover gateways (``anthropic/``, ``bedrock/``, ``openrouter/``),
 Bedrock inference profiles (``us.anthropic.``, ``eu.anthropic.``,
@@ -48,9 +48,6 @@ def measure(tmp_path, monkeypatch):
         monkeypatch.delenv(key, raising=False)
     yield mod
     sys.modules.pop("measure", None)
-
-
-import hermes_session  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -113,24 +110,6 @@ def test_model_settings_apply_to_prefixed_model(measure):
         "us.anthropic.claude-haiku-4-5", env={}, settings=settings)
     assert r["tokens"] == 150_000
     assert r["user_override"] is True
-
-
-# ---------------------------------------------------------------------------
-# hermes_session mirror
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("model,expected", [
-    ("anthropic/claude-haiku-4-5", _200K),
-    ("bedrock/claude-sonnet-4-5", _200K),
-    ("us.anthropic.claude-haiku-4-5", _200K),
-    ("us.anthropic.claude-sonnet-5-5", _1M),
-    ("eu.anthropic.claude-opus-4-7", _1M),
-    ("anthropic.claude-haiku-4-5", _200K),
-    ("global.anthropic.claude-sonnet-5", _1M),
-])
-def test_hermes_prefixed_ids(model, expected):
-    assert hermes_session.context_window_for_model(model) == expected
 
 
 # ---------------------------------------------------------------------------

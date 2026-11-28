@@ -101,8 +101,6 @@ def test_exports_keep_base_signatures_defaults_and_annotation_objects(m):
         assert hasattr(actual, '__wrapped__') == hasattr(expected, '__wrapped__'), name
         assert actual.__module__ == m.__name__ and actual.__qualname__ == name
         assert Path(inspect.unwrap(actual).__code__.co_filename).name == row['module'] + '.py'
-    expected_return = 'Path' if _facade_has_future_annotations() else m.Path
-    assert m._codex_config_path.__annotations__['return'] == expected_return
 
 
 def test_moved_code_keeps_the_facade_future_flags(m):
@@ -114,29 +112,12 @@ def test_moved_code_keeps_the_facade_future_flags(m):
 
 
 def test_same_and_cross_domain_patches_reach_moved_bodies_and_revert(m, tmp_path, monkeypatch):
-    home = tmp_path / 'codex-home'
-    home.mkdir()
-    sentinel = home / 'sentinel.toml'
-    originals = {name: getattr(m, name) for name in ('_codex_config_path', 'runtime_home',
-                                                     '_is_running_from_plugin_cache')}
+    originals = {name: getattr(m, name) for name in ('_is_running_from_plugin_cache',)}
     with monkeypatch.context() as patch:
-        # dashboard -> dashboard helper
-        fake_path = Mock(return_value=sentinel)
-        patch.setattr(m, '_codex_config_path', fake_path)
-        patch.setattr(m, 'runtime_home', lambda: home)
-        assert m._safe_codex_config_path() == sentinel
-        assert fake_path.call_count == 1
-        # dashboard -> runtime (another lane's helper)
-        patch.undo()
-        runtime = Mock(return_value=home)
-        patch.setattr(m, 'runtime_home', runtime)
-        assert m._codex_config_path() == home / 'config.toml'
-        assert runtime.call_count == 1
         # lifecycle -> lifecycle helper
         patch.setattr(m, '_is_running_from_plugin_cache', Mock(return_value=True))
         assert m._get_measure_py_path() == '${CLAUDE_PLUGIN_ROOT}/skills/token-optimizer/scripts/measure.py'
     assert {name: getattr(m, name) for name in originals} == originals
-    assert m._codex_config_path() != home / 'config.toml'
     patched = Mock(return_value=False)
     monkeypatch.setattr(m, '_is_running_from_plugin_cache', patched)
     monkeypatch.setattr(m, '_is_running_from_synced_plugin', patched)
@@ -164,7 +145,7 @@ def test_facade_file_os_and_path_stay_live_for_moved_bodies(m, tmp_path, monkeyp
 
 
 def test_context_manager_locks_keep_decorator_and_cleanup(m):
-    for name in ('_config_lock', '_skill_mgmt_lock', '_codex_config_lock',
+    for name in ('_config_lock', '_skill_mgmt_lock',
                  '_dashboard_selfheal_build_lock', '_settings_lock'):
         lock = getattr(m, name)
         assert hasattr(lock, '__wrapped__'), name

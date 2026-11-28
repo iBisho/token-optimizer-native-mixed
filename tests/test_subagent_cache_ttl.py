@@ -29,7 +29,7 @@ Contract:
   * SessionStart wiring: with the force env off, session start never writes
     and never emits a notice; it only keeps the cached verdict fresh and
     records the judgement.
-  * Clean no-ops: Cowork (never reads ~/.claude), Codex and other runtimes.
+  * Clean no-op: Cowork (never reads ~/.claude).
 
 Run: python3 -m pytest tests/test_subagent_cache_ttl.py -q
 """
@@ -534,18 +534,6 @@ def test_claude_config_dir_respected(m, tmp_path, monkeypatch):
 def test_cowork_is_clean_noop(m, monkeypatch):
     mod, settings, _home = m
     monkeypatch.setattr(mod, "is_cowork", lambda: True)
-    before = settings.read_text(encoding="utf-8")
-    assert mod.subagent_cache_enable()["state"] == "platform-gap"
-    assert mod.subagent_cache_disable()["state"] == "platform-gap"
-    assert mod.subagent_cache_status()["state"] == "platform-gap"
-    assert settings.read_text(encoding="utf-8") == before
-    assert _marker(m) is None
-
-
-@pytest.mark.parametrize("runtime", ["codex", "copilot", "cursor", "hermes"])
-def test_foreign_runtime_is_clean_noop(m, monkeypatch, runtime):
-    mod, settings, _home = m
-    monkeypatch.setattr(mod, "detect_runtime", lambda: runtime)
     before = settings.read_text(encoding="utf-8")
     assert mod.subagent_cache_enable()["state"] == "platform-gap"
     assert mod.subagent_cache_disable()["state"] == "platform-gap"

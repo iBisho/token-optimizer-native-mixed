@@ -276,9 +276,8 @@ def test_redirect_prefix_camouflage_not_compressed_end_to_end(tmp_path, monkeypa
 
 def test_destructive_verdict_is_self_contained():
     """The match-time guard refuses the destructive classes the hook's
-    read-only classifier would refuse - but WITHOUT importing it: this
-    module ships in the Devin payload closed set, where pipeline_analyzer
-    is not allowed (test_v3_repo_name_policy enforces that)."""
+    read-only classifier would refuse - but WITHOUT importing it, so the
+    module stays self-contained."""
     import inspect
     module_src = inspect.getsource(cf)
     assert "import pipeline_analyzer" not in module_src

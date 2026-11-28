@@ -25,7 +25,6 @@ import measure  # noqa: E402
 
 def _claude_runtime(monkeypatch):
     """Force the escalation's do-no-harm gate to allow reinstall (Claude, enabled)."""
-    monkeypatch.setattr(measure, "_is_foreign_runtime", lambda: False)
     monkeypatch.setattr(measure, "detect_runtime", lambda: "claude")
     monkeypatch.setattr(measure, "_read_config_flag", lambda k, d=None: False)
     monkeypatch.setattr(measure, "_normalized_platform", lambda: "Darwin")
@@ -93,20 +92,6 @@ def test_stale_escalation_survives_reaper_exception(monkeypatch):
     level, msg = measure._apply_daemon_restart_outcome("restart-stale")
 
     assert level == "ok-reinstall"
-
-
-def test_stale_does_not_reap_on_non_claude_runtime(monkeypatch):
-    """Do-no-harm gate: never reap a daemon we can't replace (Codex etc)."""
-    _claude_runtime(monkeypatch)
-    monkeypatch.setattr(measure, "detect_runtime", lambda: "codex")
-    calls = []
-    monkeypatch.setattr(measure, "_reclaim_posix_daemon_port", lambda *a, **k: calls.append("REAP"))
-    monkeypatch.setattr(measure, "_ensure_dashboard_daemon", lambda *a, **k: calls.append("FORCE") or "installed")
-
-    level, msg = measure._apply_daemon_restart_outcome("restart-stale")
-
-    assert level == "stale"
-    assert calls == [], "must NOT reap when the reinstall would no-op (would leave user daemon-less)"
 
 
 def test_stale_does_not_reap_when_daemon_disabled(monkeypatch):

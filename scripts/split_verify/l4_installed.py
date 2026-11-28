@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """L4: installed artifacts behave like the BASE install of each artifact.
 
-For every artifact (Claude Code plugin cache, npm tarball, Codex mirror, Cowork
-committed plugin, Devin closed set), on this OS:
+For every artifact (Claude Code plugin cache, npm tarball, Cowork committed
+plugin), on this OS:
 
 1. build + install BASE and candidate into separate clean synthetic homes;
 2. contents: every `_measure/*.py` of the commit is installed byte-for-byte;
@@ -34,14 +34,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artifacts as a  # noqa: E402
 import common as c  # noqa: E402
-from measure_split_artifacts import compare_candidate  # noqa: E402  (U0)
 
-ARTIFACTS = ('claude-plugin', 'npm', 'codex', 'cowork', 'devin')
+ARTIFACTS = ('claude-plugin', 'npm', 'cowork')
 # U0's probe fakes webbrowser but not os.startfile, so on Windows a plain
 # `dashboard` launches a real Edge into the fixture home. --quiet does not open.
 CLI_ROWS = ('cli-quick', 'cli-dashboard---quiet' if os.name == 'nt' else 'cli-dashboard')
-# BASE's devin-filter crashes on Windows (signal.SIGPIPE): the adapter is POSIX-only.
-DEVIN_ROWS = ('cli-devin-install', 'cli-devin-doctor---json') + (() if os.name == 'nt' else ('cli-devin-filter---help',))
 VICTIM = 'pricing.py'
 
 
@@ -85,24 +82,16 @@ class Arm:
 
 def install(artifact, arm, sha, npm_cache, restamp_to=None):
     plain = c.product_env(arm.home, arm.case, arm.case)  # installer env: no plugin root yet
-    if artifact in ('claude-plugin', 'devin'):
+    if artifact == 'claude-plugin':
         result = a.install_claude_plugin(arm.tree, arm.home)
     elif artifact == 'cowork':
         result = a.install_cowork(arm.tree, arm.home)
-    elif artifact == 'codex':
-        result = a.install_codex(arm.tree, arm.home, c.product_env(arm.home, arm.case, arm.case, runtime='codex'),
-                                 arm.project)
     else:
         if sha not in npm_cache:
             npm_cache[sha] = a.build_npm_tarball(sha, arm.work / 'build', restamp_to=restamp_to)
         tarball, package = npm_cache[sha]
         result = a.install_npm(package, arm.home, plain, arm.project)
         result['tarball'] = tarball.name
-    if artifact == 'devin':
-        # The Devin adapter is POSIX-only (os.geteuid, O_NOFOLLOW); on Windows
-        # only the pinned capture compares BASE and candidate behaviour.
-        result['devin'] = (None if os.name == 'nt' else
-                           a.install_devin(result['root'], arm.home, arm.env(result), arm.project))
     return result
 
 
@@ -113,15 +102,12 @@ def checkpoints(home):
 def real_runs(arm, inst, artifact):
     """Configured commands and the public CLI, exactly as installed."""
     runs, live_dir = [], arm.work / 'liveness'
-    if artifact == 'devin':
-        return runs, live_dir
     for index, hook in enumerate(c.configured_hooks(inst['config'], inst['events'])):
         env = arm.env(inst, liveness=live_dir)
         env.update(hook['env'])
         stdin = c.hook_stdin(hook['event'], arm.home, arm.project, inst['runtime'])
-        shell = 'cmd' if os.name == 'nt' and inst['host'] == 'codex' else 'bash'
         before = checkpoints(arm.home)
-        result = c.run_hook(hook['command'], env, arm.project, stdin, timeout=180, shell=shell)
+        result = c.run_hook(hook['command'], env, arm.project, stdin, timeout=180)
         record = {'key': f"{index:02d}:{hook['event']}:{hook['matcher']}", **c.brief(result),
                   'clean': c.clean_run(result)}
         if 'compact-capture' in (hook['argv'] or []) or 'compact-capture' in hook['command']:
@@ -138,8 +124,8 @@ def real_runs(arm, inst, artifact):
 
 def pinned(arms, insts, artifact, work):
     """U0 golden capture over each installed tree, BASE twice then candidate."""
-    rows = golden_rows(DEVIN_ROWS) if artifact == 'devin' else pinned_rows(insts['base'])
-    if artifact != 'devin' and rows != pinned_rows(insts['candidate']):
+    rows = pinned_rows(insts['base'])
+    if rows != pinned_rows(insts['candidate']):
         return c.check('pinned-equivalence', c.FAIL, 'configured hook entries differ from BASE')
     out = work / 'pinned'
     c.remove_tree(out)
@@ -156,27 +142,21 @@ def pinned(arms, insts, artifact, work):
     noise = c.golden.compare(out / 'base-1', out / 'base-2')
     if noise:
         return c.check('pinned-equivalence', c.CANNOT, {'base_self_differences': noise[:20]}, cases=len(rows))
-    if artifact == 'devin':
-        errors, identities = compare_candidate(out / 'base-1', out / 'candidate', arms['base'].tree,
-                                               arms['candidate'].tree)
-    else:
-        errors, identities = c.golden.compare(out / 'base-1', out / 'candidate'), []
+    errors = c.golden.compare(out / 'base-1', out / 'candidate')
     return c.check('pinned-equivalence', c.FAIL if errors else c.PASS, errors[:40] or f'{len(rows)} cases identical',
-                   cases=len(rows), verified_source_artifacts=identities)
+                   cases=len(rows))
 
 
 def evaluate(artifact, arms, sha_for, npm_cache, work):
     checks, insts, runs, live = [], {}, {}, {}
-    restamp_to = None
-    if artifact != 'devin':
-        # A version bump is not a behaviour change: install the candidate from a
-        # scratch copy whose release surfaces are re-stamped to BASE's version,
-        # then every compare is byte-exact with no normalization (Sol F1 rev2).
-        restamp_to = c.plugin_version(arms['base'].tree)
-        cand_tree = work / 'candidate-restamped'
-        c.copy_tree(arms['candidate'].tree, cand_tree)
-        c.golden.restamp(cand_tree, restamp_to)
-        arms['candidate'].tree = cand_tree
+    # A version bump is not a behaviour change: install the candidate from a
+    # scratch copy whose release surfaces are re-stamped to BASE's version,
+    # then every compare is byte-exact with no normalization (Sol F1 rev2).
+    restamp_to = c.plugin_version(arms['base'].tree)
+    cand_tree = work / 'candidate-restamped'
+    c.copy_tree(arms['candidate'].tree, cand_tree)
+    c.golden.restamp(cand_tree, restamp_to)
+    arms['candidate'].tree = cand_tree
     for label, arm in arms.items():
         try:
             insts[label] = install(artifact, arm, sha_for[label], npm_cache,
@@ -186,38 +166,30 @@ def evaluate(artifact, arms, sha_for, npm_cache, work):
         except Exception as error:
             return {'checks': [c.check('install', c.FAIL, f'{label}: {error!r}')], 'live': None,
                     'trace': traceback.format_exc()[-3000:]}
-    checks.append(c.check('install', c.PASS, {k: v['mode'] if 'mode' in v else 'devin-install'
-                                              for k, v in insts.items()}))
+    checks.append(c.check('install', c.PASS, {k: v['mode'] for k, v in insts.items()}))
     cand_root = insts['candidate']['root']
-    if artifact == 'devin':
-        if insts['candidate']['devin'] is not None:
-            devin = insts['candidate']['devin']['root']
-            checks.append(a.devin_closed_set(devin, arms['candidate'].tree, 'contents'))
-            checks.append(a.devin_refusal(devin, cand_root, arms['candidate'].env(insts['candidate']),
-                                          arms['candidate'].project))
-    else:
-        checks.append(c.contents_check('contents', cand_root, arms['candidate'].tree))
-        for label, arm in arms.items():
-            runs[label], live_dir = real_runs(arm, insts[label], artifact)
-            live[label] = c.liveness_summary(c.read_liveness(live_dir), insts[label]['root'])
-        dirty = [r for label in runs for r in runs[label] if not r['clean']]
-        checks.append(c.check('real-argv', c.FAIL if dirty else c.PASS, dirty[:6] or f"{len(runs['candidate'])} runs per arm"))
-        parity = [(b['key'], b['exit'], k['exit'], b.get('checkpoint_written'), k.get('checkpoint_written'))
-                  for b, k in zip(runs['base'], runs['candidate'])
-                  if b['key'] != k['key'] or b['exit'] != k['exit']
-                  or b.get('checkpoint_written') != k.get('checkpoint_written')]
-        if len(runs['base']) != len(runs['candidate']):
-            parity.append(('run count', len(runs['base']), len(runs['candidate'])))
-        checks.append(c.check('exit-parity', c.FAIL if parity else c.PASS, parity or 'identical exit codes'))
-        alive = (c.candidate_live(live['candidate'], c.expected_modules(arms['candidate'].tree))
-                 and c.base_is_base(live['base']))
-        checks.append(c.check('liveness', c.PASS if alive else c.CANNOT, live))
+    checks.append(c.contents_check('contents', cand_root, arms['candidate'].tree))
+    for label, arm in arms.items():
+        runs[label], live_dir = real_runs(arm, insts[label], artifact)
+        live[label] = c.liveness_summary(c.read_liveness(live_dir), insts[label]['root'])
+    dirty = [r for label in runs for r in runs[label] if not r['clean']]
+    checks.append(c.check('real-argv', c.FAIL if dirty else c.PASS, dirty[:6] or f"{len(runs['candidate'])} runs per arm"))
+    parity = [(b['key'], b['exit'], k['exit'], b.get('checkpoint_written'), k.get('checkpoint_written'))
+              for b, k in zip(runs['base'], runs['candidate'])
+              if b['key'] != k['key'] or b['exit'] != k['exit']
+              or b.get('checkpoint_written') != k.get('checkpoint_written')]
+    if len(runs['base']) != len(runs['candidate']):
+        parity.append(('run count', len(runs['base']), len(runs['candidate'])))
+    checks.append(c.check('exit-parity', c.FAIL if parity else c.PASS, parity or 'identical exit codes'))
+    alive = (c.candidate_live(live['candidate'], c.expected_modules(arms['candidate'].tree))
+             and c.base_is_base(live['base']))
+    checks.append(c.check('liveness', c.PASS if alive else c.CANNOT, live))
     try:
         checks.append(pinned(arms, insts, artifact, work))
     except Exception as error:
         checks.append(c.check('pinned-equivalence', c.CANNOT, repr(error), trace=traceback.format_exc()[-3000:]))
     return {'checks': checks, 'installs': {k: {kk: str(vv) for kk, vv in v.items()} for k, v in insts.items()},
-            'runs': runs, 'live': live.get('candidate'), 'alive': artifact != 'devin' and alive,
+            'runs': runs, 'live': live.get('candidate'), 'alive': alive,
             'cand_root': cand_root}
 
 
@@ -227,7 +199,7 @@ def known_bad(results, arms, work):
     outcomes = {}
     for artifact, result in results.items():
         root = result.get('cand_root')
-        if artifact == 'devin' or root is None:
+        if root is None:
             continue
         bad = c.case_dir(work / 'known-bad' / artifact).parent / 'install'
         c.remove_tree(bad)
@@ -276,7 +248,7 @@ def main(argv=None):
     control = known_bad(results, {'candidate': Arm('candidate', trees['candidate'], work / 'known-bad-arm')}, work)
     checks = [dict(item, name=f"{artifact}/{item['name']}") for artifact, result in results.items()
               for item in result['checks']]
-    lives = [r.get('alive') for k, r in results.items() if k != 'devin']
+    lives = [r.get('alive') for r in results.values()]
     live = {'proven': bool(lives) and all(lives),
             'per_artifact': {k: r['live'] for k, r in results.items()}}
     verdict, reasons = c.layer_verdict(checks, control, live)

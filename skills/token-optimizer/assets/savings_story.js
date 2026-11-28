@@ -580,7 +580,7 @@ function savingsLimitsHtml(data) {
   basis = basis.charAt(0).toUpperCase() + basis.slice(1);
   // Method fold: the direct measurement first, then what the rest is made of.
   var direct = num(rw.extra_work_pct);
-  var provider = (data && data.runtime) === 'codex' ? 'OpenAI' : 'Anthropic';
+  var provider = 'Anthropic';
   var methodLines = [];
   if (direct > 0) methodLines.push('Measured directly by Token Optimizer: about ' + (Math.round(direct * 10) / 10) + '% more work per token');
   if (num(rw.estimated_work_pct) > 0) methodLines.push('This includes estimated savings, converted using your usage costs');

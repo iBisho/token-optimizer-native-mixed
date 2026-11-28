@@ -157,7 +157,7 @@ if __name__ in ("__main__",):
     # (imported just below) fixes its data directories from the active
     # runtime at import. Applied later, the flag changed hints but every
     # archive, checkpoint and trends path still pointed at the default
-    # runtime (`measure.py --runtime hermes expand <id>` found nothing).
+    # runtime.
     from runtime_env import consume_runtime_flag as _consume_runtime_flag_early
     sys.argv[:] = _consume_runtime_flag_early(sys.argv, os.environ)
 
@@ -215,16 +215,9 @@ _run_script_child = _measure_compat.bind(_measure_providers['runtime']._run_scri
 _detached_python_exe = _measure_compat.bind(_measure_providers['runtime']._detached_python_exe, __name__)
 
 
-import antigravity_session
 import checkpoint_state
-import codex_io
-import codex_session
 from session_activity import activity_days as _activity_days, activity_bounds as _activity_bounds, activity_coverage, ensure_activity_schema, ensure_activity_view, repair_activity_dates
 import deterministic_candidates
-import codex_state
-import copilot_session
-import cursor_session
-import hermes_session
 
 CHARS_PER_TOKEN = 4.0
 _SKILL_DESC_TRUNCATION_LIMIT = 1536
@@ -232,136 +225,6 @@ _SKILL_DESC_TRUNCATION_LIMIT = 1536
 HOME = _safe_home()
 RUNTIME_DIR = runtime_home()
 CLAUDE_DIR = claude_home()
-
-# Commands that scan or MUTATE the Claude Code setup (~/.claude). When this skill
-# is invoked from inside OpenCode (which loads ~/.claude/skills by default),
-# running these against ~/.claude is wrong — see the OpenCode guardrail in
-# __main__ and _opencode_audit_notice() below.
-#
-# Two groups, both blocked under OpenCode:
-#   - scan/report:   report, quick, doctor, skill, mcp, plugin-cleanup
-#   - write/install: these touch SETTINGS_PATH (~/.claude/settings.json) or
-#     CLAUDE_DIR/CLAUDE.md directly (NOT RUNTIME_DIR), so the RUNTIME_DIR
-#     redirection does not protect them. ensure-health is additionally guarded
-#     at its source (run_ensure_health) since it can be reached as a hook.
-_CLAUDE_TARGET_CMDS = frozenset(
-    {
-        # scan / report
-        "report", "quick", "doctor", "skill", "mcp", "plugin-cleanup",
-        # write / install (mutate ~/.claude/settings.json or CLAUDE.md)
-        "ensure-health", "setup-hook", "setup-all-hooks",
-        "cleanup-duplicate-hooks", "setup-daemon", "setup-quality-bar",
-        "setup-smart-compact", "inject-routing", "inject-coach",
-        "setup-coach-injection", "check-staleness", "subagent-cache",
-        # The dashboard daemon serves Claude-targeted data and derives its
-        # port/label identity from the runtime ternaries, which default to
-        # Claude for unknown runtimes — wrong identity under a foreign host.
-        "dashboard",
-        # read-only scan (block under foreign runtime).
-        # These derive their data from _find_all_jsonl_files() / measure_components()
-        # which read CLAUDE_DIR/projects (~/.claude) directly with NO OpenCode
-        # branch, so under a foreign runtime they would scan the wrong tree.
-        # Blocking is at command-DISPATCH level only (the `args[0] in ...` guard
-        # in __main__); internal function callers (copilot-rollup -> usage_trends(),
-        # hermes-summary -> usage_trends(), copilot-summary -> _copilot_summary())
-        # are NOT subcommands and stay unaffected. Verified: none of these 14 is
-        # invoked as a top-level subcommand under opencode/copilot (the OpenCode
-        # plugin is a native TS build; the Copilot bridge only shells out to
-        # `copilot-rollup`). See the foreign-runtime dispatch regressions in tests/test_devin_review_regressions.py.
-        "collect", "conversation", "quality", "health", "kill-stale",
-        "drift", "coach", "trends", "savings", "snapshot", "compare",
-        "git-context", "dashboard-diagnose", "validate-impact",
-        # Usage recommendations: the refresh replays Claude transcripts and
-        # reads ~/.claude/settings.json; surfaces read its record file only.
-        "recommendations", "coverage-replay", "file-refetch",
-    }
-)
-# Back-compat alias (pre-Copilot name).
-_OPENCODE_CLAUDE_TARGET_CMDS = _CLAUDE_TARGET_CMDS
-
-# Runtimes that must never scan or mutate the Claude Code setup (~/.claude).
-# OpenCode, GitHub Copilot, and Hermes can all end up invoking
-# this skill (OpenCode loads ~/.claude/skills by default; Copilot via direct
-# invocation from a Copilot session; Hermes via its plugin which loads the
-# shared skill tree). The Claude-targeting commands above are blocked for all
-# of them; runtime-data commands are unaffected because RUNTIME_DIR resolves
-# to the foreign runtime's own home. Hermes is a foreign runtime by design
-# (HERMES_HOME routes runtime_home() to ~/.hermes; it has a full session
-# adapter: hermes_session.py, _collect_hermes_sessions, hermes_doctor.py) —
-# before this, trends/savings/quality/drift/coach fell through to the
-# CLAUDE_DIR scan path in measure_components()/_find_all_jsonl_files() and
-# produced empty output against the wrong tree (the isolation leak).
-_FOREIGN_RUNTIMES = frozenset({"opencode", "copilot", "hermes", "cursor", "antigravity", "grok", "devin"})
-
-# Per-runtime exemptions: foreign-runtime subcommands that a NATIVE flow
-# invokes as a TOP-LEVEL subcommand AND that are runtime-aware (do not scan
-# ~/.claude). These are exempted from the dispatch-level block below.
-#
-# Hermes exempts ``dashboard``: hermes_hook_bridge.run_dashboard()
-# (hermes/__init__.py:419 -> hermes_hook_bridge.py:222) shells to
-# ``python3 measure.py dashboard`` with TOKEN_OPTIMIZER_RUNTIME=hermes as the
-# ``hermes token-optimizer`` CLI command. The dashboard is hermes-aware — its
-# daemon identity is runtime-suffixed (port 24844, label
-# com.token-optimizer.hermes-dashboard; see _DAEMON_PORT_BY_RUNTIME), and
-# measure_components() routes to _measure_hermes_components() (no ~/.claude
-# scan), and _find_all_jsonl_files() returns [] under hermes (sessions come
-# from state.db via hermes-rollup, not ~/.claude/projects JSONL). So allowing
-# it does not violate the isolation principle.
-#
-# Cursor exempts ``dashboard`` for the same reason as Hermes: its hook bridge
-# shells to ``measure.py dashboard`` on session-end, the daemon is runtime-
-# suffixed (port 24846), measure_components() routes to _measure_cursor_
-# components() and _find_all_jsonl_files() returns [] under cursor — sessions
-# come from the tally + cursor-rollup, never ~/.claude/projects JSONL.
-#
-# Antigravity exempts ``dashboard`` for the same reason as Hermes: its Stop
-# hook (antigravity_hook_bridge.handle_stop) shells to ``measure.py dashboard``
-# with TOKEN_OPTIMIZER_RUNTIME=antigravity. The dashboard is antigravity-aware
-# — daemon identity is runtime-suffixed (port 24847, label
-# com.token-optimizer.antigravity-dashboard), measure_components() routes to
-# _measure_antigravity_components() (no ~/.claude scan), and
-# _find_all_jsonl_files() returns [] under antigravity (sessions come from the
-# read-only conversation store via antigravity-rollup, not ~/.claude/projects
-# JSONL). So allowing it does not violate the isolation principle.
-#
-# OpenCode and Copilot exempt NOTHING: their native flows (the OpenCode TS
-# plugin; copilot_hook_bridge.py) never invoke a _CLAUDE_TARGET_CMDS
-# subcommand as a top-level command — they shell to copilot-rollup /
-# copilot-summary / copilot-doctor / copilot-install / copilot-home, all of
-# which are outside _CLAUDE_TARGET_CMDS. Verified by grep of the hook bridges.
-_FOREIGN_RUNTIME_EXEMPTIONS: dict[str, frozenset[str]] = {
-    "hermes": frozenset({"dashboard"}),
-    "cursor": frozenset({"dashboard"}),
-    "antigravity": frozenset({"dashboard"}),
-    "grok": frozenset({"dashboard"}),
-}
-
-
-_is_foreign_runtime = _measure_compat.bind(_measure_providers['runtime']._is_foreign_runtime, __name__)
-
-
-_copilot_audit_notice = _measure_compat.bind(_measure_providers['runtime']._copilot_audit_notice, __name__)
-
-
-_cursor_audit_notice = _measure_compat.bind(_measure_providers['runtime']._cursor_audit_notice, __name__)
-
-
-_grok_audit_notice = _measure_compat.bind(_measure_providers['runtime']._grok_audit_notice, __name__)
-
-
-_foreign_audit_notice = _measure_compat.bind(_measure_providers['runtime']._foreign_audit_notice, __name__)
-
-
-_devin_audit_notice = _measure_compat.bind(_measure_providers['runtime']._devin_audit_notice, __name__)
-
-
-_opencode_audit_notice = _measure_compat.bind(_measure_providers['runtime']._opencode_audit_notice, __name__)
-
-
-_hermes_audit_notice = _measure_compat.bind(_measure_providers['runtime']._hermes_audit_notice, __name__)
-
-
-_antigravity_audit_notice = _measure_compat.bind(_measure_providers['runtime']._antigravity_audit_notice, __name__)
 
 # Sentinel file written inside an archived symlinked skill, recording the
 # original link target so restore can recreate the symlink. A dir
@@ -528,23 +391,6 @@ _dashboard_on_disk_is_newer = _measure_compat.bind(_measure_providers['runtime']
 _dashboard_meta_is_fresh = _measure_compat.bind(_measure_providers['runtime']._dashboard_meta_is_fresh, __name__)
 
 
-_use_codex_session_adapter = _measure_compat.bind(_measure_providers['runtime']._use_codex_session_adapter, __name__, defaults=(None,))
-
-
-_use_hermes_session_adapter = _measure_compat.bind(_measure_providers['runtime']._use_hermes_session_adapter, __name__)
-
-
-_use_copilot_session_adapter = _measure_compat.bind(_measure_providers['runtime']._use_copilot_session_adapter, __name__)
-
-
-_use_cursor_session_adapter = _measure_compat.bind(_measure_providers['runtime']._use_cursor_session_adapter, __name__)
-
-
-_use_antigravity_session_adapter = _measure_compat.bind(_measure_providers['runtime']._use_antigravity_session_adapter, __name__)
-
-
-_use_grok_session_adapter = _measure_compat.bind(_measure_providers['runtime']._use_grok_session_adapter, __name__)
-
 # Tokens per skill frontmatter (loaded at startup)
 TOKENS_PER_SKILL_APPROX = 100
 # Skill wrapper overhead: previously estimated at 35 tokens per skill for boilerplate
@@ -684,8 +530,7 @@ _SONNET_STANDARD_RATES = {"input": 3.0, "output": 15.0, "cache_read": 0.3,
                           "cache_write": 3.75, "cache_write_1h": 6.0}
 _SONNET_INTRO_RATES = {"input": 2.0, "output": 10.0, "cache_read": 0.2,
                        "cache_write": 2.5, "cache_write_1h": 4.0}
-# UTC anchor so the flip happens at the SAME instant as the TS ports (openclaw/opencode gate on
-# a UTC-midnight Date.parse), avoiding a ~day of cross-engine disagreement around the boundary.
+# UTC anchor so the flip happens at the same instant on every host.
 _SONNET_INTRO_PRICING_UNTIL = datetime(2026, 9, 1, tzinfo=timezone.utc)
 
 
@@ -696,91 +541,6 @@ _apply_sonnet_intro_pricing = _measure_compat.bind(_measure_providers['pricing']
 
 
 _apply_sonnet_intro_pricing()
-
-OPENAI_MODEL_PRICING = {
-    # https://developers.openai.com/api/docs/models/gpt-6-astra
-    "gpt-6-astra": {"input": 10.0, "cache_read": 1.0, "cache_write": 12.50, "output": 50.0},
-    # Prices per 1M tokens from OpenAI API pricing/model docs.
-    # GPT-5.x family
-    "gpt-5-codex": {"input": 1.25, "cache_read": 0.125, "output": 10.0},
-    "gpt-5.1-codex": {"input": 1.25, "cache_read": 0.125, "output": 10.0},
-    "gpt-5.1-codex-mini": {"input": 0.25, "cache_read": 0.025, "output": 2.0},
-    "gpt-5.1": {"input": 1.25, "cache_read": 0.125, "output": 10.0},
-    "gpt-5.2": {"input": 1.75, "cache_read": 0.175, "output": 14.0},
-    "gpt-5.2-codex": {"input": 1.75, "cache_read": 0.175, "output": 14.0},
-    "gpt-5.3-codex": {"input": 1.75, "cache_read": 0.175, "output": 14.0},
-    "gpt-5": {"input": 1.25, "cache_read": 0.125, "output": 10.0},
-    "gpt-5-mini": {"input": 0.25, "cache_read": 0.025, "output": 2.0},
-    "gpt-5-nano": {"input": 0.05, "cache_read": 0.005, "output": 0.40},
-    "gpt-5.4": {"input": 2.5, "cache_read": 0.25, "output": 15.0},
-    "gpt-5.4-mini": {"input": 0.75, "cache_read": 0.075, "output": 4.5},
-    "gpt-5.4-nano": {"input": 0.20, "cache_read": 0.02, "output": 1.25},
-    "gpt-5.5": {"input": 5.0, "cache_read": 0.50, "output": 30.0},
-    "gpt-5.5-pro": {"input": 30.0, "cache_read": 30.0, "output": 180.0},  # cache_read N/A per OpenAI; billed at full input rate
-    # GPT-5.6 family. Cache writes cost 1.25x the applicable input rate.
-    "gpt-5.6-sol": {"input": 5.0, "cache_read": 0.50, "cache_write": 6.25, "output": 30.0},
-    "gpt-5.6-terra": {"input": 2.0, "cache_read": 0.20, "cache_write": 2.50, "output": 12.0},
-    "gpt-5.6-luna": {"input": 0.20, "cache_read": 0.02, "cache_write": 0.25, "output": 1.20},
-    # GPT-4.x family
-    "gpt-4.1": {"input": 2.0, "cache_read": 0.50, "output": 8.0},
-    "gpt-4.1-mini": {"input": 0.40, "cache_read": 0.10, "output": 1.60},
-    "gpt-4.1-nano": {"input": 0.10, "cache_read": 0.025, "output": 0.40},
-    "gpt-4o": {"input": 2.50, "cache_read": 1.25, "output": 10.0},
-    "gpt-4o-mini": {"input": 0.15, "cache_read": 0.075, "output": 0.60},
-    # o-series reasoning models
-    "o3-pro": {"input": 20.0, "cache_read": 5.0, "output": 80.0},
-    "o3-mini": {"input": 1.10, "cache_read": 0.55, "output": 4.40},
-    "o3": {"input": 2.0, "cache_read": 0.50, "output": 8.0},
-    "o4-mini": {"input": 1.10, "cache_read": 0.275, "output": 4.40},
-}
-OPENAI_LONG_CONTEXT_PRICING = {
-    "gpt-6-astra": {"input": 20.0, "cache_read": 2.0, "cache_write": 25.0, "output": 75.0},
-    "gpt-5.4": {"input": 5.0, "cache_read": 0.50, "output": 22.5},
-    "gpt-5.5": {"input": 10.0, "cache_read": 1.0, "output": 45.0},
-    "gpt-5.6-sol": {"input": 10.0, "cache_read": 1.0, "cache_write": 12.50, "output": 45.0},
-    "gpt-5.6-terra": {"input": 4.0, "cache_read": 0.40, "cache_write": 5.0, "output": 18.0},
-    "gpt-5.6-luna": {"input": 0.40, "cache_read": 0.04, "cache_write": 0.50, "output": 1.80},
-}
-OPENAI_LONG_CONTEXT_INPUT_THRESHOLD = 272_000
-
-# --- gpt-5.6-sol promotional pricing (date-gated) -------------------------------
-# OpenAI documents the $4/$20 rate as "available at least through November 21, 2026."
-# The canonical OPENAI_MODEL_PRICING / OPENAI_LONG_CONTEXT_PRICING literals above hold
-# the STANDARD card ($5/$30); while the promo window is open we swap the promo card in
-# so dollar savings stay accurate today AND flip back automatically after 2026-11-21
-# with no manual edit. Mirrors _apply_sonnet_intro_pricing (same _pricing_as_of gate).
-_GPT56_SOL_STANDARD = {"input": 5.0, "cache_read": 0.50, "cache_write": 6.25, "output": 30.0}
-_GPT56_SOL_PROMO = {"input": 4.0, "cache_read": 0.40, "cache_write": 5.0, "output": 20.0}
-_GPT56_SOL_LC_STANDARD = {"input": 10.0, "cache_read": 1.0, "cache_write": 12.50, "output": 45.0}
-_GPT56_SOL_LC_PROMO = {"input": 8.0, "cache_read": 0.80, "cache_write": 10.0, "output": 30.0}
-_GPT56_SOL_PROMO_UNTIL = datetime(2026, 11, 21, tzinfo=timezone.utc)
-
-
-_apply_gpt56_sol_promo_pricing = _measure_compat.bind(_measure_providers['pricing']._apply_gpt56_sol_promo_pricing, __name__, defaults=(None,))
-
-
-_apply_gpt56_sol_promo_pricing()
-
-GEMINI_MODEL_PRICING = {
-    # Prices per 1M tokens from ai.google.dev/gemini-api/docs/pricing (May 2026).
-    "gemini-3.6-flash": {"input": 1.50, "cache_read": 0.15, "output": 7.50},  # released 2026-07-21; 17% output cut vs 3.5-flash
-    "gemini-3.5-flash": {"input": 1.50, "cache_read": 0.15, "output": 9.0},
-    "gemini-3.1-pro-preview": {"input": 2.0, "cache_read": 0.20, "output": 12.0},
-    "gemini-3.1-flash-lite": {"input": 0.25, "cache_read": 0.025, "output": 1.50},
-    "gemini-3.1-pro": {"input": 2.0, "cache_read": 0.20, "output": 12.0},
-    # cache_read = 10% of input, consistent with every other Gemini 3.x entry (was 0.0,
-    # which silently zeroed cache-read cost -> understated cost -> mis-stated savings if hit).
-    "gemini-3-pro": {"input": 2.0, "cache_read": 0.20, "output": 12.0},
-    "gemini-3-flash": {"input": 0.50, "cache_read": 0.05, "output": 3.0},
-    "gemini-2.5-pro": {"input": 1.25, "cache_read": 0.125, "output": 10.0},
-    "gemini-2.5-flash": {"input": 0.30, "cache_read": 0.03, "output": 2.50},
-    "gemini-2.5-flash-lite": {"input": 0.10, "cache_read": 0.01, "output": 0.40},
-}
-GEMINI_LONG_CONTEXT_PRICING = {
-    "gemini-2.5-pro": {"input": 2.50, "cache_read": 0.25, "output": 15.0},
-    "gemini-3.1-pro-preview": {"input": 4.0, "cache_read": 0.40, "output": 18.0},
-}
-GEMINI_LONG_CONTEXT_INPUT_THRESHOLD = 200_000
 
 
 # --- Bundled price table (auto-refreshed) --------------------------------------
@@ -800,9 +560,6 @@ _bundled_prices_path = _measure_compat.bind(_measure_providers['pricing']._bundl
 
 
 _clean_price_cards = _measure_compat.bind(_measure_providers['pricing']._clean_price_cards, __name__)
-
-
-_PROMO_MANAGED_OPENAI_KEYS = frozenset({"gpt-5.6-sol"})
 
 
 _apply_bundled_prices = _measure_compat.bind(_measure_providers['pricing']._apply_bundled_prices, __name__, defaults=(None,))
@@ -828,9 +585,7 @@ if not os.environ.get("TOKEN_OPTIMIZER_PRICING_AS_OF"):
 #   "automatic_discount"  - cache is automatic, no creation event; cached reads
 #                           are discounted. Expiry shows up as a COLLAPSE in the
 #                           cached/prompt ratio between turns -> collapse detection.
-#   "explicit_storage"    - automatic discount PLUS an opt-in explicit cache with
-#                           a user TTL and per-hour storage pricing (Gemini).
-#   "none"                - the model has no prompt cache; prefix churn is free of
+#   "none"               - the model has no prompt cache; prefix churn is free of
 #                           cache penalty. Honest "no cache economics" bucket.
 #
 # Verified 2026-06-11 against current public docs (see cache-ttl-stage2.md report
@@ -838,8 +593,7 @@ if not os.environ.get("TOKEN_OPTIMIZER_PRICING_AS_OF"):
 # the provider's own docs, "estimated" otherwise (the output labels it).
 PROVIDER_CACHE_PROFILES = {
     "anthropic_api": {
-        # Raw Anthropic API/SDK/agent-harness sessions (e.g. Hermes routing to
-        # Anthropic). The user CAN set cache_control ttl, so the 5-min default is
+        # Raw Anthropic API/SDK/agent-harness sessions. The user CAN set cache_control ttl, so the 5-min default is
         # the live boundary and the 1h-cache_control counterfactual is valid.
         "label": "Anthropic (API / SDK / agent harness)",
         "cache_kind": "explicit_ttl",
@@ -872,45 +626,6 @@ PROVIDER_CACHE_PROFILES = {
         "recoverable_kind": "avoidable_behavioral",  # no 1h counterfactual; behavioral only
         "confidence": "verified",
     },
-    "openai": {
-        "label": "OpenAI / Codex (GPT-5.x, o-series)",
-        "cache_kind": "automatic_discount",
-        "effective_ttl_seconds": 300,      # 5-10min inactivity; use 5min floor
-        "max_ttl_seconds": 3600,           # max ~1 hour in_memory
-        "write_premium": 1.0,              # no cache-WRITE charge (automatic)
-        "extended_ttl_seconds": 86400,     # prompt_cache_retention="24h" knob
-        "cached_discount": 0.1,            # cached input = 0.1x (90% off)
-        "min_cacheable_tokens": 1024,      # exact-prefix match >=1024 tokens
-        "remedy_key": "openai",
-        "recoverable_kind": "recoverable_window",  # collapse avoided by resuming in window
-        "confidence": "verified",
-    },
-    "gemini": {
-        "label": "Google Gemini (2.5+)",
-        "cache_kind": "explicit_storage",
-        "effective_ttl_seconds": 300,      # implicit cache reuse window (approx)
-        "write_premium": 1.0,              # implicit caching: no write charge
-        # explicit_default_ttl_seconds: explicit cached_content TTL defaults to 1h
-        # (3600s) — kept for future use when explicit-cache detection lands.
-        "explicit_default_ttl_seconds": 3600,
-        "explicit_storage_priced": True,   # per-hour storage billing on explicit cache
-        "cached_discount": 0.1,            # ~75-90% off (derived per-model from rate card)
-        "min_cacheable_tokens": 1024,      # 1024 Flash / 2048 Pro
-        "remedy_key": "gemini",
-        "recoverable_kind": "recoverable_window",
-        "confidence": "verified",
-    },
-    "deepseek": {
-        "label": "code review (Context Caching on Disk)",
-        "cache_kind": "automatic_discount",
-        "effective_ttl_seconds": 3600,     # persists hours-to-days; conservative 1h
-        "write_premium": 1.0,              # automatic, no write charge
-        "cached_discount": 0.1,            # cache hit = 1/10 input (90% off)
-        "min_cacheable_tokens": 1,         # no documented minimum
-        "remedy_key": "deepseek",
-        "recoverable_kind": "recoverable_window",
-        "confidence": "verified",
-    },
     "unknown": {
         "label": "Unknown / no documented cache",
         "cache_kind": "none",
@@ -936,8 +651,8 @@ _KNOWN_PROVIDER_PREFIXES = {
 # Bedrock inference-profile ids are DOT-qualified
 # ("us.anthropic.claude-haiku-4-5", "global.anthropic.claude-sonnet-4-5"):
 # a leading chain of known provider/region tokens separated by dots. Dots stay
-# out of the slash/colon loop so ids like "claude-3.5-sonnet" or "gpt-4.1"
-# are never cut on a version dot.
+# out of the slash/colon loop so ids like "claude-3.5-sonnet" are never cut
+# on a version dot.
 _DOTTED_PROVIDER_TOKENS = _KNOWN_PROVIDER_PREFIXES | {
     "amazon", "us", "us-gov", "eu", "ap", "apac", "au", "ca", "cn",
     "global", "jp", "sa", "me", "af", "il",
@@ -948,7 +663,6 @@ _DOTTED_PROVIDER_PREFIX_RE = re.compile(
 
 _strip_provider_prefixes = _measure_compat.bind(_measure_providers['pricing']._strip_provider_prefixes, __name__)
 
-CODEX_DEFAULT_EFFECTIVE_CONTEXT_WINDOW = 258_400
 _context_window_cache = None
 
 CONFIG_DIR = _CONFIG_BASE if _CONFIG_BASE else RUNTIME_DIR / "token-optimizer"
@@ -984,14 +698,6 @@ _PRICE_SNAPSHOT_RE = re.compile(r"(?:-\d{4}-\d{2}-\d{2}|-\d{8}|-\d{3,4}|@\d{8})"
 
 
 _match_price_alias = _measure_compat.bind(_measure_providers['pricing']._match_price_alias, __name__)
-
-
-_normalize_openai_model_name = _measure_compat.bind(_measure_providers['pricing']._normalize_openai_model_name, __name__)
-
-
-_GEMINI_DEPRECATION_WARNED = set()
-
-_normalize_gemini_model_name = _measure_compat.bind(_measure_providers['pricing']._normalize_gemini_model_name, __name__)
 
 
 # Process-local cache for _resolve_session_model to avoid re-reading JSONL
@@ -1196,33 +902,6 @@ _scan_plugin_skills_and_commands = _measure_compat.bind(_measure_providers['audi
 measure_components = _measure_compat.bind(_measure_providers['audit'].measure_components, __name__)
 
 
-_measure_codex_components = _measure_compat.bind(_measure_providers['audit']._measure_codex_components, __name__)
-
-
-_measure_cursor_components = _measure_compat.bind(_measure_providers['audit']._measure_cursor_components, __name__)
-
-
-_HERMES_SKILL_SCAN_CAP = 5000
-
-
-_hermes_config = _measure_compat.bind(_measure_providers['audit']._hermes_config, __name__)
-
-
-_hermes_config_fallback = _measure_compat.bind(_measure_providers['audit']._hermes_config_fallback, __name__)
-
-
-_hermes_skill_inventory = _measure_compat.bind(_measure_providers['audit']._hermes_skill_inventory, __name__, defaults=(None,))
-
-
-_hermes_mcp_inventory = _measure_compat.bind(_measure_providers['audit']._hermes_mcp_inventory, __name__)
-
-
-_measure_hermes_components = _measure_compat.bind(_measure_providers['audit']._measure_hermes_components, __name__)
-
-
-_measure_antigravity_components = _measure_compat.bind(_measure_providers['audit']._measure_antigravity_components, __name__)
-
-
 calculate_totals = _measure_compat.bind(_measure_providers['audit'].calculate_totals, __name__)
 
 
@@ -1312,21 +991,6 @@ _resolve_compact_window = _measure_compat.bind(_measure_providers['audit']._reso
 effective_compact_window = _measure_compat.bind(_measure_providers['audit'].effective_compact_window, __name__, defaults=(None, None,))
 
 
-_codex_config_cache: tuple[float, dict] | None = None
-
-
-_read_codex_config = _measure_compat.bind(_measure_providers['audit']._read_codex_config, __name__)
-
-
-_codex_config_int = _measure_compat.bind(_measure_providers['audit']._codex_config_int, __name__)
-
-
-_codex_config_model = _measure_compat.bind(_measure_providers['audit']._codex_config_model, __name__)
-
-
-_latest_codex_logged_context_window = _measure_compat.bind(_measure_providers['audit']._latest_codex_logged_context_window, __name__)
-
-
 detect_context_window = _measure_compat.bind(_measure_providers['audit'].detect_context_window, __name__)
 
 
@@ -1337,8 +1001,7 @@ _cli_context_size = None
 # Long-context quality curves.
 #
 # These are quality estimates, not hard truth. They calibrate the "context fill"
-# signal differently by model family so a GPT-5.5 Codex session is not scored
-# with an Anthropic-shaped 1M curve. The rest of the quality score still comes
+# signal. The rest of the quality score still comes
 # from session behavior: stale reads, bloated results, duplicates, compactions,
 # decision density, and agent efficiency.
 #
@@ -1353,46 +1016,6 @@ _MRCR_CURVE = [
     (0.80, 78),  # 800K: significant quality drop
     (0.90, 77),  # 900K: severe
     (1.00, 76),  # 1M filled: published 1M MRCR
-]
-
-_OPENAI_GPT55_MRCR_TOKENS = [
-    # OpenAI published MRCR v2 8-needle bins for GPT-5.5. Values are smoothed
-    # into a monotonic risk curve so "more full" never improves the fill signal
-    # just because one benchmark bin was noisy.
-    (0, 98),
-    (8_000, 98),
-    (16_000, 96),
-    (32_000, 94),
-    (64_000, 90),
-    (128_000, 86),
-    (256_000, 84),
-    (512_000, 81),
-    (1_000_000, 74),
-]
-
-_OPENAI_GPT5_MRCR_TOKENS = [
-    # GPT-5-family fallback. OpenAI reports better long-context scaling than
-    # older baselines, but non-5.5 releases should stay slightly conservative.
-    (0, 98),
-    (32_000, 94),
-    (64_000, 90),
-    (128_000, 85),
-    (256_000, 80),
-    (512_000, 72),
-    (1_000_000, 64),
-]
-
-_GEMINI_MRCR_TOKENS = [
-    # Gemini 3/3.1 Pro: steepest degradation among frontier models.
-    # MRCR v2 8-needle: 84.9% at 128K, collapses to 26.3% at 1M.
-    (0, 98),
-    (8_000, 97),
-    (32_000, 95),
-    (64_000, 92),
-    (128_000, 85),
-    (256_000, 72),
-    (512_000, 50),
-    (1_000_000, 26),
 ]
 
 
@@ -1477,12 +1100,6 @@ _serve_dashboard = _measure_compat.bind(_measure_providers['dashboard']._serve_d
 _sanitize_dashboard_paths = _measure_compat.bind(_measure_providers['dashboard']._sanitize_dashboard_paths, __name__)
 
 
-_codex_state_summary = _measure_compat.bind(_measure_providers['dashboard']._codex_state_summary, __name__)
-
-
-codex_state_report = _measure_compat.bind(_measure_providers['dashboard'].codex_state_report, __name__, defaults=(False,))
-
-
 generate_dashboard = _measure_compat.bind(_measure_providers['dashboard'].generate_dashboard, __name__)
 
 
@@ -1510,79 +1127,7 @@ _display_path = _measure_compat.bind(_measure_providers['dashboard']._display_pa
 _collect_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_hook_status_for_dashboard, __name__)
 
 
-_collect_codex_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_codex_hook_status_for_dashboard, __name__)
-
-
-_collect_copilot_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_copilot_hook_status_for_dashboard, __name__)
-
-
-_collect_cursor_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_cursor_hook_status_for_dashboard, __name__)
-
-
-_collect_grok_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_grok_hook_status_for_dashboard, __name__)
-
-
-_collect_hermes_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_hermes_hook_status_for_dashboard, __name__)
-
-
-_collect_antigravity_hook_status_for_dashboard = _measure_compat.bind(_measure_providers['dashboard']._collect_antigravity_hook_status_for_dashboard, __name__)
-
-
-_parse_skill_frontmatter = _measure_compat.bind(_measure_providers['dashboard']._parse_skill_frontmatter, __name__)
-
-
-_collect_codex_skill_inventory = _measure_compat.bind(_measure_providers['dashboard']._collect_codex_skill_inventory, __name__)
-
-
-_collect_codex_mcp_inventory = _measure_compat.bind(_measure_providers['dashboard']._collect_codex_mcp_inventory, __name__)
-
-
-_collect_codex_plugin_inventory = _measure_compat.bind(_measure_providers['dashboard']._collect_codex_plugin_inventory, __name__)
-
-
-_codex_config_path = _measure_compat.bind(_measure_providers['dashboard']._codex_config_path, __name__)
-
-
-_safe_codex_config_path = _measure_compat.bind(_measure_providers['dashboard']._safe_codex_config_path, __name__)
-
-
-_CODEX_CONFIG_LOCK_PATH = runtime_home() / ".codex-config.lock"
-
-
-_codex_config_lock = _measure_compat.bind(_measure_providers['dashboard']._codex_config_lock, __name__, decorators=(contextmanager,))
-
-
 _skill_mgmt_lock = _measure_compat.bind(_measure_providers['dashboard']._skill_mgmt_lock, __name__, decorators=(contextmanager,))
-
-
-_write_codex_config = _measure_compat.bind(_measure_providers['dashboard']._write_codex_config, __name__)
-
-
-_toml_string = _measure_compat.bind(_measure_providers['dashboard']._toml_string, __name__)
-
-
-_set_toml_key = _measure_compat.bind(_measure_providers['dashboard']._set_toml_key, __name__)
-
-
-_iter_toml_array_table_spans = _measure_compat.bind(_measure_providers['dashboard']._iter_toml_array_table_spans, __name__)
-
-
-_decode_toml_string = _measure_compat.bind(_measure_providers['dashboard']._decode_toml_string, __name__)
-
-
-_codex_skill_target = _measure_compat.bind(_measure_providers['dashboard']._codex_skill_target, __name__, defaults=(None, None,))
-
-
-_manage_codex_skill = _measure_compat.bind(_measure_providers['dashboard']._manage_codex_skill, __name__, kwdefaults={'raw_path': None, 'name': None})
-
-
-_toml_table_header_variants = _measure_compat.bind(_measure_providers['dashboard']._toml_table_header_variants, __name__)
-
-
-_set_codex_named_table_enabled = _measure_compat.bind(_measure_providers['dashboard']._set_codex_named_table_enabled, __name__)
-
-
-_manage_codex_mcp = _measure_compat.bind(_measure_providers['dashboard']._manage_codex_mcp, __name__)
 
 
 _collect_management_data = _measure_compat.bind(_measure_providers['dashboard']._collect_management_data, __name__, defaults=(None, None,))
@@ -1598,9 +1143,6 @@ _manage_skill_locked = _measure_compat.bind(_measure_providers['dashboard']._man
 
 
 _manage_mcp = _measure_compat.bind(_measure_providers['dashboard']._manage_mcp, __name__)
-
-
-_codex_memory_review_data = _measure_compat.bind(_measure_providers['dashboard']._codex_memory_review_data, __name__)
 
 
 generate_standalone_dashboard = _measure_compat.bind(_measure_providers['dashboard'].generate_standalone_dashboard, __name__, defaults=(None, False, False,))
@@ -1684,12 +1226,6 @@ _dashboard_heal_spawn_due = _measure_compat.bind(_measure_providers['lifecycle']
 _dispatch_dashboard = _measure_compat.bind(_measure_providers['dashboard']._dispatch_dashboard, __name__)
 
 
-_generate_codex_auto_recommendations = _measure_compat.bind(_measure_providers['audit']._generate_codex_auto_recommendations, __name__, defaults=(None, 30,))
-
-
-_generate_foreign_auto_recommendations = _measure_compat.bind(_measure_providers['audit']._generate_foreign_auto_recommendations, __name__, defaults=(None, 30,))
-
-
 # Token Optimizer's OWN skills. The tool must NEVER recommend archiving, trimming,
 # or cutting the very features that do the measuring — suggesting a user delete
 # token-coach/fleet-auditor to "save ~200 tokens" is self-cannibalizing and reads
@@ -1726,9 +1262,6 @@ _cmd_deterministic_candidates = _measure_compat.bind(_measure_providers['audit']
 
 
 generate_coach_data = _measure_compat.bind(_measure_providers['audit'].generate_coach_data, __name__, defaults=(None, None, None, False,))
-
-
-_resolve_platform_models = _measure_compat.bind(_measure_providers['pricing']._resolve_platform_models, __name__)
 
 
 _cmd_route = _measure_compat.bind(_measure_providers['pricing']._cmd_route, __name__)
@@ -2058,8 +1591,8 @@ _PLATFORM_PATH_SQL = "REPLACE(jsonl_path, '\\', '/')"
 #     few seconds; only the first one counts.
 _COUNTED_TWIN_WINDOW_SECONDS = 3.0
 # Session ids that only test suites and benchmark harnesses use. Matched with
-# GLOB (case-sensitive, anchored). Real ids are UUIDs, short hex agent ids, or
-# harness ids such as Codex "rollout-<date>-<uuid>"; none of them match.
+# GLOB (case-sensitive, anchored). Real ids are UUIDs or short hex agent ids;
+# none of them match.
 _FIXTURE_SESSION_GLOBS = (
     "test-session-*", "test-failbuild-*", "failwire-*", "unit-c-never*", "torture-*",
     "f3bench-sess*", "sess_test*",
@@ -2377,28 +1910,14 @@ cohorts_promote = _measure_compat.bind(_measure_providers['trends'].cohorts_prom
 # this is assumed to have expired a 5m-TTL cache entry (Anthropic default since
 # March 2026). Strict `>` so an exact-300s gap counts as not-yet-expired.
 # Runtimes the Python cache-report engine can actually read per-turn cache +
-# timestamp data for (Claude JSONL, Codex rollouts). Referenced by BOTH the
-# runtime dispatch in _get_cache_ttl_waste AND _cache_coverage_gaps so wiring a
-# third platform here can never leave it listed as a coverage gap at the same
-# time. Add a runtime to this set and to the dispatch together.
-_CACHE_WIRED_RUNTIMES = frozenset({"claude", "codex"})
+# timestamp data for (Claude JSONL). Referenced by _cache_coverage_gaps.
+_CACHE_WIRED_RUNTIMES = frozenset({"claude"})
 
 # A turn's cache_creation must be at least this fraction of the previous turn's
 # total cached prefix (read + creation) to be classed as a re-WRITE of the same
 # prefix rather than incremental growth. Heuristic: JSONL does not expose the
 # cache key, so we use re-created volume as the prefix-rewrite proxy.
 _CACHE_REWRITE_PREFIX_FRACTION = 0.5
-
-# automatic_discount detection: a turn N counts as "had a healthy cache" when its
-# cached/prompt ratio is at least this high; the NEXT turn (after a gap > the
-# profile TTL) counts as a "collapse" when its cached/prompt ratio falls below the
-# collapse threshold while its prompt size stays comparable to turn N's prompt.
-_CACHE_COLLAPSE_HEALTHY_RATIO = 0.40
-_CACHE_COLLAPSE_THRESHOLD_RATIO = 0.10
-_CACHE_COLLAPSE_PROMPT_COMPARABLE_FRACTION = 0.5  # next prompt >= 50% of prev prompt
-
-
-_input_and_cached_read_rates = _measure_compat.bind(_measure_providers['cache_policy']._input_and_cached_read_rates, __name__)
 
 
 _claude_rates_for_model = _measure_compat.bind(_measure_providers['cache_policy']._claude_rates_for_model, __name__)
@@ -3461,57 +2980,12 @@ _dominant_turn_model = _measure_compat.bind(_measure_providers['pricing']._domin
 _detect_explicit_ttl = _measure_compat.bind(_measure_providers['pricing']._detect_explicit_ttl, __name__, defaults=(None, None,))
 
 
-_detect_automatic_collapse = _measure_compat.bind(_measure_providers['pricing']._detect_automatic_collapse, __name__, defaults=(None, None,))
-
-
-_gap_seconds = _measure_compat.bind(_measure_providers['pricing']._gap_seconds, __name__)
-
-
 _cache_remedy_text = _measure_compat.bind(_measure_providers['pricing']._cache_remedy_text, __name__)
 
 
 # Platforms whose per-turn cache+timestamp data the Python cache-report engine
-# CANNOT read, with the honest reason. Filtered at call time by both the active
-# runtime AND _CACHE_WIRED_RUNTIMES: a platform that becomes wired (added to
-# _CACHE_WIRED_RUNTIMES + the dispatch) is automatically dropped from the gap
-# list, so it can never be both measured and listed as a gap.
-_CACHE_COVERAGE_GAP_REASONS = {
-    "hermes": (
-        "Hermes state.db stores only per-SESSION aggregate cache tokens "
-        "(no per-turn cache+timestamp), and cache_read is documented "
-        "unreliable — cache-TTL/collapse waste cannot be measured."
-    ),
-    "openclaw": (
-        "OpenClaw is a TypeScript gateway with its own session store; the "
-        "Python engine has no per-turn cache+timestamp read path into it."
-    ),
-    "opencode": (
-        "OpenCode is a TypeScript plugin that persists only per-session cache "
-        "aggregates to its own trends DB (no per-turn cache+timestamp series "
-        "the Python engine can read)."
-    ),
-    "copilot": (
-        "GitHub Copilot is credits-billed and exposes no per-turn cache "
-        "detail (cached-token counts are not surfaced), so cache-TTL waste "
-        "cannot be computed — only credit consumption is visible."
-    ),
-    "cursor": (
-        "Cursor transcripts carry no usage fields and state.vscdb tokenCount "
-        "is best-effort (staff: often zero, no cache split) — so cache-TTL "
-        "waste cannot be measured, only a chars-over-four estimate is visible."
-    ),
-    "antigravity": (
-        "Antigravity exposes per-generation cache_read totals in gen_metadata "
-        "but no per-turn cache+timestamp series, so cache-TTL collapse waste "
-        "cannot be measured."
-    ),
-    "grok": (
-        "Grok Build's updates.jsonl turn_completed records expose per-turn "
-        "cachedRead/cacheCreation tokens, but the Python cache-report engine "
-        "has no per-turn cache+timestamp read path into $GROK_HOME/sessions/ "
-        "— only aggregate token/cost reaches trends.db."
-    ),
-}
+# CANNOT read, with the honest reason. None remain (Claude only).
+_CACHE_COVERAGE_GAP_REASONS = {}
 
 
 _cache_coverage_gaps = _measure_compat.bind(_measure_providers['pricing']._cache_coverage_gaps, __name__)
@@ -3731,15 +3205,6 @@ _get_savings_summary = _measure_compat.bind(_measure_providers['savings']._get_s
 _is_file_collected = _measure_compat.bind(_measure_providers['sessions']._is_file_collected, __name__, defaults=(False,))
 
 
-_adapter_activity_ts = _measure_compat.bind(_measure_providers['sessions']._adapter_activity_ts, __name__)
-
-
-_store_adapter_activity = _measure_compat.bind(_measure_providers['sessions']._store_adapter_activity, __name__)
-
-
-_insert_normalized_session = _measure_compat.bind(_measure_providers['sessions']._insert_normalized_session, __name__, defaults=(False,))
-
-
 _safe_json_dict = _measure_compat.bind(_measure_providers['sessions']._safe_json_dict, __name__)
 
 
@@ -3756,114 +3221,6 @@ _migrate_model_daily = _measure_compat.bind(_measure_providers['sessions']._migr
 
 
 _migrate_streaming_dedup = _measure_compat.bind(_measure_providers['sessions']._migrate_streaming_dedup, __name__, defaults=(False,))
-
-
-_hermes_refresh_session_totals = _measure_compat.bind(_measure_providers['sessions']._hermes_refresh_session_totals, __name__)
-
-
-_collect_hermes_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_hermes_sessions, __name__, defaults=(90, False, False,))
-
-
-_HERMES_SKILLS_MAX = 200
-
-
-_parse_hermes_rollup_skills = _measure_compat.bind(_measure_providers['sessions']._parse_hermes_rollup_skills, __name__)
-
-
-_parse_hermes_rollup_context = _measure_compat.bind(_measure_providers['sessions']._parse_hermes_rollup_context, __name__)
-
-
-# Private scratch dir for the short-lived transcript a Hermes checkpoint is
-# built from. Files are removed right after use; stragglers from a killed run
-# are swept after a day.
-_HERMES_TRANSCRIPT_STALE_SECONDS = 24 * 3600
-
-
-_hermes_transcript_dir = _measure_compat.bind(_measure_providers['sessions']._hermes_transcript_dir, __name__)
-
-
-_sweep_hermes_transcripts = _measure_compat.bind(_measure_providers['sessions']._sweep_hermes_transcripts, __name__, defaults=(None,))
-
-
-hermes_checkpoint = _measure_compat.bind(_measure_providers['sessions'].hermes_checkpoint, __name__, defaults=("stop", None, None,))
-
-
-_HERMES_PROFILE_HELP = (
-    "\nProfiles: reads and writes the Hermes home in HERMES_HOME (default ~/.hermes).\n"
-    "For a profile: HERMES_HOME=~/.hermes/profiles/<name> measure.py <command>"
-)
-_HERMES_SUBCOMMAND_HELP = {
-    "hermes-rollup": (
-        "usage: measure.py hermes-rollup [--quiet] [--session ID] [--platform P] [--reason R]\n"
-        "                                [--context-tokens N] [--skills-json JSON]\n\n"
-        "Ingest the last 90 days of Hermes sessions from state.db into trends.db.\n"
-        "Run by the Hermes plugin at session end; safe to run by hand (idempotent).\n"
-        "--session, --platform and --reason are accepted for the plugin's call shape;\n"
-        "every recent session is collected either way." + _HERMES_PROFILE_HELP
-    ),
-    "hermes-checkpoint": (
-        "usage: measure.py hermes-checkpoint --session ID [--trigger T] [--fill-pct N]\n"
-        "                                    [--cwd DIR] [--quiet]\n\n"
-        "Write a checkpoint for a Hermes session from its state.db messages." + _HERMES_PROFILE_HELP
-    ),
-    "hermes-turn-context": (
-        "usage: measure.py hermes-turn-context < payload.json\n\n"
-        "Per-turn context for the Hermes plugin (continuity pointer, prior-session hint,\n"
-        "lean-output nudge). Reads one JSON payload on stdin, prints one JSON object." + _HERMES_PROFILE_HELP
-    ),
-    "hermes-summary": (
-        "usage: measure.py hermes-summary [--days N] [--quiet] [--session ID]\n\n"
-        "Ingest recent Hermes sessions, then print usage trends." + _HERMES_PROFILE_HELP
-    ),
-}
-
-
-_hermes_checkpoint_cli = _measure_compat.bind(_measure_providers['sessions']._hermes_checkpoint_cli, __name__)
-
-
-hermes_turn_context = _measure_compat.bind(_measure_providers['sessions'].hermes_turn_context, __name__)
-
-
-_resolve_copilot_home_wsl_aware = _measure_compat.bind(_measure_providers['sessions']._resolve_copilot_home_wsl_aware, __name__, defaults=(None,))
-
-
-_write_copilot_restore_context = _measure_compat.bind(_measure_providers['sessions']._write_copilot_restore_context, __name__, defaults=(False,))
-
-
-_grok_summary = _measure_compat.bind(_measure_providers['sessions']._grok_summary, __name__)
-
-
-_collect_grok_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_grok_sessions, __name__, defaults=(90, False, False,))
-
-
-_copilot_summary = _measure_compat.bind(_measure_providers['sessions']._copilot_summary, __name__)
-
-
-_collect_copilot_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_copilot_sessions, __name__, defaults=(90, False, False,))
-
-
-_write_cursor_restore_context = _measure_compat.bind(_measure_providers['sessions']._write_cursor_restore_context, __name__, defaults=(False,))
-
-
-_cursor_summary = _measure_compat.bind(_measure_providers['sessions']._cursor_summary, __name__)
-
-
-_collect_cursor_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_cursor_sessions, __name__, defaults=(90, False, False,))
-
-
-_antigravity_restore_clean = _measure_compat.bind(_measure_providers['sessions']._antigravity_restore_clean, __name__)
-
-
-_write_antigravity_restore_context = _measure_compat.bind(_measure_providers['sessions']._write_antigravity_restore_context, __name__, defaults=(False,))
-
-
-_price_antigravity_session = _measure_compat.bind(_measure_providers['sessions']._price_antigravity_session, __name__)
-
-
-_antigravity_summary = _measure_compat.bind(_measure_providers['sessions']._antigravity_summary, __name__)
-
-
-_collect_antigravity_sessions = _measure_compat.bind(_measure_providers['sessions']._collect_antigravity_sessions, __name__, defaults=(90, False, False,))
 
 
 UNDATED_USAGE_KEY = "undated"
@@ -4549,20 +3906,9 @@ _read_plugin_version = _measure_compat.bind(_measure_providers['daemon']._read_p
 
 TOKEN_OPTIMIZER_VERSION = _read_plugin_version()
 _DASHBOARD_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-# Per-runtime daemon identity. Each runtime gets a distinct port + label so a
-# dashboard under one runtime never collides with another's. Copilot uses 24845
-# (matching copilot_doctor.DAEMON_PORT); the `dashboard` command is also blocked
-# for foreign runtimes in _CLAUDE_TARGET_CMDS, so this is defense-in-depth.
-_DAEMON_RUNTIME = detect_runtime()
-_DAEMON_SUFFIX_BY_RUNTIME = {"codex": "codex", "hermes": "hermes", "copilot": "copilot", "cursor": "cursor", "antigravity": "antigravity", "grok": "grok"}
-_DAEMON_PORT_BY_RUNTIME = {"codex": 24843, "hermes": 24844, "copilot": 24845, "cursor": 24846, "antigravity": 24847, "grok": 24848}
-_DAEMON_RUNTIME_SUFFIX = _DAEMON_SUFFIX_BY_RUNTIME.get(_DAEMON_RUNTIME, "claude")
-DAEMON_LABEL = (
-    f"com.token-optimizer.{_DAEMON_RUNTIME_SUFFIX}-dashboard"
-    if _DAEMON_RUNTIME_SUFFIX != "claude"
-    else "com.token-optimizer.dashboard"
-)
-DAEMON_PORT = _DAEMON_PORT_BY_RUNTIME.get(_DAEMON_RUNTIME, 24842)
+# Daemon identity (port + label).
+DAEMON_LABEL = "com.token-optimizer.dashboard"
+DAEMON_PORT = 24842
 LAUNCH_AGENTS_DIR = _safe_home() / "Library" / "LaunchAgents"
 PLIST_PATH = LAUNCH_AGENTS_DIR / f"{DAEMON_LABEL}.plist"
 DAEMON_LOG_DIR = SNAPSHOT_DIR / "logs"
@@ -4622,40 +3968,13 @@ _UNINSTALL_TOMBSTONE_MARKER = "uninstalled"
 # race where the loser armed it while the winner installed fine).
 DAEMON_INSTALL_FAILED_BREADCRUMB = SNAPSHOT_DIR / ".daemon-install-failed"
 
-DAEMON_IDENTITY_MAGIC = (
-    f"token-optimizer-{_DAEMON_RUNTIME_SUFFIX}-dashboard-v1"
-    if _DAEMON_RUNTIME_SUFFIX != "claude"
-    else "token-optimizer-dashboard-v1"
-)
+DAEMON_IDENTITY_MAGIC = "token-optimizer-dashboard-v1"
 
-# v5.11.68: every runtime suffix that can register a daemon
-# scheduler artifact. Daemon uninstall sweeps ALL of these by name so a
-# scheduler registration whose plugin-data dir already vanished (e.g. a
-# sibling identity removed by the platform's own GC) still gets unregistered,
-# not just the currently-resolved runtime's. The per-runtime label/unit/task
-# names are derived from the suffix the same way DAEMON_LABEL /
-# SYSTEMD_UNIT_NAME / WINDOWS_TASK_NAME are above.
-_DAEMON_ALL_SUFFIXES = ("claude", "codex", "hermes", "copilot", "cursor", "antigravity", "grok")
-_ALL_LAUNCH_AGENT_LABELS = tuple(
-    "com.token-optimizer.dashboard" if s == "claude"
-    else f"com.token-optimizer.{s}-dashboard"
-    for s in _DAEMON_ALL_SUFFIXES
-)
-_ALL_SYSTEMD_UNIT_NAMES = tuple(
-    "token-optimizer-dashboard.service" if s == "claude"
-    else f"token-optimizer-{s}-dashboard.service"
-    for s in _DAEMON_ALL_SUFFIXES
-)
-# Windows task names mirror the WINDOWS_TASK_NAME ternary below: copilot and
-# opencode have no dedicated branch there (they fall into the `else` ->
-# TokenOptimizerDashboard bucket), so the variant set is: Claude (+ copilot/
-# opencode fallback), Codex, Hermes, and Antigravity.
-_ALL_WINDOWS_TASK_NAMES = (
-    "TokenOptimizerDashboard",
-    "TokenOptimizerCodexDashboard",
-    "TokenOptimizerHermesDashboard",
-    "TokenOptimizerAntigravityDashboard",
-)
+# Scheduler artifact names a daemon uninstall sweeps by name, so a
+# registration whose plugin-data dir already vanished still gets unregistered.
+_ALL_LAUNCH_AGENT_LABELS = ("com.token-optimizer.dashboard",)
+_ALL_SYSTEMD_UNIT_NAMES = ("token-optimizer-dashboard.service",)
+_ALL_WINDOWS_TASK_NAMES = ("TokenOptimizerDashboard",)
 
 
 _scheduler_names_to_sweep = _measure_compat.bind(_measure_providers['daemon']._scheduler_names_to_sweep, __name__)
@@ -4811,12 +4130,7 @@ _uninstall_launchd_daemon = _measure_compat.bind(_measure_providers['daemon']._u
 
 
 
-WINDOWS_TASK_NAME = (
-    "TokenOptimizerCodexDashboard" if _DAEMON_RUNTIME == "codex"
-    else ("TokenOptimizerHermesDashboard" if _DAEMON_RUNTIME == "hermes"
-          else ("TokenOptimizerAntigravityDashboard" if _DAEMON_RUNTIME == "antigravity"
-                else "TokenOptimizerDashboard"))
-)
+WINDOWS_TASK_NAME = "TokenOptimizerDashboard"
 WINDOWS_LAUNCHER_NAME = "dashboard-launcher.cmd"
 
 
@@ -4851,19 +4165,8 @@ _uninstall_task_scheduler_daemon = _measure_compat.bind(_measure_providers['daem
 
 
 
-# Runtime-suffix-derived (not a codex-vs-else ternary) so hermes/copilot get
-# their own unit + launcher names instead of colliding on the Claude ones, the
-# same way DAEMON_LABEL / WINDOWS_TASK_NAME already distinguish every runtime.
-SYSTEMD_UNIT_NAME = (
-    f"token-optimizer-{_DAEMON_RUNTIME_SUFFIX}-dashboard.service"
-    if _DAEMON_RUNTIME_SUFFIX != "claude"
-    else "token-optimizer-dashboard.service"
-)
-LINUX_LAUNCHER_NAME = (
-    f"{_DAEMON_RUNTIME_SUFFIX}-dashboard-launcher.sh"
-    if _DAEMON_RUNTIME_SUFFIX != "claude"
-    else "dashboard-launcher.sh"
-)
+SYSTEMD_UNIT_NAME = "token-optimizer-dashboard.service"
+LINUX_LAUNCHER_NAME = "dashboard-launcher.sh"
 
 
 _generate_linux_launcher_sh = _measure_compat.bind(_measure_providers['daemon']._generate_linux_launcher_sh, __name__)
@@ -5264,15 +4567,6 @@ _recovery_panel_detail = _measure_compat.bind(_measure_providers['quality_archiv
 compute_quality_score = _measure_compat.bind(_measure_providers['quality_archive'].compute_quality_score, __name__, defaults=(None,))
 
 
-_codex_identity_reason = _measure_compat.bind(_measure_providers['quality_archive']._codex_identity_reason, __name__)
-
-
-_codex_thread_resolution = _measure_compat.bind(_measure_providers['quality_archive']._codex_thread_resolution, __name__)
-
-
-_codex_unresolved_message = _measure_compat.bind(_measure_providers['quality_archive']._codex_unresolved_message, __name__)
-
-
 _current_jsonl_for_hook = _measure_compat.bind(_measure_providers['quality_archive']._current_jsonl_for_hook, __name__)
 
 
@@ -5467,9 +4761,6 @@ _summarize_tool_output_for_recovery = _measure_compat.bind(_measure_providers['q
 _archived_response_hash = _measure_compat.bind(_measure_providers['quality_archive']._archived_response_hash, __name__)
 
 
-_codex_backfill_tool_archive = _measure_compat.bind(_measure_providers['quality_archive']._codex_backfill_tool_archive, __name__, defaults=(None, None, 20,))
-
-
 _REEXPAND_RANGES_RE = re.compile(r"\bchars ((?:\d+-\d+)(?:,\d+-\d+)*)\s*$")
 
 
@@ -5489,8 +4780,7 @@ _find_archive_entry = _measure_compat.bind(_measure_providers['quality_archive']
 
 
 # Every runtime whose archive an unpinned expand may fall back to, in lookup order.
-_EXPAND_FALLBACK_RUNTIMES = ("claude", "codex", "hermes", "copilot", "cursor",
-                             "opencode", "antigravity", "grok", "devin")
+_EXPAND_FALLBACK_RUNTIMES = ("claude",)
 
 
 _expand_may_cross_runtimes = _measure_compat.bind(_measure_providers['quality_archive']._expand_may_cross_runtimes, __name__)
@@ -5641,9 +4931,7 @@ _opening_context_text = _measure_compat.bind(_measure_providers['continuity']._o
 # per-session flag file beside the quality cache. The Claude statusline
 # (statusline.js) reads it and shows a compact ``⤸resumable`` token in the
 # terminal UI ONLY -- never in any hook ``additionalContext`` payload, so it
-# costs zero billed tokens. Codex has no non-billed render surface for this
-# (its native status_line is a static item list), so it carries no equivalent
-# signal -- see codex_statusline.py. The flag is ts-gated (30 min) so the signal
+# costs zero billed tokens. The flag is ts-gated (30 min) so the signal
 # does not outlive the resumable window.
 _RESUMABLE_FLAG_TTL_MS = 30 * 60 * 1000
 
@@ -5672,31 +4960,11 @@ _safe_event = _measure_compat.bind(_measure_providers['continuity']._safe_event,
 _emit_additional_context = _measure_compat.bind(_measure_providers['continuity']._emit_additional_context, __name__, defaults=("SessionStart",))
 
 
-_emit_codex_session_start = _measure_compat.bind(_measure_providers['continuity']._emit_codex_session_start, __name__)
-
-
 # --- SessionStart stdout contract -------------------------------------------
-# Codex (verified against 0.150.0-alpha.12.2, `codex exec` + its own embedded
-# `session-start.command.output` JSON schema) parses SessionStart hook stdout
-# like this:
-#
-#   * whitespace-only stdout            -> accepted, no-op
-#   * stdout NOT starting with { or [   -> ignored as plain text, accepted
-#   * stdout starting with { or [       -> the WHOLE buffer must parse as ONE
-#                                          JSON document AND validate against
-#                                          the SessionStart output schema
-#                                          (additionalProperties: false at both
-#                                          levels; hookSpecificOutput requires
-#                                          hookEventName). Anything else fails
-#                                          with "hook returned invalid session
-#                                          start JSON output" and the host
-#                                          discards the entire hook result.
-#
-# Every Token Optimizer human-readable hook line begins with "[Token Optimizer]",
-# i.e. a "[" -- Codex reads that as the start of a JSON array and rejects it. Two
-# or more concatenated `{"systemMessage": ...}` objects (NDJSON) are rejected for
-# the same reason. So SessionStart-path stdout is collapsed here into AT MOST ONE
-# JSON object, which both Claude Code and Codex accept.
+# SessionStart-path stdout is collapsed here into AT MOST ONE JSON object, the
+# documented Claude Code SessionStart hook output shape: every Token Optimizer
+# human-readable hook line begins with "[Token Optimizer]", and two or more
+# concatenated `{"systemMessage": ...}` objects (NDJSON) are not one document.
 _HOOK_OUTPUT_TOP_KEYS = ("continue", "stopReason", "suppressOutput", "systemMessage")
 
 
@@ -5879,9 +5147,6 @@ _checkpoint_sidecar_doc_tokens = _measure_compat.bind(_measure_providers['contin
 checkpoint_relevance_score = _measure_compat.bind(_measure_providers['continuity'].checkpoint_relevance_score, __name__, defaults=(None, None,))
 
 
-codex_prompt_hints = _measure_compat.bind(_measure_providers['continuity'].codex_prompt_hints, __name__, defaults=("", None, None, 60 * 24 * 7,))
-
-
 # Natural-language cue that the user wants to pick up prior work ("continue the
 # token-optimizer work, check what we discussed last time"). When present, the
 # continuity hook upgrades from a one-line hint to a FULL lean reconstruction,
@@ -5900,7 +5165,7 @@ _RESUME_INTENT_RE = re.compile(
     # "to" is deliberately EXCLUDED (D2): "continue to <verb>" ("continue to
     # refactor", "continue to write the tests") means keep doing the CURRENT task,
     # not resume a prior session -- matching it re-opened fresh-session lean
-    # injection on Codex for any such prompt in a project with recent checkpoints.
+    # injection for any such prompt in a project with recent checkpoints.
     r"continue (?:working|where|on|our|the|with|that|this|from)|"
     r"carry on (?:with|where)|what we (?:discussed|talked about|were (?:doing|working))|"
     r"resume (?:our|that|this|work|the (?:work|session|project|task|conversation|thread|discussion))|"
@@ -5968,8 +5233,8 @@ _RESUME_TOPIC_STOPWORDS = frozenset({
 # The Latin-1/Extended-A ranges deliberately skip U+00D7 (×) and U+00F7 (÷): they sit inside
 # the block but are math symbols, not letters. U+0100–U+024F is Latin Extended-A/B, all letters.
 _TOPIC_TOKEN_RE = re.compile(r"[a-zA-Z0-9_.:À-ÖØ-öø-ÿĀ-ɏ/-]+|[^\x00-\x7F]+")
-# Script-aware length floor, defined by fixed code-point ranges so Python, OpenClaw and
-# OpenCode classify every character the same way on any Unicode version.
+# Script-aware length floor, defined by fixed code-point ranges so every character is
+# classified the same way on any Unicode version.
 #   * Any char at or above U+3000 (Han, Kana, Hangul, fullwidth forms): a 2-char word such as
 #     결제 (payment) or 모듈 (module) is a full topic, so keep len>=2.
 #   * Other non-Latin letters (Cyrillic, Greek, Arabic, Hebrew, Indic...): keep len>=3, which
@@ -6261,7 +5526,7 @@ _write_checkpoint_atomic = _measure_compat.bind(_measure_providers['quality_arch
 # --- Hook wall-clock guard ----------------------------------------------------
 # Hook handlers invoked from hooks/hooks.json are hard-stopped if they exceed a
 # wall-clock budget. HookDeadline uses one daemon-watchdog implementation on
-# Linux, macOS, Windows/MSYS2, and Codex; it can interrupt blocking I/O where a
+# Linux, macOS, and Windows/MSYS2; it can interrupt blocking I/O where a
 # signal flag or cooperative timer cannot.
 #
 # _HookTimeout inherits from BaseException (not Exception) so inner `except
@@ -6845,8 +6110,7 @@ _V5_COMPRESSION_LABELS = {
     # Build and compiler output (make, cargo, gcc, tsc, ...) trimmed to the
     # errors and the summary line.
     "build_output_compress": "Build output compression",
-    # Codex sessions: command output compressed by the Codex hook path.
-    "codex_command_compress": "Command output (Codex)", "mod_clean": "Clean-up from the Claude Code mod", "mod_clean_first": "Clean-up first from the Claude Code mod", "cmd_git_diff_stat": "Git diff --stat compression", "cmd_git_ls": "Git ls-files/ls-tree compression", "cmd_gh_log": "GitHub Actions log compression", "cmd_gh_list": "GitHub CLI list compression", "cmd_terraform": "Terraform/OpenTofu plan compression", "cmd_kubectl_describe": "kubectl describe compression", "cmd_pkg_install": "Package installer compression", "cmd_mypy": "mypy output compression", "big_read_preview": "Big non-code read previews", "pipe_compress": "Bash pipelines", "bash_reread_unchanged": "Bash unchanged file re-reads", "large_output_policy": "Large Bash output policy",
+    "mod_clean": "Clean-up from the Claude Code mod", "mod_clean_first": "Clean-up first from the Claude Code mod", "cmd_git_diff_stat": "Git diff --stat compression", "cmd_git_ls": "Git ls-files/ls-tree compression", "cmd_gh_log": "GitHub Actions log compression", "cmd_gh_list": "GitHub CLI list compression", "cmd_terraform": "Terraform/OpenTofu plan compression", "cmd_kubectl_describe": "kubectl describe compression", "cmd_pkg_install": "Package installer compression", "cmd_mypy": "mypy output compression", "big_read_preview": "Big non-code read previews", "pipe_compress": "Bash pipelines", "bash_reread_unchanged": "Bash unchanged file re-reads", "large_output_policy": "Large Bash output policy",
 }
 
 # compression_events features that are bookkeeping, shadow measurement, or a
@@ -7075,9 +6339,6 @@ _ROUTING_BILLABLE_CLASSES = ("fresh_input", "cache_create_5m", "cache_create_1h"
 
 
 
-_foreign_savings_card_exact = _measure_compat.bind(_measure_providers['pricing']._foreign_savings_card_exact, __name__)
-
-
 _routing_card_exact = _measure_compat.bind(_measure_providers['pricing']._routing_card_exact, __name__)
 
 
@@ -7166,8 +6427,7 @@ _estimate_cache_drop_savings = _measure_compat.bind(_measure_providers['savings'
 # uses a true nearest-rank percentile that applies the SAME tail fraction at every
 # sample size, so small windows are no longer over-capped and the two sides stay fair.
 # v4: store the full model-mix shares (not just opus_share) so the before/after
-# transformation prices each era at its real model mix -- works for Codex/GPT and any
-# provider, not just Anthropic opus-vs-sonnet.
+# transformation prices each era at its real model mix, not just opus-vs-sonnet.
 _BASELINE_VERSION = 5
 _BASELINE_ONBOARDING_DAYS = _int_env("TOKEN_OPTIMIZER_BASELINE_ONBOARDING_DAYS", 1)
 _BASELINE_EARLY_WINDOW_DAYS = _int_env("TOKEN_OPTIMIZER_BASELINE_WINDOW_DAYS", 30)

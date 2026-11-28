@@ -9,39 +9,8 @@ Answers what a session cost from the user's own words, and opens an up-to-date d
 
 ## Instructions
 
-1. **Resolve runtime and measure.py path** (each Bash call is a fresh shell, so env vars do not persist: the block echoes the resolved values, and every later command must use them verbatim):
+1. **Resolve measure.py path** (each Bash call is a fresh shell, so env vars do not persist: the block echoes the resolved values, and every later command must use them verbatim):
 ```bash
-RUNTIME="${TOKEN_OPTIMIZER_RUNTIME:-}"
-if [ -z "$RUNTIME" ]; then
-  if [ -n "$CLAUDE_PLUGIN_ROOT" ] || [ -n "$CLAUDE_PLUGIN_DATA" ]; then
-    RUNTIME="claude"
-  elif [ -n "$OPENCODE" ] || [ -n "$OPENCODE_BIN" ] || [ -n "$OPENCODE_CONFIG_DIR" ] || [ -n "$OPENCODE_CONFIG" ]; then
-    RUNTIME="opencode"
-  elif [ -n "$CODEX_HOME" ]; then
-    RUNTIME="codex"
-  # Explicit config-dir env of another harness: same tier as Python's
-  # detect_runtime() (above CLAUDECODE, which every Claude Code child inherits).
-  elif [ -n "$HERMES_HOME" ]; then
-    RUNTIME="hermes"
-  elif [ -n "$COPILOT_HOME" ] || [ -n "$TOKEN_OPTIMIZER_COPILOT_HOME" ]; then
-    RUNTIME="copilot"
-  elif [ -n "$TOKEN_OPTIMIZER_CURSOR_HOME" ]; then
-    RUNTIME="cursor"
-  elif [ -n "$TOKEN_OPTIMIZER_ANTIGRAVITY_HOME" ]; then
-    RUNTIME="antigravity"
-  elif [ -n "$GROK_HOME" ] || [ -n "$TOKEN_OPTIMIZER_GROK_HOME" ]; then
-    RUNTIME="grok"
-  elif [ -n "$CLAUDECODE" ] || [ -n "$CLAUDE_CODE_ENTRYPOINT" ] || [ -n "$CLAUDE_CODE_SESSION_ID" ]; then
-    RUNTIME="claude"
-  elif [ -d "$HOME/.config/opencode" ] && [ ! -d "$HOME/.codex" ]; then
-    RUNTIME="opencode"
-  elif [ -d "$HOME/.codex" ]; then
-    RUNTIME="codex"
-  else
-    RUNTIME="claude"
-  fi
-fi
-
 # Resolve measure.py to the NEWEST installed copy across channels so a stale
 # plugin-cache copy never shadows a fresh install. find -L follows the
 # install.sh symlink under ~/.claude/skills; cd -P resolves it before reading each
@@ -56,7 +25,7 @@ while IFS= read -r _cand; do
     _best_ver="$_ver"; MEASURE_PY="$_cand"
   fi
 done <<EOF
-$(find -L "$HOME/.claude/skills" "$HOME/.claude/plugins/cache" "$HOME/.claude/token-optimizer" "$HOME/.codex/skills" "$HOME/.codex/plugins/cache" "$HOME/.config/opencode/plugins/cache" "$HOME/.config/opencode/plugins" -type f -name measure.py -path '*token-optimizer*/scripts/measure.py' 2>/dev/null)
+$(find -L "$HOME/.claude/skills" "$HOME/.claude/plugins/cache" "$HOME/.claude/token-optimizer" -type f -name measure.py -path '*token-optimizer*/scripts/measure.py' 2>/dev/null)
 EOF
 if [ -z "$MEASURE_PY" ]; then echo "[Error] measure.py not found. Is Token Optimizer installed?"; exit 1; fi
 
@@ -77,11 +46,9 @@ for _py in $_py_candidates; do
   PY="$_py"; break
 done
 if [ -z "$PY" ]; then echo "[Error] Python 3.9+ not found (the Windows Store python3 stub does not count). Install Python, then retry."; exit 1; fi
-export TOKEN_OPTIMIZER_RUNTIME="$RUNTIME"
 
 # Separate Bash calls do not share shell state: copy these into every later command.
 # They print to stderr so a --json command chained in the same call keeps stdout parseable.
-printf 'RUNTIME=%q\n' "$RUNTIME" >&2
 printf 'MEASURE_PY=%q\n' "$MEASURE_PY" >&2
 printf 'PY=%q\n' "$PY" >&2
 ```
@@ -113,6 +80,5 @@ This collects the latest session data into the trends database, regenerates the 
    - If DAEMON_RUNNING: lead with `URL: http://localhost:24842/token-optimizer` (bookmarkable, auto-updates), then mention the file fallback.
    - If DAEMON_NOT_RUNNING: do not print the `localhost:24842` URL. Tell the user the dashboard opened as a file, and suggest `"$PY" "$MEASURE_PY" setup-daemon` (macOS and Windows) if they want a bookmarkable URL.
    - File path: never hardcode it. It is install-dependent. Cite the `  Dashboard: ` line from the step-3 output.
-   - For Codex when DAEMON_NOT_RUNNING: do not imply the Claude daemon is required; the generated file works, and Stop hooks refresh it when balanced hooks are installed.
 
-Written for and checked on Claude Opus 5.5 and Sonnet 5.5, and GPT-5.6 on Codex.
+Written for and checked on Claude Opus 5.5 and Sonnet 5.5.

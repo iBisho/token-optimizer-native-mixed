@@ -51,9 +51,8 @@ _PROBE = textwrap.dedent("""
 
 @pytest.mark.parametrize("plugin_root", [
     REPO,
-    REPO / "plugins" / "token-optimizer",
     REPO / "cowork" / "token-optimizer",
-], ids=["canonical", "codex-mirror", "cowork-mirror"])
+], ids=["canonical", "cowork-mirror"])
 @pytest.mark.parametrize("runner, expected_seconds", [
     # hook_runtime.BUDGET_POSTTOOL_RUNNER: the PostToolUse runner's own budget.
     ("posttooluse_runner", 4.5),

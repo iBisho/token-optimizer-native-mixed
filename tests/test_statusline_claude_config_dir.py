@@ -175,34 +175,3 @@ def test_statusline_matches_python_claude_home(tmp_path, case):
         f"statusline wrote live-fill.json under {written}")
 
 
-# The VS Code companion keeps its own copy of the resolver (vscode-extension/src/
-# paths.ts). It has no JS test harness, so run the .ts directly through Node's
-# type stripping and hold it to the same Python answers. Skips on a Node too old
-# to strip types rather than failing.
-PATHS_TS = ROOT / "vscode-extension" / "src" / "paths.ts"
-
-
-def _ts_claude_dir(tmp_path: Path, home: Path, value):
-    runner = tmp_path / "resolve.mjs"
-    runner.write_text(
-        f"import {{ resolveClaudeDir }} from {PATHS_TS.as_uri()!r};\n"
-        "const v = process.argv[3];\n"
-        "const env = v === '__UNSET__' ? {} : { CLAUDE_CONFIG_DIR: v };\n"
-        "console.log(resolveClaudeDir(process.argv[2], env));\n")
-    arg = "__UNSET__" if value is None else value
-    p = subprocess.run(["node", "--experimental-strip-types", "--no-warnings",
-                        str(runner), str(home), arg],
-                       env=_env(home, None), capture_output=True, text=True, timeout=60)
-    if p.returncode != 0:
-        pytest.skip(f"node cannot run paths.ts directly: {p.stderr.strip()[:200]}")
-    return Path(p.stdout.strip())
-
-
-@pytest.mark.parametrize("case", CASES)
-def test_vscode_paths_matches_python_claude_home(tmp_path, case):
-    home, cases = _cases(tmp_path)
-    if case not in cases:
-        pytest.skip("symlink cases are POSIX-only (Windows junction rules differ by design)")
-    value = cases[case]
-    assert _ts_claude_dir(tmp_path, home, value) == _python_claude_home(home, value), \
-        f"paths.ts and claude_home() disagree for CLAUDE_CONFIG_DIR={value!r}"

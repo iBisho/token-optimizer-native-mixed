@@ -1,29 +1,15 @@
-"""Cross-platform honesty of the estimated-transformation pools and runway card.
+"""Honesty of the estimated-transformation pools.
 
 The estimated tier (headline before/after transformation, sidechain pool,
-short-session pool, subscription runway) was designed and validated against
-Claude Code data. These tests pin what each lever does on the other runtimes
-(Codex, GitHub Copilot, Hermes, OpenCode): a figure that cannot be computed
-honestly on a platform must render nothing there. Concretely:
+short-session pool) must not fabricate a figure it cannot compute honestly:
 
-  1. The sidechain (subagent) pool reads ~/.claude/projects transcripts, a
-     Claude Code artifact. On any other runtime it must return an honest zero
-     WITHOUT scanning Claude's transcript tree -- otherwise a coexisting
-     Claude Code install's delegated spend is priced into another product's
-     savings headline.
+  1. The sidechain (subagent) pool prices ~/.claude/projects sidechain
+     transcripts.
   2. The short-session pool's counterfactual arm reprices token bundles at a
-     pre-TO model mix. When no genuinely measured pre-TO mix exists (every
-     non-Anthropic runtime without a frozen Opus-era baseline, and Claude
+     pre-TO model mix. When no genuinely measured pre-TO mix exists (Claude
      installs still in mix-tracking mode), the pool must not fabricate an
-     opus/sonnet counterfactual -- its delta must be zero.
-  3. The subscription runway card reads a rate-limits meter that only the
-     Claude Code statusline writes. Its path must be runtime-scoped so a
-     foreign runtime never reads Claude's meter, and the card renders nothing
-     when the meter is absent.
-  4. GitHub Copilot meters premium requests, not tokens, and Cursor stores no
-     local billing data at all; the `savings` / `dashboard` commands (the
-     estimated tier's only surfaces) must stay dispatch-blocked there,
-     printing the runtime notice instead of numbers.
+     opus/sonnet counterfactual -- its delta must be zero. With a frozen
+     Opus-era baseline it still prices its routing delta.
 
 Run: python3 -m pytest tests/test_platform_savings_isolation.py -v
 """
@@ -32,7 +18,6 @@ import importlib
 import json
 import os
 import sqlite3
-import subprocess
 import sys
 import time
 from datetime import datetime
@@ -43,12 +28,9 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "token-optimizer" / "scripts"
 
 OPUS = "claude-opus-4-7"
-GPT = "gpt-5"
 
-FOREIGN_RUNTIMES = ("codex", "hermes", "copilot", "opencode", "cursor", "antigravity")
-
-# Frozen typical session with NO measured Opus-era mix (opus_share 0): the shape a
-# non-Anthropic runtime's own history produces, and the mix-tracking shape on Claude.
+# Frozen typical session with NO measured Opus-era mix (opus_share 0): the
+# mix-tracking shape on Claude.
 BASELINE_NO_OPUS_ERA = {
     "version": 4,
     "activity_basis": 1,
@@ -114,7 +96,6 @@ def _import_measure(monkeypatch, tmp_path, runtime):
     monkeypatch.setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", str(snap))
     monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", runtime)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
-    monkeypatch.setenv("TOKEN_OPTIMIZER_NO_PROC_SCAN", "1")
     monkeypatch.delenv("TOKEN_OPTIMIZER_PRETOOL_OPUS", raising=False)
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
@@ -199,7 +180,7 @@ def _seed_db(snap, *, model, n_quality=12, n_short=6, quality_input=2_000_000,
 
 
 # ---------------------------------------------------------------------------
-# 1. Sidechain pool: Claude-only data source, honest zero everywhere else.
+# 1. Sidechain pool: prices Claude sidechain transcripts.
 # ---------------------------------------------------------------------------
 
 def test_sidechain_pool_prices_claude_transcripts_on_claude(monkeypatch, tmp_path):
@@ -212,47 +193,9 @@ def test_sidechain_pool_prices_claude_transcripts_on_claude(monkeypatch, tmp_pat
     assert pool["actual_usd"] > 0
 
 
-@pytest.mark.parametrize("runtime", FOREIGN_RUNTIMES)
-def test_sidechain_pool_silent_off_claude(monkeypatch, tmp_path, runtime):
-    """A foreign runtime must never price ~/.claude sidechain transcripts.
-
-    The transcript here is identical to the control above; only the runtime
-    changes. Anything nonzero means a coexisting Claude Code install's
-    delegated spend leaked into this runtime's savings headline.
-    """
-    mod, _snap, claude_dir = _import_measure(monkeypatch, tmp_path, runtime)
-    _write_sidechain_transcript(claude_dir)
-    pool = mod._subagent_pool_savings(days=30, baseline_opus_share=0.0,
-                                      tier="anthropic", fresh=True)
-    assert pool["sessions"] == 0
-    assert pool["actual_usd"] == 0.0
-    assert pool["counterfactual_usd"] == 0.0
-    assert pool["transformation_usd"] == 0.0
-    assert pool["premium_delegation_usd"] == 0.0
-
-
 # ---------------------------------------------------------------------------
 # 2. Short-session pool: no fabricated Anthropic counterfactual off-baseline.
 # ---------------------------------------------------------------------------
-
-def test_short_pool_no_anthropic_counterfactual_on_codex(monkeypatch, tmp_path):
-    """Codex bills OpenAI models. With no measured Opus-era baseline the short
-    pool has no honest counterfactual mix, so its delta must be zero -- not
-    'your gpt-5 one-shots repriced at Sonnet rates', which manufactures a
-    savings claim out of a mix the user never ran."""
-    mod, snap, _claude = _import_measure(monkeypatch, tmp_path, "codex")
-    _seed_db(snap, model=GPT)
-    res = mod._estimate_before_after_savings(days=30)
-    # The pool still sees the sessions and their real spend...
-    assert res["short_session_count"] > 0
-    assert res["short_session_actual_usd"] > 0
-    # ...but claims no transformation on them.
-    assert res["short_session_counterfactual_usd"] == pytest.approx(
-        res["short_session_actual_usd"], abs=0.01)
-    assert res["short_session_transformation_usd"] == pytest.approx(0.0, abs=0.01)
-    # And the fabricated delta must not leak into the headline.
-    assert float(res.get("monthly_savings_usd", 0.0)) == pytest.approx(0.0, abs=0.01)
-
 
 def test_short_pool_tracking_mode_claude_no_fabricated_mix(monkeypatch, tmp_path):
     """Claude install still in mix-tracking mode (no frozen Opus share, no
@@ -278,123 +221,3 @@ def test_short_pool_keeps_real_baseline_behavior(monkeypatch, tmp_path):
     # Haiku one-shots vs a 95% Opus era: the counterfactual must exceed actual.
     assert (res["short_session_counterfactual_usd"]
             > res["short_session_actual_usd"])
-
-
-# ---------------------------------------------------------------------------
-# 3. Runway card: meter path is runtime-scoped; silence when absent.
-# ---------------------------------------------------------------------------
-
-def test_runway_meter_path_is_runtime_scoped_and_silent(monkeypatch, tmp_path):
-    home = tmp_path / "home"
-    codex_home = home / ".codex"
-    codex_home.mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("USERPROFILE", str(home))  # Path.home() on Windows
-    monkeypatch.setenv("CODEX_HOME", str(codex_home))
-    mod, _snap, claude_dir = _import_measure(monkeypatch, tmp_path, "codex")
-    # A live Claude meter exists on the same machine...
-    meter_dir = claude_dir / "token-optimizer"
-    meter_dir.mkdir(parents=True, exist_ok=True)
-    (meter_dir / "rate-limits.json").write_text(json.dumps({
-        "five_hour": {"used_percentage": 62.0},
-        "seven_day": {"used_percentage": 41.0},
-        "timestamp": time.time() * 1000,
-    }))
-    # ...but the Codex runtime's meter path must live under the Codex home,
-    # and with no meter there the runway card must render nothing.
-    assert str(mod._keepwarm_rate_limits_path()).startswith(str(codex_home))
-    assert mod.runway_snapshot(days=30) is None
-
-
-# ---------------------------------------------------------------------------
-# 4. Copilot (premium-request billing): estimated tier stays dispatch-blocked.
-# ---------------------------------------------------------------------------
-
-def test_estimated_tier_surfaces_blocked_for_foreign_runtimes(monkeypatch, tmp_path):
-    mod, _snap, _claude = _import_measure(monkeypatch, tmp_path, "claude")
-    for cmd in ("savings", "dashboard", "trends", "report", "validate-impact"):
-        assert cmd in mod._CLAUDE_TARGET_CMDS
-    assert {"copilot", "opencode", "hermes", "cursor", "antigravity"} <= set(mod._FOREIGN_RUNTIMES)
-    # Copilot and OpenCode exempt nothing; Hermes, Cursor and Antigravity exempt
-    # only their own runtime-aware dashboard.
-    assert not mod._FOREIGN_RUNTIME_EXEMPTIONS.get("copilot")
-    assert not mod._FOREIGN_RUNTIME_EXEMPTIONS.get("opencode")
-    assert mod._FOREIGN_RUNTIME_EXEMPTIONS.get("hermes") == frozenset({"dashboard"})
-    assert mod._FOREIGN_RUNTIME_EXEMPTIONS.get("cursor") == frozenset({"dashboard"})
-    assert mod._FOREIGN_RUNTIME_EXEMPTIONS.get("antigravity") == frozenset({"dashboard"})
-
-
-def test_copilot_transformation_renders_nothing_even_with_data(monkeypatch, tmp_path):
-    """Dashboards can be generated internally under Copilot (install-time seed,
-    session-end flush), so the dispatch block alone is not enough: the
-    transformation itself must refuse. A DB that yields numbers on other
-    runtimes must yield the zero payload with an explicit reason on Copilot,
-    because premium-request billing has no token-dollar counterfactual."""
-    mod, snap, _claude = _import_measure(monkeypatch, tmp_path, "copilot")
-    frozen = dict(BASELINE_NO_OPUS_ERA)
-    frozen.update({"opus_share": 0.95, "opus_share_source": "pretool_baseline"})
-    _seed_db(snap, model="claude-sonnet-4-6", baseline=frozen)
-    res = mod._estimate_before_after_savings(days=30)
-    assert res["reason"] == "unsupported_billing"
-    assert res["monthly_savings_usd"] == 0.0
-    assert res["counterfactual_monthly_usd"] == 0.0
-    assert res["actual_monthly_usd"] == 0.0
-    assert res["short_session_actual_usd"] == 0.0
-    assert res["breakdown"] == []
-
-
-def test_copilot_savings_command_prints_notice_not_numbers(tmp_path):
-    """`measure.py savings` under Copilot must print the runtime notice and no
-    token-dollar figures: Copilot bills premium requests, so a token-savings
-    number is not claimable there."""
-    env = os.environ.copy()
-    env.update({
-        "TOKEN_OPTIMIZER_RUNTIME": "copilot",
-        "TOKEN_OPTIMIZER_SNAPSHOT_DIR": str(tmp_path / "snap"),
-        "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1",
-    })
-    out = subprocess.run(
-        [sys.executable, str(SCRIPTS / "measure.py"), "savings", "--json"],
-        capture_output=True, text=True, env=env, timeout=180)
-    assert out.returncode == 0
-    assert "Copilot runtime detected" in out.stdout
-    assert "monthly_savings_usd" not in out.stdout
-
-
-# ---------------------------------------------------------------------------
-# 5. Cursor (no local billing data): estimated tier stays dispatch-blocked.
-# ---------------------------------------------------------------------------
-
-def test_cursor_transformation_renders_nothing_even_with_data(monkeypatch, tmp_path):
-    """Cursor stores no local billing data, so the token-dollar transformation
-    must refuse even when session_log has rows (the Dashboards can be seeded
-    internally). Renders the zero payload with reason=unsupported_billing."""
-    mod, snap, _claude = _import_measure(monkeypatch, tmp_path, "cursor")
-    frozen = dict(BASELINE_NO_OPUS_ERA)
-    frozen.update({"opus_share": 0.95, "opus_share_source": "pretool_baseline"})
-    _seed_db(snap, model="claude-sonnet-4-6", baseline=frozen)
-    res = mod._estimate_before_after_savings(days=30)
-    assert res["reason"] == "unsupported_billing"
-    assert res["monthly_savings_usd"] == 0.0
-    assert res["counterfactual_monthly_usd"] == 0.0
-    assert res["actual_monthly_usd"] == 0.0
-    assert res["short_session_actual_usd"] == 0.0
-    assert res["breakdown"] == []
-
-
-def test_cursor_savings_command_prints_notice_not_numbers(tmp_path):
-    """`measure.py savings` under Cursor must print the runtime notice and no
-    token-dollar figures: Cursor stores no local billing data, so a
-    token-savings number is not claimable there."""
-    env = os.environ.copy()
-    env.update({
-        "TOKEN_OPTIMIZER_RUNTIME": "cursor",
-        "TOKEN_OPTIMIZER_SNAPSHOT_DIR": str(tmp_path / "snap"),
-        "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1",
-    })
-    out = subprocess.run(
-        [sys.executable, str(SCRIPTS / "measure.py"), "savings", "--json"],
-        capture_output=True, text=True, env=env, timeout=180)
-    assert out.returncode == 0
-    assert "Cursor runtime detected" in out.stdout
-    assert "monthly_savings_usd" not in out.stdout

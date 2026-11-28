@@ -40,7 +40,7 @@ posix_only = pytest.mark.skipif(os.name == "nt", reason="drives the hooks.json c
 
 def _sandbox_env(home: Path) -> dict:
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("CLAUDE_", "TOKEN_OPTIMIZER_", "CODEX_", "OPENCODE_", "HERMES_"))
+           if not k.startswith(("CLAUDE_", "TOKEN_OPTIMIZER_"))
            or k == "TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S"}
     env.update({"HOME": str(home), "USERPROFILE": str(home),
                 "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CACHE_HOME": str(home / ".cache"),
@@ -126,35 +126,6 @@ def test_doctor_counts_every_hook_a_plugin_install_runs(tmp_path):
 # --------------------------------------------------------------------------- #
 # #149: a zero from fleet always says why.
 # --------------------------------------------------------------------------- #
-
-# The marker each adapter's detect() looks for, created empty: the system is
-# installed, and fleet has no reader for its runs (or none recorded yet).
-_DETECT_MARKERS = {
-    "opencode": ".local/share/opencode",
-    "nanoclaw": ".nanoclaw",
-    "ironclaw": ".ironclaw",
-    "openclaw": ".openclaw/agents",
-    "hermes": ".hermes",
-}
-
-
-@pytest.mark.parametrize("system", sorted(_DETECT_MARKERS))
-def test_fleet_scan_never_reports_a_silent_zero_for_a_detected_system(tmp_path, system):
-    home = tmp_path / "home"
-    (home / _DETECT_MARKERS[system]).mkdir(parents=True)
-    env = _sandbox_env(home)
-    env["OPENCODE_DATA_DIR"] = ""
-    proc = subprocess.run([sys.executable, str(FLEET), "scan", "--system", system, "--json"], env=env,
-                          cwd=str(tmp_path), capture_output=True, text=True, timeout=120)
-    assert proc.returncode == 0, proc.stderr[-2000:]
-    data = json.loads(proc.stdout)
-    rows = {row["system"]: row for row in data["systems"]}
-    assert system in rows, f"the {system} marker no longer makes detect() find it; update _DETECT_MARKERS:\n{proc.stdout}"
-    assert rows[system]["scanned"] == 0  # an empty install: nothing to read
-    assert data["errors"] and rows[system]["errors"] >= 1, (
-        f"fleet scan --system {system}: the system was detected, 0 runs came back, and "
-        f"nothing says why (the #149 silent zero):\n{proc.stdout}")
-
 
 def test_fleet_unknown_system_is_an_error_not_a_zero(tmp_path):
     """`--system claude-code` (the real name is `claude`) used to print

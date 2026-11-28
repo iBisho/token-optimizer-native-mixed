@@ -462,7 +462,7 @@ def healthy_install(tmp_path, monkeypatch):
     # The install owns its config, as a real account does: hooks/run.py's
     # consent check reads $HOME, measure's writers read CONFIG_*. The session
     # sandbox's shared config dir can hold another test's released lease.
-    for var in ("CLAUDE_CONFIG_DIR", "CLAUDE_PLUGIN_DATA", "CODEX_HOME"):
+    for var in ("CLAUDE_CONFIG_DIR", "CLAUDE_PLUGIN_DATA"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))

@@ -1,9 +1,8 @@
 """Shared plumbing for split verification layers L4, L5 and L7.
 
 Reuses U0's harness instead of copying it: the synthetic fixture, environment,
-pinned capture and raw-byte compare (measure_split_golden), the safe archive
-extractor (measure_split_ci) and the Devin source-identity check
-(measure_split_artifacts).
+pinned capture and raw-byte compare (measure_split_golden) and the safe archive
+extractor (measure_split_ci).
 
 Nothing here imports Token Optimizer's measure.py in-process. Every product run
 is a subprocess whose HOME is asserted to sit inside this checkout's
@@ -292,8 +291,6 @@ def product_env(home, case_dir, plugin_root, *, runtime='claude', cold_wait='60'
     env['TOKEN_OPTIMIZER_PYTHON'] = interpreter.as_posix() if os.name == 'nt' else str(interpreter)
     if cold_wait is not None:
         env['TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S'] = str(cold_wait)
-    if runtime == 'codex':
-        env.pop('CLAUDE_PLUGIN_ROOT', None)
     if Path(case_dir).resolve().is_relative_to(WORK_BASE.resolve()) is False:
         # U0's probe refuses reads under the account home to protect a
         # developer machine. Installs outside the repo exist only on
@@ -329,7 +326,7 @@ def assert_sandboxed(env, case_dir):
     case_dir = Path(case_dir).resolve()
     if not any(case_dir.is_relative_to(root) for root in _sandbox_roots()):
         raise RuntimeError('product work outside the split-verify sandboxes: ' + str(case_dir))
-    for key in ('HOME', 'USERPROFILE', 'CLAUDE_CONFIG_DIR', 'TOKEN_OPTIMIZER_SNAPSHOT_DIR', 'CODEX_HOME'):
+    for key in ('HOME', 'USERPROFILE', 'CLAUDE_CONFIG_DIR', 'TOKEN_OPTIMIZER_SNAPSHOT_DIR'):
         value = env.get(key)
         if not value or not Path(value).resolve().is_relative_to(case_dir):
             raise RuntimeError(f'{key} is not inside the synthetic case: {value!r}')
@@ -368,11 +365,9 @@ def configured_hooks(config, events):
 
 def hook_stdin(event, home, project, runtime, session='fixture-session'):
     """The same success-variant payload U0's capture builds for hook rows."""
-    codex = runtime == 'codex'
-    transcript = (next((home / '.codex/sessions').rglob('*.jsonl')) if codex
-                  else home / '.claude/projects/-fixture/fixture-session.jsonl')
+    transcript = home / '.claude/projects/-fixture/fixture-session.jsonl'
     return json.dumps({'hook_event_name': event,
-                       'session_id': '00000000-0000-4000-8000-000000000002' if codex else session,
+                       'session_id': session,
                        'cwd': str(project), 'transcript_path': str(transcript),
                        'prompt': 'continue the fixture task', 'source': 'startup',
                        'tool_name': 'Read', 'tool_input': {'file_path': str(project / 'example.py')},
@@ -401,19 +396,8 @@ def run(argv, env, cwd, stdin=b'', timeout=120):
             'stderr': proc.stderr, 'seconds': time.perf_counter() - start}
 
 
-def run_hook(command, env, cwd, stdin, timeout=120, shell='bash'):
-    """A configured hook command string, run by the shell its host uses:
-    bash for Claude Code and Cowork, %COMSPEC% /C for Codex on Windows."""
-    if shell == 'cmd':
-        start = time.perf_counter()
-        try:
-            proc = subprocess.run(command, input=stdin, cwd=cwd, env=env, capture_output=True,
-                                  timeout=timeout, shell=True)
-        except subprocess.TimeoutExpired as error:
-            return {'argv': ['cmd', '/c', command], 'exit': 'timeout', 'stdout': error.stdout or b'',
-                    'stderr': error.stderr or b'', 'seconds': time.perf_counter() - start}
-        return {'argv': ['cmd', '/c', command], 'exit': proc.returncode, 'stdout': proc.stdout,
-                'stderr': proc.stderr, 'seconds': time.perf_counter() - start}
+def run_hook(command, env, cwd, stdin, timeout=120):
+    """A configured hook command string, run by bash as Claude Code and Cowork do."""
     return run([bash(), '-c', command], env, cwd, stdin, timeout)
 
 

@@ -1,41 +1,30 @@
-"""Adversarial robustness tests for the coach codex-integrity port.
+"""Adversarial robustness tests for the coach.
 
 Attack dimension: ROBUSTNESS / MALFORMED-INPUT / CRASH / RESOURCE-EXHAUSTION.
 
 The prior SWE-2 pass fixed frontmatter_tokens NaN/inf and CONTEXT_SIZE=0
 divide-by-zero. These tests go further: malformed/truncated JSONL transcripts,
-corrupt config.toml, non-dict JSON records, Infinity/NaN in usage fields,
-resource exhaustion from unbounded file reads, and NaN propagation through
-savings/duration math.
+non-dict JSON records, Infinity/NaN in usage fields, resource exhaustion from
+unbounded file reads, and NaN propagation through savings/duration math.
 
 Every test here encodes a graceful-degradation guarantee the coach claims to
-provide. FAILING tests mark real gaps found by attacking the port. Do not
-xfail or weaken them to go green.
+provide. Do not xfail or weaken them to go green.
 
 Gaps probed:
-  - _parse_session_jsonl (Claude path) crashes on Infinity/NaN in usage
-    input_tokens/output_tokens (OverflowError/ValueError at int(), not caught
-    by except (PermissionError, OSError)). The Codex adapter uses _safe_int()
-    which catches OverflowError; the Claude path does not.
-  - _parse_session_jsonl (Claude path) crashes on a valid-JSON-but-non-dict
-    record (e.g. `42`, `"hello"`, `true`, `null`) with AttributeError at
-    record.get(). The Codex adapter guards with isinstance(record, dict); the
-    Claude path does not.
-  - generate_coach_data crashes when a JSONL record has Infinity in
-    cache_read_input_tokens: the value bypasses int() in the parser, propagates
-    as inf through total_cache_read, makes cache_hit_rate = inf/inf = nan, then
-    int(total_input * nan) = int(nan) -> ValueError in generate_coach_data's
-    unguarded subagent-cost loop.
-  - _codex_config_int crashes on model_context_window = inf in config.toml:
-    int(inf) -> OverflowError, not caught by except (TypeError, ValueError).
-    (nan IS caught because int(nan) -> ValueError, but inf is not.)
-  - parse_session_turns (Claude path) crashes on non-dict JSON records and on
-    Infinity in usage fields (via _get_model_cost's int()).
-  - _extract_costly_prompts crashes on non-dict JSON records (AttributeError
-    at record.get(), not caught by except (OSError, PermissionError)).
-  - Claude path _parse_session_jsonl has no file-size or line-length guard,
-    unlike the Codex adapter (MAX_PARSE_FILE_BYTES / MAX_JSONL_LINE_CHARS).
-    A 500MB transcript or a single huge line causes resource exhaustion.
+  - _parse_session_jsonl crashing on Infinity/NaN in usage
+    input_tokens/output_tokens (OverflowError/ValueError at int()).
+  - _parse_session_jsonl crashing on a valid-JSON-but-non-dict record
+    (e.g. `42`, `"hello"`, `true`, `null`) with AttributeError at record.get().
+  - generate_coach_data crashing when a JSONL record has Infinity in
+    cache_read_input_tokens: the value propagates as inf through
+    total_cache_read, makes cache_hit_rate = inf/inf = nan, then
+    int(total_input * nan) = int(nan) -> ValueError in the subagent-cost loop.
+  - parse_session_turns crashing on non-dict JSON records and on Infinity in
+    usage fields (via _get_model_cost's int()).
+  - _extract_costly_prompts crashing on non-dict JSON records.
+  - _parse_session_jsonl without a line-length guard
+    (transcript_stream.MAX_JSONL_LINE_CHARS): a single huge line causes
+    resource exhaustion.
 """
 import json
 import os
@@ -117,10 +106,8 @@ def test_parse_session_jsonl_infinity_in_input_tokens(forced_runtime, tmp_path, 
     """Python's json.loads parses Infinity/NaN by default (non-standard JSON
     extension). A hostile or corrupt JSONL transcript with input_tokens=Infinity
     reaches int(inp_tok) at the reported_input line, which raises
-    OverflowError (inf) or ValueError (nan). Neither is caught by the
-    except (PermissionError, OSError) guard. The Codex adapter uses _safe_int()
-    which catches OverflowError; the Claude path does not. The coach must
-    degrade to None (skip the file), not crash."""
+    OverflowError (inf) or ValueError (nan). The coach must degrade to None
+    (skip the file), not crash."""
     forced_runtime("claude")
     # json.dumps emits Infinity/NaN as bare tokens, which json.loads accepts.
     record = {
@@ -177,9 +164,8 @@ def test_parse_session_jsonl_infinity_in_output_tokens(forced_runtime, tmp_path,
 def test_parse_session_jsonl_non_dict_record(forced_runtime, tmp_path, bad_line):
     """A JSONL line that is valid JSON but not a dict (an int, string, bool,
     null, or array) passes json.loads but then crashes at record.get(...) with
-    AttributeError. The Codex adapter guards with isinstance(record, dict);
-    the Claude path does not. A truncated or corrupt transcript can easily
-    contain such a line."""
+    AttributeError. A truncated or corrupt transcript can easily contain such
+    a line."""
     forced_runtime("claude")
     f = _claude_jsonl(tmp_path, [bad_line, _USER_RECORD, _assistant_record()])
     result = measure._parse_session_jsonl(str(f))
@@ -232,51 +218,6 @@ def test_infinity_cache_read_crashes_generate_coach_data(forced_runtime, monkeyp
     assert isinstance(result, dict), (
         "generate_coach_data crashed on Infinity in cache_read_input_tokens "
         "instead of degrading"
-    )
-
-
-# ---------------------------------------------------------------------------
-# CRITICAL: config.toml model_context_window = inf crashes _codex_config_int
-# ---------------------------------------------------------------------------
-
-
-def test_codex_config_inf_context_window_crashes(forced_runtime, monkeypatch, tmp_path):
-    """TOML 1.0 supports `inf` and `nan` literals. A config.toml with
-    `model_context_window = inf` is parsed by tomllib as float('inf'), then
-    _codex_config_int does int(inf) -> OverflowError, which is NOT caught by
-    except (TypeError, ValueError). (nan IS caught because int(nan) ->
-    ValueError, but inf is not.) This crashes detect_context_window and every
-    downstream caller (quick_scan, generate_coach_data)."""
-    forced_runtime("codex")
-    cfg = tmp_path / "config.toml"
-    cfg.write_text("model_context_window = inf\n", encoding="utf-8")
-    monkeypatch.setattr(measure, "RUNTIME_DIR", tmp_path)
-    monkeypatch.setattr(measure, "_codex_config_cache", None)
-    monkeypatch.setattr(measure, "_context_window_cache", None)
-    monkeypatch.setattr(measure, "_latest_codex_logged_context_window",
-                        lambda: (None, None))
-    # Should return None (skip the corrupt value), not crash.
-    val = measure._codex_config_int("model_context_window")
-    assert val is None, (
-        f"_codex_config_int should return None for inf, got {val!r} or crashed"
-    )
-
-
-def test_codex_config_inf_context_window_crashes_detect_context_window(
-        forced_runtime, monkeypatch, tmp_path, clean_ctx_cache):
-    """End-to-end: detect_context_window calls _codex_config_int when no logged
-    window is found. A corrupt config.toml with inf crashes the whole chain."""
-    forced_runtime("codex")
-    cfg = tmp_path / "config.toml"
-    cfg.write_text("model_context_window = inf\n", encoding="utf-8")
-    monkeypatch.setattr(measure, "RUNTIME_DIR", tmp_path)
-    monkeypatch.setattr(measure, "_codex_config_cache", None)
-    monkeypatch.setattr(measure, "_latest_codex_logged_context_window",
-                        lambda: (None, None))
-    ctx_window, _source = measure.detect_context_window()
-    assert ctx_window > 0, (
-        "detect_context_window crashed on inf in config.toml instead of "
-        "falling back to the default"
     )
 
 
@@ -344,15 +285,12 @@ def test_extract_costly_prompts_non_dict_record(forced_runtime, tmp_path):
 
 
 def test_parse_session_jsonl_no_line_length_guard(forced_runtime, tmp_path):
-    """The Codex adapter (_iter_json_records) skips lines > 8MB
-    (MAX_JSONL_LINE_CHARS = 8 * 1024 * 1024). The Claude path
-    (_parse_session_jsonl in measure.py) has NO line-length guard: it reads
-    and json.loads every line regardless of size. A single 9MB line (above the
-    Codex threshold) is processed unbounded, demonstrating the asymmetry. The
-    coach must bound its work like the Codex adapter does."""
+    """Lines above transcript_stream.MAX_JSONL_LINE_CHARS (8 MiB) must be
+    skipped, not read and json.loads'd unbounded. A single 9MB line must not
+    reach the parsed result."""
     forced_runtime("claude")
-    # Write a single line that exceeds the Codex adapter's MAX_JSONL_LINE_CHARS.
-    huge_content = "x" * (9 * 1024 * 1024)  # 9MB string > 8MB Codex limit
+    # Write a single line that exceeds MAX_JSONL_LINE_CHARS.
+    huge_content = "x" * (9 * 1024 * 1024)  # 9MB string > 8MB limit
     record = json.dumps({
         "type": "user",
         "message": {"content": huge_content},
@@ -360,22 +298,13 @@ def test_parse_session_jsonl_no_line_length_guard(forced_runtime, tmp_path):
     })
     f = _claude_jsonl(tmp_path, [record, _assistant_record()])
     result = measure._parse_session_jsonl(str(f))
-    # The Codex adapter would skip the 9MB line and return a result without
-    # the huge content. The Claude path has no guard, so it processes the line
-    # and the huge content ends up in the topic. Assert the huge line was
-    # skipped (topic does not contain the huge content), which fails because
-    # the Claude path processes it unbounded.
-    # The Codex adapter would skip the 9MB line entirely. If the Claude path
-    # had the same guard, the huge user record would be skipped and the topic
-    # would be None (no other user record in this file). Instead the Claude
-    # path processes the 9MB line, so the topic is a truncated version of the
-    # huge content. Assert the line was skipped (topic is None), which fails
-    # because the Claude path processes it unbounded.
+    # With the guard, the huge user record is skipped and the topic is None
+    # (no other user record in this file).
     topic = (result or {}).get("topic")
     assert topic is None, (
-        "Claude path _parse_session_jsonl has no line-length guard: a 9MB "
-        f"line (above the Codex adapter's 8MB MAX_JSONL_LINE_CHARS) was "
-        f"processed instead of being skipped (topic={str(topic)[:80]!r})"
+        "_parse_session_jsonl has no line-length guard: a 9MB line (above "
+        f"the 8MB MAX_JSONL_LINE_CHARS) was processed instead of being "
+        f"skipped (topic={str(topic)[:80]!r})"
     )
 
 

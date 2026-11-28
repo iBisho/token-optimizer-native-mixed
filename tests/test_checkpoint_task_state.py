@@ -173,16 +173,10 @@ def test_late_constraint_cue_survives_a_long_sentence():
     assert any("Never touch the production database." in c["text"] for c in ts["user_constraints"])
 
 
-@pytest.mark.parametrize("host", ["claude", "codex"])
-def test_active_task_is_bounded_without_losing_late_constraints(m, host):
+def test_active_task_is_bounded_without_losing_late_constraints(m):
     mod, _cp, tmp = m
     prompt = "Investigate the log. " + "log entry. " * 30_000 + "Never touch the production database."
-    if host == "claude":
-        state = mod._extract_session_state(str(_transcript(tmp, [_user(prompt)])))
-    else:
-        import codex_session
-        records = [{"type": "event_msg", "payload": {"type": "user_message", "message": prompt}}]
-        state = codex_session.extract_session_state(_transcript(tmp, records))
+    state = mod._extract_session_state(str(_transcript(tmp, [_user(prompt)])))
     assert state["current_step"]["last_user"] == prompt[:4000]
     assert any("Never touch the production database." in c["text"]
                for c in state["task_state"]["user_constraints"])
@@ -270,44 +264,15 @@ def test_verified_facts_require_runner_target_and_summary_marker(command, output
     assert bool(ts["verified_facts"]) is verified
 
 
-@pytest.mark.parametrize("host", ["claude", "codex_output", "codex_end"])
-def test_long_check_output_retains_head_and_summary_tail(m, host):
+def test_long_check_output_retains_head_and_summary_tail(m):
     mod, _cp, tmp = m
     output = "runner start\n" + "working\n" * 1000 + "\n42 passed in 2s"
-    if host == "claude":
-        records = [_user("Run tests"),
-                   _assistant([_tool_use("run", "Bash", {"command": "pytest -q"})]),
-                   _tool_result("run", output)]
-        state = mod._extract_session_state(str(_transcript(tmp, records)))
-    else:
-        import codex_session
-        result = ({"type": "function_call_output", "output": output} if host == "codex_output"
-                  else {"type": "exec_command_end", "aggregated_output": output, "exit_code": 0})
-        records = [{"type": "event_msg", "payload": {"type": "function_call", "name": "exec_command",
-                    "call_id": "run", "arguments": json.dumps({"cmd": "pytest -q"})}},
-                   {"type": "event_msg", "payload": dict(result, call_id="run")}]
-        state = codex_session.extract_session_state(_transcript(tmp, records))
+    records = [_user("Run tests"),
+               _assistant([_tool_use("run", "Bash", {"command": "pytest -q"})]),
+               _tool_result("run", output)]
+    state = mod._extract_session_state(str(_transcript(tmp, records)))
     assert state["task_state"]["checks"][0]["outcome"] == "completed"
     assert state["task_state"]["verified_facts"]
-
-
-@pytest.mark.parametrize("end_first", [False, True])
-def test_codex_duplicate_results_keep_explicit_exit_code(m, end_first):
-    import codex_session
-    mod, _cp, tmp = m
-    results = [
-        {"type": "function_call_output", "call_id": "run", "output": "12 passed"},
-        {"type": "exec_command_end", "call_id": "run", "exit_code": 2,
-         "aggregated_output": "12 passed"},
-    ]
-    if end_first:
-        results.reverse()
-    records = [{"type": "event_msg", "payload": {"type": "function_call", "name": "exec_command",
-                "call_id": "run", "arguments": json.dumps({"cmd": "pytest -q"})}}]
-    records += [{"type": "event_msg", "payload": r} for r in results]
-    ts = codex_session.extract_session_state(_transcript(tmp, records))["task_state"]
-    assert ts["checks"][0]["outcome"] == "failed"
-    assert not ts["verified_facts"]
 
 
 def test_checks_pair_tool_use_with_result_outcomes(m):
@@ -597,39 +562,6 @@ def test_unknown_dependencies_and_edits_after_checkpoint_are_not_drop_candidates
     assert hot in out, out
 
 
-# ---------------------------------------------------------------------------
-# codex adapter parity
-# ---------------------------------------------------------------------------
-
-def test_codex_extract_session_state_builds_task_state(m, tmp_path):
-    import codex_session
-    records = [
-        {"type": "event_msg", "payload": {"type": "user_message",
-            "message": "Port the retry logic to the new client",
-            "id": "umsg_1"}},
-        {"type": "event_msg", "payload": {"type": "function_call",
-            "name": "exec_command", "call_id": "call_1",
-            "arguments": json.dumps({"cmd": ["pytest", "-q"]})}},
-        {"type": "event_msg", "payload": {"type": "exec_command_end",
-            "call_id": "call_1", "exit_code": 1, "status": "failed",
-            "aggregated_output": "FAILED tests/test_retry.py"}},
-        {"type": "event_msg", "payload": {"type": "agent_message",
-            "message": "The retry tests fail; next I patch backoff.",
-            "id": "amsg_1"}},
-    ]
-    p = tmp_path / "rollout.jsonl"
-    p.write_text("\n".join(json.dumps(r) for r in records) + "\n",
-                 encoding="utf-8")
-    state = codex_session.extract_session_state(p)
-    ts = state["task_state"]
-    assert ts["version"] == 2
-    assert ts["objective"]["text"] == "Port the retry logic to the new client"
-    failed = [c for c in ts["checks"] if c["outcome"] == "failed"]
-    assert failed, ts["checks"]
-    assert any("pytest" in (c.get("target") or "") or "exec" in (c.get("tool") or "").lower()
-               for c in failed)
-
-
 def test_current_direction_across_compactions_and_short_tail(m):
     mod, _, tmp = m
     records = [_user('Build the original kickoff deck.', uuid='first'),
@@ -682,7 +614,7 @@ def test_direction_redacts_before_clipping_and_stays_bounded(m):
 
 def test_bounded_direction_scan_keeps_recent_and_skips_oversized_lines(m):
     import time
-    from _measure import checkpoint_direction
+    from _measure import checkpoint_direction, transcript_stream
     from credential_patterns import redact_credentials
     import checkpoint_state
     mod, _, tmp = m
@@ -693,7 +625,7 @@ def test_bounded_direction_scan_keeps_recent_and_skips_oversized_lines(m):
     start = time.perf_counter()
     first, direction, constraints = checkpoint_direction.scan(
         path, mod._task_user_text, redact_credentials, checkpoint_state,
-        mod.codex_session.MAX_JSONL_LINE_CHARS)
+        transcript_stream.MAX_JSONL_LINE_CHARS)
     assert time.perf_counter() - start < 3.0
     assert first is None
     assert direction[-1]['text'] == 'Build the latest release.'

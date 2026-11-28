@@ -4,7 +4,7 @@ Token Optimizer is a local-first developer tool that optimizes AI coding assista
 
 ## Architecture Overview
 
-Token Optimizer is **100% local**. It runs as a set of Python hook scripts invoked by the host platform (Claude Code, Codex, OpenCode, Hermes) during normal tool call lifecycle events.
+Token Optimizer is **100% local**. It runs as a set of Python hook scripts invoked by the host platform (Claude Code, including Claude Cowork, Claude Code cloud and Claude Desktop) during normal tool call lifecycle events.
 
 - **Zero network calls.** No telemetry, no analytics, no crash reporting, no phone-home.
 - **Zero runtime dependencies.** Pure Python stdlib. No pip packages, no node_modules, no native binaries.
@@ -24,11 +24,6 @@ No data leaves the machine at any point in this flow.
 - `settings.json`, `CLAUDE.md`, `MEMORY.md` for audit measurements
 - Skill and MCP server directories for token inventory
 - Tool call inputs/outputs passed via hook stdin
-- Google Antigravity's `~/.gemini/{antigravity-cli,antigravity,antigravity-ide}/`
-  conversation stores: only `gen_metadata.data`, `steps.step_type` and step
-  timestamps, and a fixed set of summaries columns (`title`, `workspace_uris`,
-  `killed`, `not_fully_idle`, `last_modified_time`, `nesting_depth`). Prompt
-  text, tool arguments, and `trajectory_metadata_blob` are never selected.
 
 ### What Token Optimizer Writes
 
@@ -41,8 +36,6 @@ No data leaves the machine at any point in this flow.
 | Quality cache (JSON) | Per-session quality score snapshots | Configurable (`TOKEN_OPTIMIZER_QUALITY_CACHE_RETENTION_DAYS`, default: 7 days) | `~/.claude/token-optimizer/quality-cache-*.json` |
 | Config (JSON) | Feature flags, consent status, pricing tier | Persistent until purge | `~/.claude/token-optimizer/config.json` |
 | Dashboard (HTML) | Generated visualization | Regenerated on demand | `<plugin-data>/data/dashboard.html` |
-| Antigravity adapter (JSON) | Consent flag (R20) + capped-context restore file, under `~/.gemini/token-optimizer/` | Persistent until purge | `~/.gemini/token-optimizer/` |
-| Antigravity plugin (payload) | Copied adapter modules + `hooks.json` + `plugin.json` | Removed by `antigravity-uninstall` | `~/.gemini/config/plugins/token-optimizer/` |
 
 ### What Token Optimizer Never Does
 
@@ -116,7 +109,7 @@ Bash compression output preserves credential-containing lines verbatim (not reda
 
 Each data store has a configurable retention period (see Data Handling table above). Retention enforcement runs at session end and during smart compaction.
 
-To delete all Token Optimizer data across all platforms:
+To delete all Token Optimizer data:
 ```
 python3 measure.py purge          # dry-run: shows what would be deleted
 python3 measure.py purge --confirm  # actually delete
@@ -147,7 +140,7 @@ The purge command does NOT delete host platform data (transcripts, settings.json
 
 ## Supply Chain
 
-- **Zero runtime dependencies** across all components (Python core, TypeScript OpenClaw plugin, VS Code extension). No `requirements.txt`, no runtime npm packages.
+- **Zero runtime dependencies** across all components (Python core, desktop status bar module). No `requirements.txt`, no runtime npm packages.
 - **No `eval()` or `exec()`** on any content derived from user transcripts or tool output
 - **No dynamic code loading** from external sources
 

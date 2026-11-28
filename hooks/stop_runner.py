@@ -128,8 +128,7 @@ def _record_payload_shape(hook_input: dict) -> None:
         measure._record_hook_status(
             "stop_payload",
             f"stdin fields: {len(hook_input)}; session_id={has('session_id')}; "
-            f"transcript_path={has('transcript_path')}; "
-            f"CODEX_THREAD_ID env={'yes' if os.environ.get('CODEX_THREAD_ID') else 'no'}",
+            f"transcript_path={has('transcript_path')}",
         )
     except Exception:
         pass
@@ -199,12 +198,6 @@ def _run_safely(name: str, fn, *args, **kwargs) -> None:
 #   * SessionEnd runs synchronously with timeout=60. Its internal deadline is 58s (2s
 #     margin under 60). The work is trivial (spawn a detached worker and
 #     return), so the deadline is a safety net that never fires in practice.
-#   * The 58s applies to Claude Code only. The Codex
-#     marketplace plugin clamps SessionEnd to timeout=3 (via
-#     sync-codex-marketplace-plugin.sh CODEX_SESSION_END_TIMEOUT_CAP=3), so on
-#     Codex the host kills the process at 3s and the 58s deadline never fires.
-#     The work (spawn detached, return) completes well within 3s, so this is
-#     not a functional issue, only a headroom claim that is wrong for one host.
 # --------------------------------------------------------------------------- #
 
 _RUNNER_DEADLINE = None  # type: measure.HookDeadline | None

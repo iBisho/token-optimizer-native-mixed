@@ -16,30 +16,10 @@ from pathlib import Path
 
 PLATFORM = os.name
 
-KNOWN_BASE_CRASHES = (
-    {
-        'name': 'devin-sigpipe-windows',
-        'platform': 'nt',
-        'case_prefix': 'cli-devin-',
-        'frame_file': 'devin_compress.py',
-        'frame_source': b'signal.signal(signal.SIGPIPE, signal.SIG_IGN)',
-        'final_prefix': b"AttributeError: module 'signal' has no attribute 'SIGPIPE'",
-        'why': 'BASE 5.13.64 devin_compress.main ignores SIGPIPE unconditionally and Windows has no '
-               'SIGPIPE, so measure.py devin-filter crashes on Windows in BASE and candidate alike. '
-               'Product bug, reported separately; the split must not change it.',
-    },
-    {
-        'name': 'devin-doctor-o-nonblock-windows',
-        'platform': 'nt',
-        'case_prefix': 'cli-devin-doctor',
-        'frame_file': 'devin_doctor.py',
-        'frame_source': b'fd = os.open(product, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)',
-        'final_prefix': b"AttributeError: module 'os' has no attribute 'O_NONBLOCK'",
-        'why': 'BASE 5.13.64 devin_doctor.local_agent_surfaces opens with os.O_NONBLOCK and '
-               'os.O_NOFOLLOW, which Windows lacks, so measure.py devin-doctor crashes on Windows in '
-               'BASE and candidate alike (CI 42138301440). Product bug, reported separately.',
-    },
-)
+# Each entry: name, platform, case_prefix, frame_file, frame_source (bytes),
+# final_prefix (bytes) and why. Every reviewed BASE crash was in a removed
+# non-Claude adapter, so the list is empty.
+KNOWN_BASE_CRASHES = ()
 
 _FRAME = re.compile(rb'^\s*File "([^"]+)", line \d+, in ')
 _TRACEBACK = b'Traceback (most recent call last):'

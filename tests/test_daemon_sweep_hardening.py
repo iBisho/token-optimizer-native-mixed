@@ -144,7 +144,12 @@ def test_this_install_only_restricts_the_scheduler_sweep(measure):
     swept_all = mod._scheduler_names_to_sweep(False, mod._ALL_LAUNCH_AGENT_LABELS, mod.DAEMON_LABEL)
 
     assert scoped == (mod.DAEMON_LABEL,), "scoped uninstall must touch one label"
-    assert len(swept_all) == len(mod._ALL_LAUNCH_AGENT_LABELS) > 1
+    assert swept_all == tuple(mod._ALL_LAUNCH_AGENT_LABELS)
+    assert mod.DAEMON_LABEL in swept_all
+    # Sweep-all returns every name given, scoped only the active one.
+    names = ("a-label", "b-label")
+    assert mod._scheduler_names_to_sweep(False, names, "a-label") == names
+    assert mod._scheduler_names_to_sweep(True, names, "a-label") == ("a-label",)
 
 
 def test_launchd_boots_out_by_label_even_without_a_plist(measure, tmp_path, monkeypatch):

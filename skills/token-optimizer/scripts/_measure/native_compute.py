@@ -51,11 +51,6 @@ def _card_cost(card, inp, out, cr, cc, per_request, cc1h=None, cc5m=None):
         return 0.0
     full = inp + cr + cc
     rates = card["rates"]
-    if kind == "flat":
-        if card["lc"] is not None and full > card["lc_threshold"]:
-            rates = card["lc"]
-        return (inp * rates["input"] / 1e6 + out * rates["output"] / 1e6
-                + cr * rates["cache_read"] / 1e6 + cc * rates.get("cache_write", 0) / 1e6)
     if per_request and card["lc"] is not None and full > card["lc_threshold"]:
         rates = card["lc"]
     if cc1h is not None and cc5m is not None:
@@ -82,31 +77,19 @@ def _card(f, model, tier):
     """Rate card _get_model_cost would use for `model`, as plain data."""
     try:
         tier_data = f.PRICING_TIERS.get(tier, f.PRICING_TIERS["anthropic"])
-        card = None
-        for norm_fn, pricing, lc_pricing, lc_threshold in (
-            (f._normalize_openai_model_name, f.OPENAI_MODEL_PRICING, f.OPENAI_LONG_CONTEXT_PRICING, f.OPENAI_LONG_CONTEXT_INPUT_THRESHOLD),
-            (f._normalize_gemini_model_name, f.GEMINI_MODEL_PRICING, f.GEMINI_LONG_CONTEXT_PRICING, f.GEMINI_LONG_CONTEXT_INPUT_THRESHOLD),
-        ):
-            key = norm_fn(model)
-            if key:
-                card = {"kind": "flat", "rates": dict(pricing[key]),
-                        "lc": dict(lc_pricing[key]) if key in lc_pricing else None,
-                        "lc_threshold": lc_threshold}
-                break
-        if card is None:
-            normalized = f._claude_price_key(model, tier_data["claude_models"]) if model else None
-            if normalized and normalized in tier_data["claude_models"]:
-                rates = tier_data["claude_models"][normalized]
-                lc_models = tier_data.get("claude_models_lc") or {}
-            else:
-                rates = f.PRICING_TIERS["anthropic"]["claude_models"].get(normalized or "", None)
-                lc_models = f.PRICING_TIERS["anthropic"].get("claude_models_lc") or {}
-            if rates is None:
-                card = {"kind": "none"}
-            else:
-                card = {"kind": "claude", "rates": dict(rates),
-                        "lc": dict(lc_models[normalized]) if normalized in lc_models else None,
-                        "lc_threshold": f.ANTHROPIC_LONG_CONTEXT_INPUT_THRESHOLD}
+        normalized = f._claude_price_key(model, tier_data["claude_models"]) if model else None
+        if normalized and normalized in tier_data["claude_models"]:
+            rates = tier_data["claude_models"][normalized]
+            lc_models = tier_data.get("claude_models_lc") or {}
+        else:
+            rates = f.PRICING_TIERS["anthropic"]["claude_models"].get(normalized or "", None)
+            lc_models = f.PRICING_TIERS["anthropic"].get("claude_models_lc") or {}
+        if rates is None:
+            card = {"kind": "none"}
+        else:
+            card = {"kind": "claude", "rates": dict(rates),
+                    "lc": dict(lc_models[normalized]) if normalized in lc_models else None,
+                    "lc_threshold": f.ANTHROPIC_LONG_CONTEXT_INPUT_THRESHOLD}
         if card["kind"] != "none":
             threshold = card["lc_threshold"]
             if (not _numeric_card(card["rates"]) or (card["lc"] is not None and not _numeric_card(card["lc"]))
@@ -220,32 +203,6 @@ def _window_iso(value):
     return value.isoformat()
 
 
-_CODEX = {}  # path key -> _use_codex_session_adapter(path); it resolves the path each call
-_CODEX_DIRS = {}  # (Codex roots, parent dir) -> resolved parent lies under a resolved root
-
-
-def _is_codex(f, path):
-    """f._use_codex_session_adapter(path) with one resolve per directory instead of
-    three per file (~1,100 files a regen). A file that is not a link lies under a
-    Codex root exactly when its resolved parent does; links take the original call."""
-    from pathlib import Path
-    if f.detect_runtime() == "codex":
-        return True
-    p = Path(path).expanduser()
-    try:
-        if os.path.islink(p):
-            return bool(f._use_codex_session_adapter(path))
-        roots = tuple(f.codex_session.session_roots())
-        ck = (roots, p.parent)
-        hit = _CODEX_DIRS.get(ck)
-        if hit is None:
-            rp = p.parent.resolve(strict=False)
-            hit = _CODEX_DIRS[ck] = any(rp.is_relative_to(r.resolve(strict=False)) for r in roots)
-        return hit
-    except (OSError, ValueError):
-        return False
-
-
 def _job(f, kind, path, window_start=None, window_end=None):
     """(job key, stat) for an eligible transcript, else None."""
     key = native_index._key(path)
@@ -254,11 +211,6 @@ def _job(f, kind, path, window_start=None, window_end=None):
             return ("product", key, "", "", ""), os.stat(key)
         except OSError:
             return None
-    codex = _CODEX.get(key)
-    if codex is None:
-        codex = _CODEX[key] = bool(_is_codex(f, path))
-    if codex:
-        return None
     try:
         st = os.stat(key)
     except OSError:

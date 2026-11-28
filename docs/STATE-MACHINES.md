@@ -47,12 +47,6 @@ Inventoried in full (states, invariants, transitions below):
 
 Inventory-only (states listed, transitions not yet tabulated here):
 
-* Per-harness rollup bridges (`cursor_hook_bridge.py`, `grok_hook_bridge.py`,
-  `antigravity_hook_bridge.py`, `hermes_hook_bridge.py`): each keeps a per-session state
-  DB and a "stop rollup due" check under a stale-swept lock. Same lock family as #2.
-* TS-native plugins (`openclaw/`, `opencode/`, `pi/`, `vscode-extension/`): plugin
-  lifecycle and rate-window readers. Regression tests for the VS Code companion are owned
-  by a separate workstream; this document records their machines but does not change them.
 * `desktop/` beyond `clock.ts`: inventoried from public source only. Fixes that would
   overlap the paused desktop diagnosis workstream are out of scope here and held.
 
@@ -89,8 +83,8 @@ variant. A daemon watchdog thread owns the only guaranteed-exit path.
 ## 2. The LeaseLock pathname machine
 
 `LeaseLock` is the one mutual-exclusion primitive: portable exclusive-create, no
-platform advisory locking. Used by the settings writer, the quality cache, the tripwire,
-the archive store, and the harness bridges.
+platform advisory locking. Used by the settings writer, the quality cache, the tripwire
+and the archive store.
 
 **Per-pathname states:** `FREE -> HELD -> RELEASED -> (reclaimed) FREE`, plus
 `MALFORMED` (unparseable owner file) handled by a parallel grace path.
@@ -241,8 +235,7 @@ fallback `auto`); filename stamp is local time with offset; selection and age us
 |---|---|
 | `transcript_path` fails confinement | `None` (a forged hook path never falls through to inference) |
 | no path + session id | `_current_jsonl_for_hook(session_id)` (identity before inference) |
-| Codex, no transcript | no file; `hook_status` records why (#278) |
-| non-Codex, no transcript | minimal placeholder ("No transcript data available") |
+| no transcript | minimal placeholder ("No transcript data available") |
 | redaction config broken | `None` (nothing written) |
 
 **Restore selection:** `_order_checkpoints_for_restore` sorts by recency and keeps only
@@ -559,8 +552,7 @@ product-level reachability conditional on harness event ordering, unproven per h
 
 * C1. Placeholder checkpoints outranking real state on restore — cleared:
   `_checkpoint_has_restorable_body` filters placeholders in every selection path
-  (restore, best-checkpoint, dashboard band). Issue #278's Codex side is covered by the
-  no-write + hook-status path.
+  (restore, best-checkpoint, dashboard band).
 * C2. Concurrent same-generation lease reclaimers both winning — cleared: deterministic
   claim names serialize same-generation reclaim; validated re-stat under the pin;
   successor-linked-during-reclaim is moved aside and put back. Covered by
@@ -624,23 +616,6 @@ product-level reachability conditional on harness event ordering, unproven per h
   re-arm after transcript growth still appends (pinned by
   `test_arm_after_real_turn_appends`). Regression tests:
   `tests/test_keepwarm_arm_dedup.py` (6 tests).
-* **K3. Antigravity rollup lease fails open on a degraded data dir — spawn storm.**
-  Reachable invalid state: on a read-only or full Antigravity data dir,
-  `_touch_rollup_lease` swallowed the OSError, so the 30s `rollup.lease` could
-  never be observed held and EVERY `stop` event spawned a detached
-  `antigravity-rollup` + `dashboard` pair — a process storm under exactly the
-  degraded conditions the lease exists to contain (the Cursor bridge's
-  throttle-state write fails closed for this documented reason, R12). Evidence
-  (before the fix): `tests/test_antigravity_hook_bridge.py::
-  test_stop_fails_closed_when_lease_touch_fails` — two `handle_stop` calls
-  against a 0o500 data dir produced 4 detached spawns. Fix: `_touch_rollup_lease`
-  returns success and `handle_stop` fails closed when the touch fails, matching
-  the Cursor rule; healthy-path behavior pinned by
-  `test_stop_still_spawns_when_lease_writeable`. Residual, documented: two
-  concurrent stops can still both observe a free lease and both spawn (no
-  serialization around check+touch); impact is one duplicate idempotent
-  rollup+dashboard spawn, not a storm — same exposure class the Cursor bridge
-  closed with a lease lock; candidate follow-up, not fixed here.
 
 * **K2. Read-cache post-reset writer race — confirmed-storage-race; product
   reachability conditional, unproven per host.** Storage-layer interleaving
@@ -654,10 +629,8 @@ product-level reachability conditional on harness event ordering, unproven per h
   sharing the per-session db. Host reachability: NOT evidenced. In the primary host
   every read_cache and SessionStart hook in `hooks/hooks.json` is `async: false`
   (awaited), and /clear and auto-compact land between turns, so the ordering argues
-  the window cannot interleave there; per-bridge event delivery semantics (Cursor,
-  Grok, Antigravity, Hermes, Copilot, Codex) are not proven from this repo. The fix
-  is therefore defensive hardening at the storage layer, not a confirmed user-facing
-  bug in a shipped host. Evidence (storage layer):
+  the window cannot interleave there. The fix is therefore defensive hardening at the
+  storage layer, not a confirmed user-facing bug in a shipped host. Evidence (storage layer):
   `tests/test_read_cache_reset_epoch_race.py::test_two_process_interleaving`
   (writer/resetter subprocesses over one db; pre-fix shape resurrects the row, pinned
   by `test_unguarded_upsert_still_works`). Fix: `reset_epoch` counter in
@@ -708,15 +681,6 @@ for approval before any public issue is filed.
   tests in `tests/test_keepwarm_arm_dedup.py`. No other confirmed keep-warm findings
   group with it yet.
 
-* **G3 (single-finding group, Antigravity rollup lease) - HELD for trusted-channel
-  review, not filed:** K3. Draft title: "Antigravity bridge: fail closed when the
-  rollup lease can't be written (degraded data dir)". Body draft: impact (detached
-  rollup+dashboard spawn per stop on a read-only/full data dir), root cause
-  (swallowed OSError in _touch_rollup_lease), repro
-  (test_stop_fails_closed_when_lease_touch_fails - 4 spawns from 2 stops pre-fix),
-  fix (fail-closed touch mirroring the Cursor R12 rule), residual (concurrent-stop
-  duplicate spawn, candidate lease-lock follow-up).
-
 * **G2 (single-finding group, read-cache reset integrity) - HELD for trusted-channel
   review, not filed:** K2. Draft title: "Read cache: harden file_reads writes against
   post-reset resurrection (reset epoch)". Body draft must carry the K2 label verbatim:
@@ -743,6 +707,5 @@ for approval before any public issue is filed.
 | Consent gate | `tests/test_consent_gate_race_window.py` |
 | Keep-warm arm dedup (K1) | `tests/test_keepwarm_arm_dedup.py` |
 | Read-cache reset epoch (K2) | `tests/test_read_cache_reset_epoch_race.py`, `tests/test_read_cache_reset_epoch_integration.py` |
-| Antigravity rollup lease (K3) | `tests/test_antigravity_hook_bridge.py::test_stop_fails_closed_when_lease_touch_fails`, `::test_stop_fails_closed_when_lease_touch_raises`, `::test_stop_still_spawns_when_lease_writeable` |
 
 New regression tests added by this workstream are listed here as they land.

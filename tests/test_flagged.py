@@ -6,9 +6,9 @@ Covers:
   (pythonw.exe/pyw.exe) proves the Store install real via POSITIVE PROOF OF
   LIFE (it must WRITE a marker file; its bare exit code is never trusted).
   The console --version probe remains the fallback correctness authority.
-* commands/health.md and commands/quick.md route the non-Claude-Code
-  (Codex/OpenCode/standalone) invocation through python-launcher.sh instead
-  of a bare `python3` console spawn.
+* commands/health.md and commands/quick.md route the standalone-install
+  invocation through python-launcher.sh instead of a bare `python3` console
+  spawn.
 * keepwarm-experiment's `claude --help` spawn routes a missing
   binary through fail() (clean ABORT) instead of a bare FileNotFoundError.
 
@@ -206,12 +206,12 @@ def test_candidate_probe_keeps_c6_timeout_semantics():
 
 
 # ---------------------------------------------------------------------------
-# Command docs route the non-Claude runtime through the launcher.
+# Command docs route the standalone install through the launcher.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("doc", ["health.md", "quick.md", "next.md", "apply-safe.md"])
-def test_command_doc_routes_non_claude_python_through_launcher(doc):
+def test_command_doc_routes_standalone_python_through_launcher(doc):
     text = (REPO / "commands" / doc).read_text(encoding="utf-8")
     assert 'TO_LAUNCHER="$_root/hooks/python-launcher.sh"' in text, (
         f"{doc} must resolve the launcher beside the selected measure.py"
@@ -220,11 +220,11 @@ def test_command_doc_routes_non_claude_python_through_launcher(doc):
         block = text.split("```bash", 1)[1].split("```", 1)[0]
         assert 'bash "$TO_LAUNCHER" "$MEASURE_PY"' in block
         return
-    run_lines = [l for l in text.splitlines() if "Codex / OpenCode / standalone" in l]
-    assert run_lines, f"{doc} lost its Codex/OpenCode invocation line"
+    run_lines = [l for l in text.splitlines() if "Standalone install" in l]
+    assert run_lines, f"{doc} lost its standalone-install invocation line"
     for line in run_lines:
         assert 'bash "$TO_LAUNCHER"' in line, (
-            f"{doc} documents a bare console spawn for non-Claude runtimes "
+            f"{doc} documents a bare console spawn for a standalone install "
             f"(the no-flash concern): {line!r}"
         )
 

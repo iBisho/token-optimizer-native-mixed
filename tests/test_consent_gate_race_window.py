@@ -75,10 +75,9 @@ def race_env(monkeypatch, tmp_path):
 
     # run._check_consent honors CLAUDE_CONFIG_DIR (absolute, existing,
     # non-symlink). Keep it from falling through to CLAUDE_PLUGIN_DATA /
-    # CODEX_HOME / the host ~/.claude.
+    # the host ~/.claude.
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(REPO))
     monkeypatch.setattr(run, "_plugin_disabled_by_host", lambda: False)
 
@@ -243,7 +242,7 @@ def test_consent_reset_stays_opted_out_end_to_end(monkeypatch, tmp_path):
         "HOME": str(tmp_path),
         "CLAUDE_CONFIG_DIR": str(claude_dir),
     }
-    for var in ("CLAUDE_PLUGIN_DATA", "CODEX_HOME", "TOKEN_OPTIMIZER_SNAPSHOT_DIR"):
+    for var in ("CLAUDE_PLUGIN_DATA", "TOKEN_OPTIMIZER_SNAPSHOT_DIR"):
         env.pop(var, None)
 
     reset = subprocess.run(
@@ -265,7 +264,6 @@ def test_consent_reset_stays_opted_out_end_to_end(monkeypatch, tmp_path):
     # twice (two hook invocations). It must not flip back to True.
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     run = _load_run_py()
     assert run._check_consent(REPO) is False, (
         "after consent --reset the gate must read False"

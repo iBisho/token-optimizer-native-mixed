@@ -7,7 +7,6 @@ classic hooks (an older Claude Code skips the module and keeps every hook).
 These tests pin that:
 
   * the root hooks.json names the module, which exists inside the plugin;
-  * the Codex and Cowork builds leave it out;
   * the marketplace has no separate desktop listing (it would draw a second bar);
   * installing asks for no settings (no userConfig in the shipped manifests);
   * the desktop folder still loads on its own, for its own test runs.

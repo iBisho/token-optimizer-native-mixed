@@ -273,7 +273,7 @@ class Sandbox:
     def _build_env(self) -> dict:
         env = dict(os.environ)
         for key in list(env):
-            if key.upper().startswith(("TOKEN_OPTIMIZER_", "CLAUDE_", "CODEX_", "TO_E2E_")) or \
+            if key.upper().startswith(("TOKEN_OPTIMIZER_", "CLAUDE_", "TO_E2E_")) or \
                     key.upper() in ("PYTHONUTF8", "PYTHONIOENCODING", "PYTHONPATH", "PYTHONSTARTUP"):
                 env.pop(key)
         env.update(

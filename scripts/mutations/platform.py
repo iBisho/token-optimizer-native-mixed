@@ -67,14 +67,6 @@ MUTATIONS = [
      "hooks/python-launcher.sh",
      [('        timeout --kill-after=1s 2s "$binpath" -c \\\n',
        '        timeout --kill-after=1s 2s "${binpath%/*}/pythonw.exe" -c \\\n')]),
-    ("#188 Windows launcher runs the newest version dir without opening its run.py",
-     ["tests/test_windows_hook_launcher.py::test_windows_version_resolver_skips_incomplete_newest_upgrade"],
-     "hooks/windows-launcher.py",
-     [('            try:\n                with open(run_py, "rb") as fh:\n                    if not fh.read(1):\n'
-       "                        continue  # zero-byte/truncated: would run nothing rc 0\n"
-       "            except OSError:\n                continue  # missing, incomplete upgrade, or ACL-denied\n"
-       "            root = candidate",
-       "            root = candidate")]),
     ("#253 PreCompact checkpoint back under the 2.5 s Stop budget",
      ["tests/test_hook_entry_budgets.py::test_every_in_scope_hooks_json_entry_has_the_expected_budget"],
      "skills/token-optimizer/scripts/hook_runtime.py",

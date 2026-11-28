@@ -43,15 +43,15 @@ from hook_runtime import (  # noqa: E402
     BUDGET_PRECOMPACT_CAPTURE,
     BUDGET_PRETOOL_MEASURE,
     BUDGET_STOP,
-    BUDGET_CODEX_SUBAGENT,
+    BUDGET_SUBAGENT,
     HookDeadline,
     arm_entry_budget,
     resolve_entry_budget,
 )
 
 
-# Smallest host ceiling we can evidence: Codex kills a hook at 25s; the
-# hooks.json entries in this repo use 5-20s. Every budget must sit well under
+# Smallest host ceiling we can evidence: the hooks.json entries in this repo
+# use 5-20s. Every budget must sit well under
 # the SMALLEST of those (the 5s Stop keepwarm-arm entry).
 SMALLEST_HOST_CEILING = 5.0
 # Entries whose work cannot fit the blanket 5 s cap. They still must clear half
@@ -142,8 +142,8 @@ EXPECTED = {
     ("PostCompact", "measure", "quality-cache"): BUDGET_POSTTOOL_MEASURE,
     ("CwdChanged", "read_cache", "--clear"): BUDGET_POSTTOOL_MEASURE,
     ("StopFailure", "measure", "compact-capture"): BUDGET_STOP,
-    # Code map hint for subagents: one small lookup, same budget as Codex's SubagentStart.
-    ("SubagentStart", "codemap_hint", ""): BUDGET_CODEX_SUBAGENT,
+    # Code map hint for subagents: one small lookup.
+    ("SubagentStart", "codemap_hint", ""): BUDGET_SUBAGENT,
 }
 
 # Events whose hooks.json entries are consolidated dispatchers that arm their
@@ -233,10 +233,6 @@ def test_every_budget_clears_the_smallest_host_ceiling_with_margin():
         ("measure", ["compact-capture", "--trigger", "stop", "--quiet"], BUDGET_STOP),
         ("measure", ["session-end-flush", "--trigger", "stop", "--quiet"], BUDGET_STOP),
         ("measure", ["keepwarm-arm", "--quiet"], BUDGET_STOP),
-        ("codex_hook_bridge", ["session-start"], 4.5),
-        ("codex_hook_bridge", ["user-prompt-submit"], 4.5),
-        ("codex_hook_bridge", ["subagent-start"], 2.5),
-        ("codex_hook_bridge", ["subagent-stop"], 2.5),
         ("measure", ["dynamic-compact-instructions", "--quiet"], BUDGET_POSTTOOL_MEASURE),
         ("measure", ["compact-capture", "--trigger", "auto", "--quiet"], BUDGET_PRECOMPACT_CAPTURE),
         ("measure", ["quality-cache", "--force", "--quiet"], BUDGET_POSTTOOL_MEASURE),
@@ -486,14 +482,12 @@ def test_disabled_budget_falls_back_to_the_110s_backstop(tmp_path):
         (
             "hooks/module_runner.py",
             [
-                "plugins/token-optimizer/hooks/module_runner.py",
                 "cowork/token-optimizer/hooks/module_runner.py",
             ],
         ),
         (
             "skills/token-optimizer/scripts/hook_runtime.py",
             [
-                "plugins/token-optimizer/skills/token-optimizer/scripts/hook_runtime.py",
                 "cowork/token-optimizer/skills/token-optimizer/scripts/hook_runtime.py",
             ],
         ),

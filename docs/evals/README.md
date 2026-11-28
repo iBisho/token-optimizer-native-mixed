@@ -43,7 +43,7 @@ Raw message text is rejected. Unknown fields fail validation.
 | root | `sessions` | yes | 1-10,000 session objects |
 | session | `session_id` | yes | opaque `session-` + 16-64 lowercase hex characters |
 | session | `source_group_id` | yes | opaque `group-` + 16-64 lowercase hex characters; identical/derived sessions share one group |
-| session | `host` | yes | closed enum: `claude`, `codex`, `opencode`, `openclaw`, `hermes`, `copilot`, `cursor`, `antigravity`, `cowork`, `grok`, or `pi` |
+| session | `host` | yes | closed enum: `claude` or `cowork` |
 | session | `scenario` | yes | `mid_task_coding`, `coordination`, `blocked_work`, `agent_fanout`, or `long_supervision` |
 | session | `provenance` | yes | `real`, `sanitized_real`, or `synthetic` |
 | session | `checkpoints` | yes | non-empty; at most 100,000 total |
@@ -81,7 +81,7 @@ Minimal session shape:
 - `hybrid`: both current and semantic policies qualify.
 - `continuity_protection`: recent checkpoint and cold-resume readiness, reported separately because protection is not an advisory action.
 
-The approximation is not cross-host truth. Python thresholds are configurable and runtime state can suppress a nudge. OpenClaw currently uses a 50% fill floor rather than Python's 45%. Host/version/config comparisons therefore require observed decisions.
+The approximation is not ground truth. Python thresholds are configurable and runtime state can suppress a nudge. Host/version/config comparisons therefore require observed decisions.
 
 ## Output and exit codes
 

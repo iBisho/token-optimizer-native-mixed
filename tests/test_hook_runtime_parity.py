@@ -515,20 +515,18 @@ def test_windows_simulation_uses_portable_config_and_tripwire_leases(
     monkeypatch.setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", str(tmp_path / "snapshots"))
 
     # Fresh import with fcntl removed — pop cached modules so they re-import
-    # under the Windows simulation. Pop hook_runtime too so the bridge
-    # re-imports it without fcntl.
-    for mod_name in ("measure", "copilot_hook_bridge", "hook_runtime"):
+    # under the Windows simulation. Pop hook_runtime too so it re-imports
+    # without fcntl.
+    for mod_name in ("measure", "hook_runtime"):
         monkeypatch.delitem(sys.modules, mod_name, raising=False)
 
     measure = importlib.import_module("measure")
-    copilot_bridge = importlib.import_module("copilot_hook_bridge")
 
     # Redirect module-level path constants to isolated tmp_path locations.
     config_dir = tmp_path / "config"
     monkeypatch.setattr(measure, "CONFIG_DIR", config_dir)
     monkeypatch.setattr(measure, "_CONFIG_LOCK_PATH", config_dir / ".config.lock")
     monkeypatch.setattr(measure, "SNAPSHOT_DIR", tmp_path / "snapshots")
-    monkeypatch.setattr(measure, "_CODEX_CONFIG_LOCK_PATH", tmp_path / ".codex-config.lock")
     monkeypatch.setattr(measure, "CLAUDE_DIR", tmp_path / "claude")
     monkeypatch.setattr(measure, "SETTINGS_PATH", tmp_path / "claude" / "settings.json")
     monkeypatch.setattr(measure, "_SETTINGS_LOCK_PATH", tmp_path / ".settings.lock")
@@ -550,11 +548,6 @@ def test_windows_simulation_uses_portable_config_and_tripwire_leases(
         assert quality_lock.acquired is True
         quality_lock.release()
 
-        # 4. _codex_config_lock (migrated from fcntl)
-        with measure._codex_config_lock() as acquired:
-            pass
-        assert acquired is True
-
         # 5. _skill_mgmt_lock (migrated from fcntl)
         with measure._skill_mgmt_lock() as acquired:
             pass
@@ -575,28 +568,11 @@ def test_windows_simulation_uses_portable_config_and_tripwire_leases(
             pass
         assert acquired is True
 
-        # 9. copilot_hook_bridge _session_lock (migrated from fcntl)
-        copilot_dir = tmp_path / "copilot"
-        with copilot_bridge._session_lock(copilot_dir, "test-sid") as acquired:
-            pass
-        assert acquired is True
-
         # Verify lease artifacts exist (guards against yield-True-without-lock
         # mutants). The `is True` assertions above are the primary proof; these
         # artifact checks add a second layer for a few representative sites.
         assert (config_dir / ".config.lease").exists() or any(
             p.name.startswith(".config.lease.candidate-") for p in config_dir.iterdir()
-        )
-        assert (tmp_path / ".codex-config.lease").exists() or any(
-            p.name.startswith(".codex-config.lease.candidate-")
-            for p in tmp_path.iterdir()
-        )
-        # copilot _session_lock publishes "inflight-<sid>.lock" (not .lease)
-        # because the lock path is built directly from to_dir, not via
-        # .with_suffix(".lease").
-        assert (tmp_path / "copilot" / "inflight-test-sid.lock").exists() or any(
-            p.name.startswith(".inflight-test-sid.lock.candidate-")
-            for p in (tmp_path / "copilot").iterdir()
         )
     finally:
         # monkeypatch.delitem above restores the original modules at teardown.

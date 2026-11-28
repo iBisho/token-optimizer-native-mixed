@@ -102,8 +102,7 @@ def _blocking_collect_env(tmp_path: Path) -> dict:
 
     ``CLAUDE_CONFIG_DIR`` redirects claude_home() (and thus the projects/ scan
     and settings.json) to a tmp dir. ``TOKEN_OPTIMIZER_SNAPSHOT_DIR`` isolates
-    the trends DB. ``TOKEN_OPTIMIZER_RUNTIME=claude`` pins the runtime so no
-    Codex/Hermes/Copilot adapter intercepts collect_sessions. The FIFO under
+    the trends DB. ``TOKEN_OPTIMIZER_RUNTIME=claude`` pins the runtime. The FIFO under
     projects/<proj>/*.jsonl makes _parse_session_jsonl block at open() with no
     writer, so collect never reaches normal completion.
     """

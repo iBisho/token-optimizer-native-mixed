@@ -47,7 +47,7 @@ OTHER_SESSION = "99999999-2222-3333-4444-555555555555"
 
 def _env(root: Path, **extra) -> dict:
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("CLAUDE_", "TOKEN_OPTIMIZER_", "CODEX_"))}
+           if not k.startswith(("CLAUDE_", "TOKEN_OPTIMIZER_"))}
     home = root / "home"
     home.mkdir(exist_ok=True)
     env.update({

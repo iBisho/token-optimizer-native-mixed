@@ -121,40 +121,40 @@ def test_runtime_command_is_a_flag_on_windows_and_an_env_prefix_on_posix(monkeyp
     # The path is quoted by the same predicate, so read it after each switch.
     monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: True)
     script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
-    win = runtime_env.runtime_cli("codex", "codex-install", "--project", ".")
-    assert win == f"python {script} --runtime codex codex-install --project ."
+    win = runtime_env.runtime_cli("claude", "doctor", "--json")
+    assert win == f"python {script} --runtime claude doctor --json"
     assert "=" not in win.split("measure.py")[0]  # no VAR=value for cmd.exe or PowerShell
     monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: False)
     script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
-    assert runtime_env.runtime_cli("codex", "codex-install", "--project", ".") == \
-        f"TOKEN_OPTIMIZER_RUNTIME=codex python3 {script} codex-install --project ."
+    assert runtime_env.runtime_cli("claude", "doctor", "--json") == \
+        f"TOKEN_OPTIMIZER_RUNTIME=claude python3 {script} doctor --json"
 
 
 def test_with_measure_cli_rewrites_the_env_prefix_only_on_windows(monkeypatch):
-    text = "Run: TOKEN_OPTIMIZER_RUNTIME=codex python3 measure.py codex-install --project ."
+    text = "Run: TOKEN_OPTIMIZER_RUNTIME=claude python3 measure.py doctor --json"
     monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: True)
     script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
     assert runtime_env.with_measure_cli(text) == \
-        f"Run: python {script} --runtime codex codex-install --project ."
+        f"Run: python {script} --runtime claude doctor --json"
     monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: False)
     script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
     assert runtime_env.with_measure_cli(text) == \
-        f"Run: TOKEN_OPTIMIZER_RUNTIME=codex python3 {script} codex-install --project ."
+        f"Run: TOKEN_OPTIMIZER_RUNTIME=claude python3 {script} doctor --json"
     assert runtime_env.with_measure_cli("python3 measure.py doctor") == f"python3 {script} doctor"
 
 
 def test_runtime_flag_is_consumed_before_the_command():
     env: dict = {}
-    argv = ["measure.py", "--runtime", "codex", "codex-install", "--project", "."]
-    assert runtime_env.consume_runtime_flag(argv, env) == ["measure.py", "codex-install", "--project", "."]
-    assert env == {"TOKEN_OPTIMIZER_RUNTIME": "codex"}
+    argv = ["measure.py", "--runtime", "claude", "doctor", "--json"]
+    assert runtime_env.consume_runtime_flag(argv, env) == ["measure.py", "doctor", "--json"]
+    assert env == {"TOKEN_OPTIMIZER_RUNTIME": "claude"}
 
 
 @pytest.mark.parametrize("argv", [
     ["measure.py", "doctor"],
     ["measure.py"],
     ["measure.py", "--runtime"],              # no value: leave it for the command to reject
-    ["measure.py", "doctor", "--runtime", "codex"],  # only a LEADING flag is a global one
+    ["measure.py", "doctor", "--runtime", "claude"],  # only a LEADING flag is a global one
 ])
 def test_runtime_flag_leaves_other_argv_alone(argv):
     env: dict = {}
@@ -178,7 +178,7 @@ def test_measure_hint_helpers_follow_the_runtime_env_ones(measure, monkeypatch):
     for flavour in (True, False):
         monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda f=flavour: f)
         assert measure._measure_cli("doctor") == runtime_env.measure_cli("doctor")
-        text = "x TOKEN_OPTIMIZER_RUNTIME=codex python3 measure.py collect and python3 measure.py doctor"
+        text = "x TOKEN_OPTIMIZER_RUNTIME=claude python3 measure.py collect and python3 measure.py doctor"
         assert measure._hint(text) == runtime_env.with_measure_cli(text)
 
 
@@ -212,13 +212,13 @@ def test_fleet_auditor_hint_uses_the_same_builder(monkeypatch):
     sys.modules.pop("fleet", None)
     import fleet
     try:
-        text = "TOKEN_OPTIMIZER_RUNTIME=codex python3 measure.py codex-install --project ."
+        text = "TOKEN_OPTIMIZER_RUNTIME=claude python3 measure.py doctor --json"
         monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: True)
         script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
-        assert fleet._with_measure_cli(text) == f"python {script} --runtime codex codex-install --project ."
+        assert fleet._with_measure_cli(text) == f"python {script} --runtime claude doctor --json"
         monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: False)
         script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
-        assert fleet._with_measure_cli(text) == f"TOKEN_OPTIMIZER_RUNTIME=codex python3 {script} codex-install --project ."
+        assert fleet._with_measure_cli(text) == f"TOKEN_OPTIMIZER_RUNTIME=claude python3 {script} doctor --json"
     finally:
         sys.modules.pop("fleet", None)
 
@@ -232,13 +232,12 @@ def test_dashboard_rewrites_the_env_prefix_for_a_windows_cli():
 # --- end to end: the flag selects the runtime exactly like the env var ----------
 
 def _doctor(tmp_path, *prefix, env_runtime=None):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "CODEX", "TOKEN_OPTIMIZER"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "TOKEN_OPTIMIZER"))}
     home = tmp_path / "home"
     (home / ".claude").mkdir(parents=True, exist_ok=True)
-    env.update({"HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(home / ".codex"),
+    env.update({"HOME": str(home), "USERPROFILE": str(home),
                 "CLAUDE_CONFIG_DIR": str(home / ".claude")},
-               TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(tmp_path / "snap"),
-               TOKEN_OPTIMIZER_NO_PROC_SCAN="1")
+               TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(tmp_path / "snap"))
     if env_runtime:
         env["TOKEN_OPTIMIZER_RUNTIME"] = env_runtime
     return subprocess.run([sys.executable, str(SCRIPTS / "measure.py"), *prefix, "doctor"],
@@ -248,8 +247,8 @@ def _doctor(tmp_path, *prefix, env_runtime=None):
 def test_runtime_flag_behaves_like_the_env_var(tmp_path):
     for name in ("a", "b"):
         (tmp_path / name).mkdir()
-    via_env = _doctor(tmp_path / "a", env_runtime="codex")
-    via_flag = _doctor(tmp_path / "b", "--runtime", "codex")
+    via_env = _doctor(tmp_path / "a", env_runtime="claude")
+    via_flag = _doctor(tmp_path / "b", "--runtime", "claude")
     assert via_env.returncode == via_flag.returncode, (via_env.stderr, via_flag.stderr)
 
     def norm(result):

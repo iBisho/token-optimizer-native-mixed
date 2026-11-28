@@ -14,7 +14,7 @@ These tests exercise real runtime behavior, not static config or stubs:
 3. Regex: a successful command whose stdout contains "Exit code 1" on
    a later line does not trigger the failure parse.
 
-4. Codex updatedToolOutput: with TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT=1,
+4. updatedToolOutput opt-out: with TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT=1,
    bash_compress_hook emits no updatedToolOutput but still records the
    thrash guard.
 
@@ -47,7 +47,7 @@ BASH_COMPRESS_HOOK = SCRIPTS / "bash_compress_hook.py"
 def _failed_bash_payload(command: str, stdout: str, exit_code: int,
                          session_id: str) -> str:
     """Build a PostToolUse payload for a failed Bash command delivered as a
-    Codex/Cowork-style string tool_response."""
+    Cowork-style string tool_response."""
     return json.dumps({
         "session_id": session_id,
         "transcript_path": "/tmp/transcript.jsonl",
@@ -153,15 +153,15 @@ def test_successful_output_with_later_line_exit_code_does_not_trigger():
 
 
 # --------------------------------------------------------------------------- #
-# 4. Codex: no updatedToolOutput with the env flag, thrash guard still records
+# 4. No updatedToolOutput with the env flag, thrash guard still records
 # --------------------------------------------------------------------------- #
 
-def test_codex_flag_suppresses_updated_tool_output():
+def test_no_uto_flag_suppresses_updated_tool_output():
     """With TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT=1, bash_compress_hook must
     not emit updatedToolOutput, but thrash_guard must still record."""
-    sid = "test-codex-no-uto-" + uuid.uuid4().hex[:8]
+    sid = "test-no-uto-" + uuid.uuid4().hex[:8]
     cmd = "make check"
-    tmp = tempfile.mkdtemp(prefix="to-codex-no-uto-")
+    tmp = tempfile.mkdtemp(prefix="to-no-uto-")
     env = {
         "TOKEN_OPTIMIZER_SNAPSHOT_DIR": tmp,
         "CLAUDE_SESSION_ID": sid,
@@ -200,18 +200,18 @@ def test_codex_flag_suppresses_updated_tool_output():
     # thrash_guard must still record the run.
     count = _streak_count(sid, cmd, tmp)
     assert count >= 1, (
-        "thrash_guard must still record on Codex (no updatedToolOutput), "
+        "thrash_guard must still record without updatedToolOutput, "
         "but no streak was found."
     )
 
 
-def test_codex_flag_does_not_suppress_thrash_nudge_recording():
+def test_no_uto_flag_does_not_suppress_thrash_nudge_recording():
     """With TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT=1, a failed Bash command
     must still be recorded by thrash_guard (the guard runs regardless of the
     emission flag)."""
-    sid = "test-codex-thrash-" + uuid.uuid4().hex[:8]
+    sid = "test-no-uto-thrash-" + uuid.uuid4().hex[:8]
     cmd = "make check"
-    tmp = tempfile.mkdtemp(prefix="to-codex-thrash-")
+    tmp = tempfile.mkdtemp(prefix="to-no-uto-thrash-")
     env = {
         "TOKEN_OPTIMIZER_SNAPSHOT_DIR": tmp,
         "CLAUDE_SESSION_ID": sid,

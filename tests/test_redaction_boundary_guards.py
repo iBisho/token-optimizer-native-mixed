@@ -7,8 +7,7 @@ the real writer, and reads back what reached disk / the returned record. The
 secret is assembled at runtime (push protection scans test files).
 
 Boundaries: compression_log.log_compression_event, measure._log_compression_event,
-the antigravity/copilot/grok ``_safe_topic``, codex_session._extract_topic,
-hermes_session title, measure._extract_topic.
+measure._extract_topic.
 """
 from __future__ import annotations
 
@@ -16,8 +15,6 @@ import importlib
 import sqlite3
 import sys
 from pathlib import Path
-
-import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
@@ -67,61 +64,6 @@ def test_measure_log_compression_event_redacts_command_pattern_and_detail(tmp_pa
     assert "[CREDENTIAL REDACTED" in blob, "the row must exist and carry the marker"
     assert FRAG not in blob and "ghp_" not in blob
     sys.modules.pop("measure", None)
-
-
-@pytest.mark.parametrize("module", ["antigravity_session", "copilot_session", "grok_session"])
-def test_adapter_safe_topic_redacts(module):
-    mod = importlib.import_module(module)
-    topic = mod._safe_topic(f"fix auth with {SECRET} please")
-    assert topic is not None
-    assert FRAG not in topic and "ghp_" not in topic
-    assert "[CREDENTIAL REDACTED" in topic
-
-
-@pytest.mark.parametrize("module", ["antigravity_session", "copilot_session", "grok_session"])
-def test_adapter_safe_topic_drops_when_the_redactor_refuses(module, monkeypatch):
-    """A redactor that raises must drop the topic, never pass the raw text."""
-    import credential_patterns
-    mod = importlib.import_module(module)
-
-    def refuse(_text):
-        raise RuntimeError("redactor unavailable")
-    monkeypatch.setattr(credential_patterns, "redact_credentials", refuse)
-    assert mod._safe_topic(f"fix auth with {SECRET}") is None
-
-
-def test_codex_extract_topic_redacts():
-    import codex_session
-    topic = codex_session._extract_topic(f"deploy with {SECRET}")
-    assert topic is not None
-    assert FRAG not in topic and "ghp_" not in topic
-
-
-def test_hermes_title_is_redacted_into_the_topic():
-    # The split facade's deferred bindings resolve sys.modules['measure']; a
-    # standalone hermes_session still needs it registered (shard-order leak,
-    # CI afab5255).
-    importlib.import_module("measure")
-    import hermes_session
-    row = {"id": "h-1", "model": "claude-sonnet-5", "input_tokens": 1000, "output_tokens": 100,
-           "message_count": 4, "title": f"rotate {SECRET} today"}
-    norm = hermes_session.normalize_session(row)
-    assert norm is not None
-    assert norm["topic"] is not None
-    assert FRAG not in norm["topic"] and "ghp_" not in norm["topic"]
-
-
-def test_hermes_title_dropped_when_the_redactor_refuses(monkeypatch):
-    importlib.import_module("measure")
-    import credential_patterns
-    import hermes_session
-
-    def refuse(_text):
-        raise RuntimeError("redactor unavailable")
-    monkeypatch.setattr(credential_patterns, "redact_credentials", refuse)
-    row = {"id": "h-1", "model": "claude-sonnet-5", "input_tokens": 1000, "output_tokens": 100,
-           "message_count": 4, "title": f"rotate {SECRET} today"}
-    assert hermes_session.normalize_session(row)["topic"] is None
 
 
 def test_measure_extract_topic_redacts(tmp_path, monkeypatch):

@@ -1,18 +1,9 @@
 #!/usr/bin/env python3
-"""Regression test for OpenCode slash-command runtime detection.
+"""Pins the script-locating preamble of the slash-command / skill markdown files.
 
-The slash-command / skill markdown files each carry a bash preamble that
-resolves the runtime and locates measure.py before running it. Before the fix,
-that preamble only knew claude/codex and searched only ~/.codex and
-~/.claude, so under OpenCode (which has full detection in runtime_env.py but is
-invisible to this standalone bash snippet) it mis-resolved to codex/claude and
-reached into ~/.claude — exactly the bug Guy reported and re-reported.
-
-This test pins the fix: every markdown carrying the detection preamble must
-(a) have an OpenCode branch, (b) check env signals before the ~/.codex directory
-heuristic (so a host with BOTH ~/.codex and ~/.config/opencode running OpenCode
-resolves to opencode), and (c) never hardcode `TOKEN_OPTIMIZER_RUNTIME=codex`
-on the PRIMARY run line (it must use the resolved `$RUNTIME`).
+Each file carries a bash preamble that locates measure.py (or fleet.py) before
+running it. This build supports Claude Code only, so the preamble searches the
+Claude locations and never resolves or exports a runtime of its own.
 
 Run: python3 -m pytest tests/test_command_runtime_detection.py -v
 """
@@ -24,7 +15,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 
-# Markdown files that carry the runtime-detection preamble.
+# Markdown files that carry the script-locating preamble.
 COMMAND_FILES = [
     "commands/quick.md",
     "commands/health.md",
@@ -43,63 +34,24 @@ def _read(rel):
 
 
 @pytest.mark.parametrize("rel", PREAMBLE_FILES)
-def test_has_opencode_branch(rel):
+def test_search_loop_covers_the_claude_locations(rel):
     text = _read(rel)
-    assert 'RUNTIME="opencode"' in text, (
-        f"{rel}: detection preamble has no OpenCode branch — under OpenCode it "
-        "will mis-resolve to codex/claude and reach into ~/.claude."
-    )
+    for loc in ('"$HOME/.claude/skills"', '"$HOME/.claude/plugins/cache"',
+                '"$HOME/.claude/token-optimizer"'):
+        assert loc in text, f"{rel}: script-search loop lost {loc}"
 
 
 @pytest.mark.parametrize("rel", PREAMBLE_FILES)
-def test_env_signal_checked_before_codex_dir_heuristic(rel):
-    """The OPENCODE env-signal branch must appear before the `~/.codex` directory
-    heuristic, so a host with both ~/.codex and ~/.config/opencode resolves to
-    opencode when actually running OpenCode."""
+def test_preamble_resolves_no_runtime(rel):
+    """No runtime-detection block and no runtime override on a run line: the
+    plugin always runs as Claude Code."""
     text = _read(rel)
-    opencode_env = text.find('[ -n "$OPENCODE"')
-    codex_dir = text.find('[ -d "$HOME/.codex" ]')
-    assert opencode_env != -1, f"{rel}: missing OPENCODE env-signal branch"
-    assert codex_dir != -1, f"{rel}: missing ~/.codex directory heuristic"
-    assert opencode_env < codex_dir, (
-        f"{rel}: OPENCODE env signal must be checked before the ~/.codex "
-        "directory heuristic (else a codex-and-opencode host misroutes)."
-    )
-
-
-@pytest.mark.parametrize("rel", PREAMBLE_FILES)
-def test_search_loop_has_opencode_path(rel):
-    """Resolving RUNTIME=opencode is useless if the measure.py/fleet.py search glob
-    never looks under the OpenCode plugin cache — the script resolves opencode and
-    then fails 'not found'. Every preamble's search loop must include a
-    ~/.config/opencode/plugins/cache path."""
-    text = _read(rel)
-    assert ".config/opencode/plugins/cache" in text, (
-        f"{rel}: RUNTIME resolves opencode but the script-search loop has no "
-        "~/.config/opencode/plugins/cache entry — it will fail 'not found' under OpenCode."
-    )
-
-
-@pytest.mark.parametrize("rel", COMMAND_FILES)
-def test_primary_run_uses_resolved_runtime_not_hardcoded_codex(rel):
-    """The primary run instruction must invoke with TOKEN_OPTIMIZER_RUNTIME="$RUNTIME",
-    never a hardcoded =codex (which is what forced Guy's OpenCode session to run as
-    codex against ~/.claude)."""
-    text = _read(rel)
-    verb = Path(rel).stem
-    # No line should hardcode `TOKEN_OPTIMIZER_RUNTIME=codex python3 ... <verb>`.
-    bad = re.search(
-        r'TOKEN_OPTIMIZER_RUNTIME=codex\s+python3\s+"?\$MEASURE_PY"?\s+' + verb,
-        text,
-    )
-    assert bad is None, (
-        f"{rel}: primary '{verb}' run line hardcodes TOKEN_OPTIMIZER_RUNTIME=codex; "
-        'it must use TOKEN_OPTIMIZER_RUNTIME="$RUNTIME" so OpenCode is honored.'
-    )
-    assert 'TOKEN_OPTIMIZER_RUNTIME="$RUNTIME"' in text, (
-        f"{rel}: expected the resolved-runtime run form "
-        'TOKEN_OPTIMIZER_RUNTIME="$RUNTIME".'
-    )
+    assert 'RUNTIME="${TOKEN_OPTIMIZER_RUNTIME' not in text, (
+        f"{rel}: runtime-detection preamble is back")
+    assert re.search(r"\bexport TOKEN_OPTIMIZER_RUNTIME\b", text) is None, (
+        f"{rel}: exports TOKEN_OPTIMIZER_RUNTIME")
+    assert re.search(r"TOKEN_OPTIMIZER_RUNTIME=\S+\s+python3", text) is None, (
+        f"{rel}: a run line pins TOKEN_OPTIMIZER_RUNTIME")
 
 
 # Docs whose resolver block echoes resolved values for later commands. The
@@ -112,7 +64,6 @@ ECHO_DOCS = [
     "skills/token-coach/SKILL.md",
     "skills/token-optimizer/SKILL.md",
     "skills/fleet-auditor/SKILL.md",
-    "skills/token-optimizer/references/codex-workflow.md",
 ]
 _RESOLVED_VAR_RE = re.compile(
     r"\$(?:MEASURE_PY|PY|COACH_DIR|FLEET_PY|RUNTIME|COORD_PATH|TO_LAUNCHER|PULL_PY|BACKUP_DIR)\b")

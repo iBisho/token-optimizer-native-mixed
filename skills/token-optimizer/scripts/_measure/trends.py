@@ -366,8 +366,8 @@ def _recompute_session_tokens(conn, rel_tol=None, limit=None):
         stored = int(stored_input or 0)
         # Only update when the fresh parse has a positive input. The old condition
         # `stored <= 0 or ...` fired for stored==0 even when the new parse was also 0,
-        # overwriting valid cache_create_* on legitimately zero-input rows (e.g. the
-        # Codex path, where input_tokens can be 0 but cache_create is real). Requiring
+        # overwriting valid cache_create_* on legitimately zero-input rows (where
+        # input_tokens can be 0 but cache_create is real). Requiring
         # new_input > 0 keeps those rows intact while still catching every stale row.
         if new_input > 0 and (stored <= 0 or abs(new_input - stored) > stored * rel_tol):
             updates.append((
@@ -448,8 +448,7 @@ def _claude_projects_like_patterns() -> tuple:
     Claude config's projects/ dir, or () when that is the default ~/.claude
     (the literal pattern already covers it) or unresolvable.
 
-    Anchored at the start of the path, so a "copilot:"/"hermes:" dedup key or
-    a path that merely contains the folder name further down never matches.
+    Anchored at the start of the path, so a "prefix:" dedup key or a path that merely contains the folder name further down never matches.
     Forward slashes only: callers match it against _PLATFORM_PATH_SQL, which
     folds the backslashes of rows written on Windows to forward slashes.
     """
@@ -473,9 +472,7 @@ def _sql_quote(value):
 def _fixture_session_sql(col=None):
     _measure_facade = _compat.facade()
     globs = " OR ".join(f"{col} GLOB {_measure_facade._sql_quote(g)}" for g in _measure_facade._FIXTURE_SESSION_GLOBS)
-    numeric_codex = (f"({col} GLOB 'codex-sess-[0-9]*' "
-                     f"AND substr({col}, 12) NOT GLOB '*[^0-9]*')")
-    return f"({col} IS NOT NULL AND ({globs} OR {numeric_codex}))"
+    return f"({col} IS NOT NULL AND ({globs}))"
 
 
 def _is_fixture_session_id(session_id):
@@ -485,8 +482,6 @@ def _is_fixture_session_id(session_id):
     if not session_id:
         return False
     sid = str(session_id)
-    if _measure_facade.re.fullmatch(r"codex-sess-[0-9]+", sid):
-        return True
     return any(fnmatch.fnmatchcase(sid, g) for g in _measure_facade._FIXTURE_SESSION_GLOBS)
 
 
@@ -810,10 +805,8 @@ def _init_trends_db():
         # The session UUID is the JSONL file stem (the Claude session UUID).
         if "session_uuid" not in cols:
             conn.execute("ALTER TABLE session_log ADD COLUMN session_uuid TEXT")
-        # Copilot cost is platform-reported (AI credits / premium requests) and
-        # CANNOT be re-derived from token counts the way Claude/Codex cost is,
-        # so it must be persisted. Also carry the source discriminator + plane
-        # so the credits-led dashboard keeps CLI and VS Code sessions distinct.
+        # Persisted cost + source discriminator + platform columns. Kept so
+        # existing databases keep their shape.
         if "cost_usd" not in cols:
             conn.execute("ALTER TABLE session_log ADD COLUMN cost_usd REAL")
         if "cost_source" not in cols:
@@ -935,15 +928,12 @@ def _init_trends_db():
             _measure_facade._log_migration_error("aggregate rebuild", _e)
     # Backfill platform for rows collected before the column was wired into the
     # INSERT paths. The jsonl_path discriminator is definitive: Claude sessions
-    # live under ~/.claude/projects/, Codex under ~/.codex/sessions/, Hermes
-    # uses "hermes:" dedup keys, and Copilot uses "copilot:" dedup keys. Only
-    # infer when the path unambiguously identifies one platform; anything else
-    # stays NULL. Idempotent (gated by platform IS NULL). An UPDATE takes the
-    # write lock even when it matches nothing, so check with a read first: on
-    # every dashboard open this would otherwise wait out busy_timeout behind a
-    # running collector.
-    _platform_patterns = ("%/.claude/projects/%", "%/.codex/sessions/%", "%/.codex/archived_sessions/%",
-                          "hermes:%", "copilot:%", "cursor:%", "antigravity:%")
+    # live under ~/.claude/projects/. Only infer when the path unambiguously
+    # identifies the platform; anything else stays NULL. Idempotent (gated by
+    # platform IS NULL). An UPDATE takes the write lock even when it matches
+    # nothing, so check with a read first: on every dashboard open this would
+    # otherwise wait out busy_timeout behind a running collector.
+    _platform_patterns = ("%/.claude/projects/%",)
     # A relocated Claude config (CLAUDE_CONFIG_DIR) keeps its transcripts under
     # <config>/projects/, which the literal ~/.claude pattern above misses.
     _claude_cfg_patterns = _measure_facade._claude_projects_like_patterns()
@@ -963,26 +953,14 @@ def _init_trends_db():
     try:
         if not _needs_platform:
             raise _measure_facade._SkipMigration
-        for _platform, _pattern in (("claude", "%/.claude/projects/%"),
-                                    ("codex", "%/.codex/sessions/%"),
-                                    ("codex", "%/.codex/archived_sessions/%"),
-                                    ("hermes", "hermes:%"),
-                                    ("copilot", "copilot:%"),
-                                    ("cursor", "cursor:%"),
-                                    ("antigravity", "antigravity:%")):
-            conn.execute(
-                f"UPDATE session_log SET platform = ? WHERE platform IS NULL AND {_p} LIKE ?",
-                (_platform, _pattern),
-            )
-        # Last, so every other runtime's definitive pattern has claimed its rows
-        # first; the Codex path patterns are excluded again so a config dir
-        # that happens to sit inside a Codex home can never tag a Codex file.
+        conn.execute(
+            f"UPDATE session_log SET platform = ? WHERE platform IS NULL AND {_p} LIKE ?",
+            ("claude", "%/.claude/projects/%"),
+        )
         if _cfg_where:
             conn.execute(
                 "UPDATE session_log SET platform = 'claude' "
-                "WHERE platform IS NULL AND (" + _cfg_where + ") "
-                f"AND {_p} NOT LIKE '%/.codex/sessions/%' "
-                f"AND {_p} NOT LIKE '%/.codex/archived_sessions/%'",
+                "WHERE platform IS NULL AND (" + _cfg_where + ")",
                 _claude_cfg_patterns,
             )
         conn.commit()
@@ -1472,24 +1450,14 @@ def _log_savings_event(event_type, tokens_saved, session_id=None, detail=None, m
         # Output-class events (a measured verbosity reduction) avoid output tokens,
         # so they are priced at the output rate rather than the input rate.
         output_class = _measure_facade._EVENT_RATE_CLASS.get(event_type) == "output"
-        if _measure_facade.detect_runtime() == 'codex':
-            normalized = model or _measure_facade._resolve_session_model(session_id)
-            rates = _measure_facade._input_and_cached_read_rates(normalized)
-            if cost_per_mtok is None:
-                if output_class:
-                    out_rate = _measure_facade._get_model_cost(normalized, 0, 1) * 1e6 if rates else 0.0
-                    cost_per_mtok = out_rate or None
-                else:
-                    cost_per_mtok = rates[0] if rates else None
-        elif model:
+        if model:
             normalized = _measure_facade._claude_price_key(model, tier_data["claude_models"]) or "sonnet"
         else:
             normalized = _measure_facade._resolve_session_model(session_id)
-        if _measure_facade.detect_runtime() != 'codex':
-            rates = tier_data["claude_models"].get(normalized, tier_data["claude_models"].get("sonnet", {}))
-            if cost_per_mtok is None:
-                cost_per_mtok = (rates.get("output", 15.0) if output_class
-                                 else rates.get("input", 3.0))
+        rates = tier_data["claude_models"].get(normalized, tier_data["claude_models"].get("sonnet", {}))
+        if cost_per_mtok is None:
+            cost_per_mtok = (rates.get("output", 15.0) if output_class
+                             else rates.get("input", 3.0))
         cost_saved = tokens_saved * cost_per_mtok / 1e6 if cost_per_mtok is not None else None
 
         conn = _measure_facade._init_trends_db()
@@ -1602,9 +1570,6 @@ def _compression_known_model(model):
     _measure_facade = _compat.facade()
     if not isinstance(model, str) or not _measure_facade._is_priced_model(model):
         return False
-    value = _measure_facade._strip_provider_prefixes(model)
-    if value.startswith(("gpt-", "gemini-")):
-        return _measure_facade._foreign_savings_card_exact(model)
     generation = _measure_facade._CLAUDE_GENERATION_RE.search(model.lower())
     legacy = _measure_facade._CLAUDE_LEGACY_ID_RE.search(model.lower())
     if legacy:
@@ -1638,8 +1603,7 @@ def _compression_session_rates(conn, session_uuids, session_ids=None):
     _measure_facade = _compat.facade()
     out = {}
     ids = [u for u in set(session_uuids) if u]
-    foreign_ids = [s for s in set(session_ids) if s]
-    if not ids and not foreign_ids:
+    if not ids:
         return out
     try:
         sl_cols = {r[1] for r in conn.execute("PRAGMA table_info(session_log)").fetchall()}
@@ -1655,21 +1619,6 @@ def _compression_session_rates(conn, session_uuids, session_ids=None):
                 terms = _measure_facade._compression_mix_input_terms(detail_json, mu_json, amu_json)
                 if terms:
                     out[uuid] = terms
-        prefixes = ("hermes:", "copilot:", "cursor:", "grok:",
-                    "antigravity:antigravity:", "antigravity:antigravity-cli:",
-                    "antigravity:antigravity-ide:")
-        for i in range(0, len(foreign_ids), 50):
-            paths = {prefix + sid: sid for sid in foreign_ids[i:i + 50] for prefix in prefixes}
-            marks = ",".join("?" for _ in paths)
-            matches = {}
-            for path, detail_json, mu_json, amu_json in conn.execute(
-                    f"SELECT jsonl_path, {breakdown}, {mu}, {amu} FROM session_log WHERE jsonl_path IN ({marks})", tuple(paths)):
-                matches.setdefault(paths[path], []).append((detail_json, mu_json, amu_json))
-            for sid, records in matches.items():
-                if len(records) == 1:
-                    terms = _measure_facade._compression_mix_input_terms(*records[0])
-                    if terms:
-                        out[("session_id", sid)] = terms
     except (_measure_facade.sqlite3.Error, TypeError, ValueError):
         return {}
     return out

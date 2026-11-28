@@ -468,7 +468,7 @@ h1, h2, h3, h4 { font-weight: 400; }
       <div class="brand"><span></span> Fleet Auditor</div>
       <div class="nav-menu">
         <a class="nav-item active" data-view="overview">Overview</a>
-        <a class="nav-item" data-view="waste">Waste <span class="nav-badge">4</span></a>
+        <a class="nav-item" data-view="waste">Waste <span class="nav-badge">1</span></a>
         <a class="nav-item" data-view="systems">Systems</a>
         <a class="nav-item" data-view="daily">Daily</a>
         <div class="nav-separator"></div>
@@ -485,24 +485,24 @@ h1, h2, h3, h4 { font-weight: 400; }
       <div class="section-header">
         <div class="label">Fleet Token Audit</div>
         <h1>Overview</h1>
-        <p>Cross-platform agent token usage and waste detection.</p>
+        <p>Claude Code agent token usage and waste detection.</p>
       </div>
 
       <div class="stat-row">
         <div class="stat-card">
-          <div class="stat-card-value">847</div>
+          <div class="stat-card-value">512</div>
           <div class="stat-card-label">Total Runs</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-value">$127.40</div>
+          <div class="stat-card-value">$84.20</div>
           <div class="stat-card-label">Total Cost</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-value">2</div>
+          <div class="stat-card-value">1</div>
           <div class="stat-card-label">Systems</div>
         </div>
         <div class="stat-card">
-          <div class="stat-card-value" style="color: var(--c-success)">$31.50/mo</div>
+          <div class="stat-card-value" style="color: var(--c-success)">$3.80/mo</div>
           <div class="stat-card-label">Potential Savings</div>
         </div>
       </div>
@@ -518,16 +518,6 @@ h1, h2, h3, h4 { font-weight: 400; }
           <div class="mini-stat-item"><span class="mini-val">18</span><span class="mini-label">abandoned</span></div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-header"><span>OpenClaw</span><span class="label">multi</span></div>
-        <div class="metric-large">$43.20</div>
-        <div class="metric-sub">335 runs over 21 days</div>
-        <div class="mini-stats">
-          <div class="mini-stat-item"><span class="mini-val">8m</span><span class="mini-label">avg duration</span></div>
-          <div class="mini-stat-item"><span class="mini-val">$18.40</span><span class="mini-label">heartbeat waste</span></div>
-          <div class="mini-stat-item"><span class="mini-val">9</span><span class="mini-label">abandoned</span></div>
-        </div>
-      </div>
       </div>
     </div>
 
@@ -539,34 +529,6 @@ h1, h2, h3, h4 { font-weight: 400; }
         <p>Identified waste patterns with dollar savings estimates and fix snippets.</p>
       </div>
 
-      <div class="waste-card critical">
-        <div class="waste-header">
-          <div>
-            <span class="waste-severity critical">critical</span>
-            <span class="waste-system">OpenClaw</span>
-          </div>
-          <span class="waste-savings">$18.40/mo</span>
-        </div>
-        <div class="waste-desc">127 empty heartbeat runs: deploy-bot loaded 50K+ context, produced &lt;100 tokens output</div>
-        <div class="waste-rec">Add guard conditions to skip runs when there&#x27;s nothing to deploy. Route idle checks to Haiku.</div>
-        <div class="waste-fix"># Add early-exit check in heartbeat script:
-if ! has_pending_deploys; then exit 0; fi
-# Or switch idle polling to haiku model</div>
-      </div>
-      <div class="waste-card high">
-        <div class="waste-header">
-          <div>
-            <span class="waste-severity high">high</span>
-            <span class="waste-system">OpenClaw</span>
-          </div>
-          <span class="waste-savings">$8.20/mo</span>
-        </div>
-        <div class="waste-desc">Heartbeat model waste: triage agent using Sonnet for cron scheduling tasks</div>
-        <div class="waste-rec">Switch triage-inbox heartbeat from Sonnet to Haiku. Classification tasks don&#x27;t need Sonnet-level reasoning.</div>
-        <div class="waste-fix"># In openclaw.yaml, update triage agent:
-# model: sonnet -> model: haiku
-# Saves ~$8.20/mo with no quality loss</div>
-      </div>
       <div class="waste-card medium">
         <div class="waste-header">
           <div>
@@ -579,19 +541,6 @@ if ! has_pending_deploys; then exit 0; fi
         <div class="waste-rec">Compact earlier than the auto-compact line (about 967K tokens on 1M models unless you set /autocompact): run /compact when the conversation is long or changes topic. Set up Smart Compaction for automatic protection.</div>
         <div class="waste-fix"># Install Smart Compaction:
 python3 measure.py setup-smart-compact</div>
-      </div>
-      <div class="waste-card medium">
-        <div class="waste-header">
-          <div>
-            <span class="waste-severity medium">medium</span>
-            <span class="waste-system">OpenClaw</span>
-          </div>
-          <span class="waste-savings">$1.10/mo</span>
-        </div>
-        <div class="waste-desc">Heartbeat over-frequency: reviewer agent averaging 90s intervals instead of recommended 5 min</div>
-        <div class="waste-rec">Increase reviewer heartbeat interval from 90s to 300s. Review cadence doesn&#x27;t need sub-2-min polling.</div>
-        <div class="waste-fix"># In openclaw.yaml, update reviewer agent:
-# heartbeat_interval: 90 -> heartbeat_interval: 300</div>
       </div>
     </div>
 
@@ -611,16 +560,6 @@ python3 measure.py setup-smart-compact</div>
           <div class="mini-stat-item"><span class="mini-val">12m</span><span class="mini-label">avg duration</span></div>
           <div class="mini-stat-item"><span class="mini-val">34%</span><span class="mini-label">compaction rate</span></div>
           <div class="mini-stat-item"><span class="mini-val">18</span><span class="mini-label">abandoned</span></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header"><span>OpenClaw</span><span class="label">multi</span></div>
-        <div class="metric-large">$43.20</div>
-        <div class="metric-sub">335 runs over 21 days</div>
-        <div class="mini-stats">
-          <div class="mini-stat-item"><span class="mini-val">8m</span><span class="mini-label">avg duration</span></div>
-          <div class="mini-stat-item"><span class="mini-val">$18.40</span><span class="mini-label">heartbeat waste</span></div>
-          <div class="mini-stat-item"><span class="mini-val">9</span><span class="mini-label">abandoned</span></div>
         </div>
       </div>
       </div>
@@ -685,16 +624,16 @@ python3 measure.py setup-smart-compact</div>
   <!-- RIGHT PANEL -->
   <aside class="config-col">
     <div class="section-title">Fleet Summary</div>
-    <div class="summary-metric"><span class="num">847</span> runs</div>
-    <div class="summary-metric"><span class="num">$127.40</span> total</div>
+    <div class="summary-metric"><span class="num">512</span> runs</div>
+    <div class="summary-metric"><span class="num">$84.20</span> total</div>
     <div class="summary-metric"><span class="num">21</span> active days</div>
 
     <div class="section-title">Waste Breakdown</div>
     <div class="summary-metric" style="font-size:14px;">
-      <div style="margin-bottom:4px;"><span style="color:var(--c-danger)">1</span> critical</div><div style="margin-bottom:4px;"><span style="color:var(--c-warning)">1</span> high</div><div style="margin-bottom:4px;"><span style="color:var(--c-accent-cyan)">2</span> medium</div>
+      <div style="margin-bottom:4px;"><span style="color:var(--c-accent-cyan)">1</span> medium</div>
     </div>
     <div class="summary-metric">
-      Potential savings: <span class="num">$31.50/mo</span>
+      Potential savings: <span class="num">$3.80/mo</span>
     </div>
 
     <div class="section-title">Quick Commands</div>
@@ -723,44 +662,25 @@ python3 measure.py setup-smart-compact</div>
 <script>
 var dailyData = [
   {"date": "2026-03-03", "system": "claude", "runs": 28, "input": 18200, "output": 42100, "cost": 4.82, "empty_hb": 0},
-  {"date": "2026-03-03", "system": "openclaw", "runs": 22, "input": 12400, "output": 28300, "cost": 2.94, "empty_hb": 3},
   {"date": "2026-03-04", "system": "claude", "runs": 35, "input": 24800, "output": 58400, "cost": 6.41, "empty_hb": 0},
-  {"date": "2026-03-04", "system": "openclaw", "runs": 18, "input": 9800, "output": 21200, "cost": 2.18, "empty_hb": 5},
   {"date": "2026-03-05", "system": "claude", "runs": 42, "input": 31200, "output": 71800, "cost": 7.93, "empty_hb": 0},
-  {"date": "2026-03-05", "system": "openclaw", "runs": 29, "input": 16100, "output": 34600, "cost": 3.62, "empty_hb": 8},
   {"date": "2026-03-06", "system": "claude", "runs": 31, "input": 22600, "output": 51400, "cost": 5.74, "empty_hb": 0},
-  {"date": "2026-03-06", "system": "openclaw", "runs": 24, "input": 13200, "output": 29800, "cost": 3.08, "empty_hb": 6},
   {"date": "2026-03-07", "system": "claude", "runs": 48, "input": 35600, "output": 82100, "cost": 9.12, "empty_hb": 0},
-  {"date": "2026-03-07", "system": "openclaw", "runs": 31, "input": 17800, "output": 38200, "cost": 4.14, "empty_hb": 10},
   {"date": "2026-03-08", "system": "claude", "runs": 22, "input": 15400, "output": 35800, "cost": 3.91, "empty_hb": 0},
-  {"date": "2026-03-08", "system": "openclaw", "runs": 16, "input": 8900, "output": 19400, "cost": 1.98, "empty_hb": 4},
   {"date": "2026-03-09", "system": "claude", "runs": 19, "input": 13200, "output": 30400, "cost": 3.28, "empty_hb": 0},
-  {"date": "2026-03-09", "system": "openclaw", "runs": 14, "input": 7600, "output": 16800, "cost": 1.72, "empty_hb": 2},
   {"date": "2026-03-10", "system": "claude", "runs": 39, "input": 28400, "output": 65200, "cost": 7.18, "empty_hb": 0},
-  {"date": "2026-03-10", "system": "openclaw", "runs": 27, "input": 15200, "output": 32800, "cost": 3.44, "empty_hb": 7},
   {"date": "2026-03-11", "system": "claude", "runs": 44, "input": 32800, "output": 76400, "cost": 8.42, "empty_hb": 0},
-  {"date": "2026-03-11", "system": "openclaw", "runs": 30, "input": 16800, "output": 36200, "cost": 3.82, "empty_hb": 9},
   {"date": "2026-03-12", "system": "claude", "runs": 36, "input": 26200, "output": 60800, "cost": 6.68, "empty_hb": 0},
-  {"date": "2026-03-12", "system": "openclaw", "runs": 25, "input": 14000, "output": 30200, "cost": 3.16, "empty_hb": 6},
   {"date": "2026-03-13", "system": "claude", "runs": 51, "input": 38400, "output": 88600, "cost": 9.84, "empty_hb": 0},
-  {"date": "2026-03-13", "system": "openclaw", "runs": 33, "input": 18600, "output": 40200, "cost": 4.28, "empty_hb": 11},
   {"date": "2026-03-14", "system": "claude", "runs": 38, "input": 27800, "output": 64200, "cost": 7.06, "empty_hb": 0},
-  {"date": "2026-03-14", "system": "openclaw", "runs": 21, "input": 11600, "output": 25400, "cost": 2.64, "empty_hb": 5},
   {"date": "2026-03-15", "system": "claude", "runs": 46, "input": 34200, "output": 79400, "cost": 8.78, "empty_hb": 0},
-  {"date": "2026-03-15", "system": "openclaw", "runs": 28, "input": 15800, "output": 34000, "cost": 3.58, "empty_hb": 8},
-  {"date": "2026-03-16", "system": "claude", "runs": 33, "input": 24000, "output": 55600, "cost": 5.03, "empty_hb": 0},
-  {"date": "2026-03-16", "system": "openclaw", "runs": 19, "input": 10600, "output": 23000, "cost": 2.38, "empty_hb": 4}
+  {"date": "2026-03-16", "system": "claude", "runs": 33, "input": 24000, "output": 55600, "cost": 5.03, "empty_hb": 0}
 ];
 var modelData = {
   "claude": [
     {"model": "opus", "runs": 154, "cost": 25.26},
     {"model": "sonnet", "runs": 282, "cost": 46.31},
     {"model": "haiku", "runs": 76, "cost": 12.63}
-  ],
-  "openclaw": [
-    {"model": "sonnet", "runs": 134, "cost": 17.28},
-    {"model": "deepseek-v3", "runs": 117, "cost": 15.12},
-    {"model": "gemini-flash", "runs": 84, "cost": 10.80}
   ]
 };
 

@@ -49,11 +49,11 @@ from pathlib import Path
 # the command exited non-zero. The remainder of the string is the output.
 _EXIT_CODE_RESPONSE_RE = re.compile(r"^Error: Exit code (\d+)\s*\n?")
 
-# Codex/Cowork deliver a failed Bash tool_response as a plain string starting
+# Cowork delivers a failed Bash tool_response as a plain string starting
 # with "Exit code N\n..." (no "Error: " prefix). Anchored at the string START
 # so a successful command whose output merely contains "Exit code 1" on a later
 # line cannot misfire the failure parse.
-_EXIT_CODE_RESPONSE_RE_CODEX = re.compile(r"^Exit code (\d+)\s*\n?")
+_EXIT_CODE_RESPONSE_RE_PLAIN = re.compile(r"^Exit code (\d+)\s*\n?")
 
 # Claude Code omits agent_id for the main context. Keep that context on the
 # historical session-only store id while giving every explicit agent its own
@@ -141,7 +141,7 @@ def _run(payload: dict) -> None:
     #   - Claude Code PostToolUse: dict with stdout/stderr/exit_code
     #   - Claude Code PostToolUseFailure: ``error`` string "Exit code N\n..."
     #     (handled by the separate PostToolUseFailure path, not here)
-    #   - Codex/Cowork PostToolUse: dict with exit_code, OR a plain string
+    #   - Cowork PostToolUse: dict with exit_code, OR a plain string
     #     "Exit code N\n..." (no "Error: " prefix)
     #   - Any host: a plain string that does not match a failure prefix is a
     #     successful command's output (exit_code=0) -- do NOT return early,
@@ -151,7 +151,7 @@ def _run(payload: dict) -> None:
     if isinstance(tool_response, str):
         m = _EXIT_CODE_RESPONSE_RE.match(tool_response)
         if m is None:
-            m = _EXIT_CODE_RESPONSE_RE_CODEX.match(tool_response)
+            m = _EXIT_CODE_RESPONSE_RE_PLAIN.match(tool_response)
         if m is not None:
             exit_code = int(m.group(1))
             stdout = tool_response[m.end():]
@@ -222,11 +222,10 @@ def _run(payload: dict) -> None:
         _shadow_bash(command, stdout, exit_code)
         return
 
-    # Codex-via-install perf optimization: TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT
-    # skips the compression compute entirely. updatedToolOutput is ignored by
-    # Codex anyway (collapse there is via archival), so skipping the compute
-    # loses nothing. The nudge still reaches the model via additionalContext,
-    # which every host honors (Claude Code, Codex, Cowork). One nudge, once.
+    # TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT skips the compression compute
+    # entirely (the user opted out of updatedToolOutput). The nudge still
+    # reaches the model via additionalContext, which every host honors
+    # (Claude Code, Cowork). One nudge, once.
     if os.environ.get("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT", "").strip():
         _redact_warn = _pending_redaction_warning()
         if _nudge or _redact_warn:
@@ -567,7 +566,7 @@ def _run(payload: dict) -> None:
         # Emit updatedToolOutput to replace what Claude sees. The thrash nudge,
         # if present, goes out as additionalContext in the same envelope (every
         # host honors it), NOT appended to the compressed stdout, so Claude Code
-        # users see the nudge exactly once and Codex/Cowork users see it too.
+        # users see the nudge exactly once and Cowork users see it too.
         _emit_updated_tool_output(compressed, stderr, nudge=_nudge)
 
     except Exception:
@@ -906,19 +905,15 @@ def _emit_updated_tool_output(stdout: str, stderr: str,
     carried as additionalContext.
 
     The compression/replacement goes in ``updatedToolOutput`` (honored by Claude
-    Code; ignored as an unrecognized field by Codex/Cowork, where long-output
+    Code; ignored as an unrecognized field by Cowork, where long-output
     collapse is via ``archive_result`` archival instead). The nudge goes in
     ``additionalContext``, which every host honors, so burn/inline nudges reach
-    the model on Claude Code AND Codex AND Cowork. The nudge is NOT duplicated
+    the model on Claude Code AND Cowork. The nudge is NOT duplicated
     inside ``updatedToolOutput``, so Claude Code users see it exactly once.
 
     ``TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT`` is checked in ``main()`` before
-    any compression compute, so this function is only reached on hosts that
-    honor ``updatedToolOutput`` (Claude Code) or on Codex-via-marketplace (which
-    shares the byte-identical hooks.json and ignores the field harmlessly). The
-    codex-install profile sets the env flag to skip the compression compute as a
-    perf optimization; the nudge still goes out via ``additionalContext`` from
-    the early-return path in ``main()``.
+    any compression compute; with it set the nudge still goes out via
+    ``additionalContext`` from the early-return path in ``main()``.
     """
     envelope: dict = {
         "hookSpecificOutput": {

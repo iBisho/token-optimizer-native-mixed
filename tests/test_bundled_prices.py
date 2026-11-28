@@ -24,8 +24,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 import measure  # noqa: E402
 import refresh_prices  # noqa: E402
 
-TABLES = ("PRICING_TIERS", "OPENAI_MODEL_PRICING", "OPENAI_LONG_CONTEXT_PRICING",
-          "GEMINI_MODEL_PRICING", "GEMINI_LONG_CONTEXT_PRICING")
+TABLES = ("PRICING_TIERS",)
 
 
 @pytest.fixture()
@@ -46,8 +45,7 @@ def _write(tmp_path, doc):
 
 
 def _doc(**sections):
-    base = {"schema": 1, "anthropic": {}, "openai": {}, "openai_long_context": {},
-            "gemini": {}, "gemini_long_context": {}}
+    base = {"schema": 1, "anthropic": {}, "anthropic_long_context": {}}
     base.update(sections)
     return base
 
@@ -56,14 +54,10 @@ def test_loader_prices_a_new_generation_without_code_changes(tmp_path, monkeypat
     monkeypatch.delenv("TOKEN_OPTIMIZER_BUNDLED_PRICES", raising=False)
     path = _write(tmp_path, _doc(
         anthropic={"opus_9": {"input": 7.0, "output": 35.0, "cache_read": 0.7}},
-        openai={"gpt-9-nova": {"input": 3.0, "output": 9.0, "cache_read": 0.3}},
-        gemini={"gemini-9-flash": {"input": 0.5, "output": 2.0}},
     ))
     assert measure._apply_bundled_prices(path) is True
     m = 1_000_000
     assert measure._get_model_cost("claude-opus-9-20270101", m, m, 0, 0) == pytest.approx(42.0)
-    assert measure._get_model_cost("gpt-9-nova-2027-01-01", m, m, m, 0) == pytest.approx(12.3)
-    assert measure._get_model_cost("gemini-9-flash", m, m, 0, 0) == pytest.approx(2.5)
     # Partner clouds: first-party rate on Vertex global / Bedrock, +10% on Vertex regional.
     assert measure.PRICING_TIERS["bedrock"]["claude_models"]["opus_9"]["input"] == pytest.approx(7.0)
     assert measure.PRICING_TIERS["vertex-regional"]["claude_models"]["opus_9"]["input"] == pytest.approx(7.7)
@@ -87,18 +81,19 @@ def test_loader_ignores_an_unreadable_file(tmp_path, payload, restore_tables):
 
 
 def test_loader_drops_bad_cards_and_keeps_good_ones(tmp_path, restore_tables):
-    path = _write(tmp_path, _doc(openai={
-        "gpt-good": {"input": 1.0, "output": 2.0},
-        "gpt-negative": {"input": -1.0, "output": 2.0},
-        "gpt-huge": {"input": 1e9, "output": 2.0},
-        "gpt-nan": {"input": float("nan"), "output": 2.0},
-        "gpt-no-output": {"input": 1.0},
+    path = _write(tmp_path, _doc(anthropic={
+        "opus_good": {"input": 1.0, "output": 2.0},
+        "opus_negative": {"input": -1.0, "output": 2.0},
+        "opus_huge": {"input": 1e9, "output": 2.0},
+        "opus_nan": {"input": float("nan"), "output": 2.0},
+        "opus_no_output": {"input": 1.0},
         "../evil": {"input": 1.0, "output": 1.0},
     }))
     assert measure._apply_bundled_prices(path) is True
-    assert "gpt-good" in measure.OPENAI_MODEL_PRICING
-    for bad in ("gpt-negative", "gpt-huge", "gpt-nan", "gpt-no-output", "../evil"):
-        assert bad not in measure.OPENAI_MODEL_PRICING
+    cards = measure.PRICING_TIERS["anthropic"]["claude_models"]
+    assert "opus_good" in cards
+    for bad in ("opus_negative", "opus_huge", "opus_nan", "opus_no_output", "../evil"):
+        assert bad not in cards
 
 
 def test_anthropic_long_context_card_loads_into_every_tier(tmp_path, restore_tables):
@@ -178,17 +173,17 @@ def test_shipped_haiku_5_5_long_context_card_is_5x_the_base_card():
 
 
 def test_loader_never_removes_a_built_in_card(tmp_path, restore_tables):
-    path = _write(tmp_path, _doc(openai={"gpt-new": {"input": 1.0, "output": 2.0}}))
+    path = _write(tmp_path, _doc(anthropic={"opus_new": {"input": 1.0, "output": 2.0}}))
     measure._apply_bundled_prices(path)
-    assert "gpt-4o" in measure.OPENAI_MODEL_PRICING
+    assert "opus_new" in measure.PRICING_TIERS["anthropic"]["claude_models"]
     assert "opus" in measure.PRICING_TIERS["anthropic"]["claude_models"]
 
 
 def test_loader_can_be_disabled(tmp_path, monkeypatch, restore_tables):
     monkeypatch.setenv("TOKEN_OPTIMIZER_BUNDLED_PRICES", "0")
-    path = _write(tmp_path, _doc(openai={"gpt-x": {"input": 1.0, "output": 2.0}}))
+    path = _write(tmp_path, _doc(anthropic={"opus_x": {"input": 1.0, "output": 2.0}}))
     assert measure._apply_bundled_prices(path) is False
-    assert "gpt-x" not in measure.OPENAI_MODEL_PRICING
+    assert "opus_x" not in measure.PRICING_TIERS["anthropic"]["claude_models"]
 
 
 def _fresh_measure_no_bundled(monkeypatch):
@@ -262,12 +257,9 @@ def test_claude_generation_resolution():
     assert key("opus", cards) == "opus"                           # bare alias: family
 
 
-def test_shipped_price_table_is_valid_and_matches_generated_ts():
+def test_shipped_price_table_is_valid():
     doc = json.loads(refresh_prices.PRICES_JSON.read_text(encoding="utf-8"))
     assert refresh_prices.validate(doc) == []
-    rendered = refresh_prices.render_ts(doc)
-    for ts in refresh_prices.TS_OUTPUTS:
-        assert ts.read_text(encoding="utf-8") == rendered, f"{ts} drifted from prices.json; rerun refresh_prices.py"
 
 
 FEED = {
@@ -284,12 +276,6 @@ FEED = {
                          "cache_read_input_token_cost_above_100k_tokens": 5e-8,
                          "cache_creation_input_token_cost_above_100k_tokens": 6.25e-7,
                          "cache_creation_input_token_cost_above_1hr_above_100k_tokens": 1e-6},
-    "gpt-8": {"litellm_provider": "openai", "mode": "chat", "input_cost_per_token": 2e-6,
-              "output_cost_per_token": 8e-6, "input_cost_per_token_above_272k_tokens": 4e-6,
-              "output_cost_per_token_above_272k_tokens": 12e-6},
-    "gpt-8-2026-01-01": {"litellm_provider": "openai", "mode": "chat", "input_cost_per_token": 9e-6, "output_cost_per_token": 9e-6},
-    "gpt-8-audio": {"litellm_provider": "openai", "mode": "chat", "input_cost_per_token": 9e-6, "output_cost_per_token": 9e-6},
-    "gemini/gemini-8-flash": {"litellm_provider": "gemini", "mode": "chat", "input_cost_per_token": 1e-6, "output_cost_per_token": 4e-6},
 }
 OFFICIAL_MD = """
 | Model | Base input | 5m writes | 1h writes | Cache hits | Output |
@@ -314,10 +300,8 @@ def test_refresh_builds_cards_and_official_page_wins():
     assert any("opus_7" in n for n in notes)
     assert doc["anthropic"]["opus"]["input"] == 5.0            # family card from its representative
     assert doc["anthropic"]["sonnet_legacy"]["input"] == 3.0
-    assert doc["openai"]["gpt-8"] == {"input": 2.0, "output": 8.0, "cache_read": 2.0}
-    assert doc["openai_long_context"]["gpt-8"]["input"] == 4.0
-    assert "gpt-8-2026-01-01" not in doc["openai"] and "gpt-8-audio" not in doc["openai"]
-    assert "gemini-8-flash" in doc["gemini"]
+    assert set(doc) == {"schema", "units", "sources", "thresholds",
+                        "anthropic", "anthropic_long_context"}
 
 
 def test_refresh_builds_anthropic_long_context_cards():
@@ -348,51 +332,44 @@ def test_refresh_refuses_a_gutted_table():
 
 
 def test_refresh_guard_trips_beyond_2x_or_on_removal():
-    old = {"anthropic": {"opus": {"input": 5.0, "output": 25.0}},
-           "openai": {"gpt-8": {"input": 2.0, "output": 8.0}}, "gemini": {}}
-    fine = {"anthropic": {"opus": {"input": 4.0, "output": 20.0}},
-            "openai": {"gpt-8": {"input": 2.0, "output": 8.0}, "gpt-9": {"input": 1.0, "output": 1.0}}, "gemini": {}}
+    old = {"anthropic": {"opus": {"input": 5.0, "output": 25.0},
+                         "haiku_9": {"input": 2.0, "output": 8.0}}}
+    fine = {"anthropic": {"opus": {"input": 4.0, "output": 20.0},
+                          "haiku_9": {"input": 2.0, "output": 8.0},
+                          "haiku_10": {"input": 1.0, "output": 1.0}}}
     assert refresh_prices.guard(old, fine) == []
     jumped = copy.deepcopy(fine)
     jumped["anthropic"]["opus"]["output"] = 60.0
     assert refresh_prices.guard(old, jumped)
     removed = copy.deepcopy(fine)
-    del removed["openai"]["gpt-8"]
+    del removed["anthropic"]["haiku_9"]
     assert refresh_prices.guard(old, removed)
 
 
 def test_refresh_guard_trips_on_zeroed_or_dropped_rates_and_long_context():
-    old = {"anthropic": {}, "gemini": {},
-           "openai": {"gpt-8": {"input": 2.0, "output": 8.0, "cache_read": 0.2}},
-           "openai_long_context": {"gpt-8": {"input": 4.0, "output": 12.0}}}
+    old = {"anthropic": {"haiku_9": {"input": 2.0, "output": 8.0, "cache_read": 0.2}},
+           "anthropic_long_context": {"haiku_9": {"input": 4.0, "output": 12.0}}}
     zeroed = copy.deepcopy(old)
-    zeroed["openai"]["gpt-8"]["output"] = 0.0
+    zeroed["anthropic"]["haiku_9"]["output"] = 0.0
     assert refresh_prices.guard(old, zeroed)
     dropped = copy.deepcopy(old)
-    del dropped["openai"]["gpt-8"]["cache_read"]
+    del dropped["anthropic"]["haiku_9"]["cache_read"]
     assert refresh_prices.guard(old, dropped)
     long_jump = copy.deepcopy(old)
-    long_jump["openai_long_context"]["gpt-8"]["input"] = 40.0
+    long_jump["anthropic_long_context"]["haiku_9"]["input"] = 40.0
     assert refresh_prices.guard(old, long_jump)
     long_gone = copy.deepcopy(old)
-    long_gone["openai_long_context"] = {}
+    long_gone["anthropic_long_context"] = {}
     assert refresh_prices.guard(old, long_gone)
-
-
-def test_loader_leaves_the_promo_card_to_its_date_switch(tmp_path, restore_tables):
-    before = dict(measure.OPENAI_MODEL_PRICING["gpt-5.6-sol"])
-    path = _write(tmp_path, _doc(openai={"gpt-5.6-sol": {"input": 99.0, "output": 99.0}}))
-    assert measure._apply_bundled_prices(path) is True
-    assert measure.OPENAI_MODEL_PRICING["gpt-5.6-sol"] == before
 
 
 def test_refresh_drops_an_absurd_card_instead_of_failing():
     feed = dict(FEED)
-    feed["gpt-9-huge"] = {"litellm_provider": "openai", "mode": "chat",
-                          "input_cost_per_token": 0.05, "output_cost_per_token": 1e-6}
+    feed["claude-opus-9"] = {"litellm_provider": "anthropic", "mode": "chat",
+                             "input_cost_per_token": 0.05, "output_cost_per_token": 1e-6}
     doc, notes = refresh_prices.build(feed, OFFICIAL_MD)
-    assert "gpt-9-huge" not in doc["openai"] and "gpt-8" in doc["openai"]
-    assert any("gpt-9-huge" in n for n in notes)
+    assert "opus_9" not in doc["anthropic"] and "opus_7" in doc["anthropic"]
+    assert any("opus_9" in n for n in notes)
     assert not [e for e in refresh_prices.validate(doc) if "out of range" in e]
 
 

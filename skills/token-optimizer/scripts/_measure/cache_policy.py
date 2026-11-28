@@ -3,41 +3,9 @@ from __future__ import annotations
 from . import _compat
 
 
-def _input_and_cached_read_rates(model):
-    """Return (input_rate, cached_read_rate) per-MTok for OpenAI/Gemini/code review
-    automatic-discount models, or None if the model isn't a priced non-Claude one.
-
-    Used by the automatic_discount detector to price a cached-share collapse:
-    the lost cached tokens get re-billed at the full input rate instead of the
-    discounted cached rate.
-    """
-    _measure_facade = _compat.facade()
-    key = _measure_facade._normalize_openai_model_name(model)
-    if key:
-        r = _measure_facade.OPENAI_MODEL_PRICING[key]
-        return r["input"], r.get("cache_read", r["input"])
-    key = _measure_facade._normalize_gemini_model_name(model)
-    if key:
-        r = _measure_facade.GEMINI_MODEL_PRICING[key]
-        return r["input"], r.get("cache_read", r["input"])
-    value = _measure_facade._strip_provider_prefixes(model) if model else ""
-    if value.startswith("deepseek"):
-        # code review cache hit = 1/10 input (90% off). No per-model card here;
-        # use the verified ratio against a nominal input rate proxy of 1.0 so the
-        # COST scales with the verified 0.9x delta regardless of absolute price.
-        return 1.0, 0.1
-    return None
-
-
 def _claude_rates_for_model(model, tier_data):
-    """Return the Claude rate-card dict for a model id, defaulting to sonnet.
-
-    Returns None for non-Claude models (OpenAI/Gemini) which have no
-    cache-WRITE rate and therefore cannot exhibit Anthropic-style TTL waste.
-    """
+    """Return the Claude rate-card dict for a model id, or None when unknown."""
     _measure_facade = _compat.facade()
-    if _measure_facade._normalize_openai_model_name(model) or _measure_facade._normalize_gemini_model_name(model):
-        return None
     claude_models = tier_data.get("claude_models", {})
     normalized = _measure_facade._claude_price_key(model, claude_models) if model else None
     if normalized and normalized in claude_models:
@@ -138,27 +106,14 @@ def _get_cache_ttl_waste(days=None, collect_sessions=None):
     }
     session_detail = [] if collect_sessions else None  # W8 drill-down rows
 
-    # Resolve the session source for the active runtime. Claude reads Claude
-    # JSONL; Codex reads Codex rollouts (real cached_input_tokens + timestamps —
-    # see codex_session.parse_session_turns). Other platforms have no per-turn
-    # cache+timestamp source the Python engine can read; they are documented
-    # coverage gaps rendered from `coverage_gaps`.
+    # Resolve the session source for the active runtime (Claude JSONL).
     parse_fn = None
-    if runtime not in _measure_facade._CACHE_WIRED_RUNTIMES:
-        files = []
-    elif runtime == "claude":
+    if runtime == "claude":
         try:
             files = [fp for fp, _m, _p in _measure_facade._find_all_jsonl_files(days)]
         except Exception:
             files = []
         parse_fn = _measure_facade.parse_session_turns
-    elif runtime == "codex":
-        try:
-            import codex_session
-            files = [fp for fp, _m, _p in codex_session.find_all_jsonl_files(days=days)]
-            parse_fn = codex_session.parse_session_turns
-        except Exception:
-            files = []
     else:
         files = []
 
@@ -204,7 +159,6 @@ def _get_cache_ttl_waste(days=None, collect_sessions=None):
             no_cache_sessions += 1
             continue
 
-        detail_out = {} if collect_sessions else None
         if kind == "explicit_ttl":
             split = ttl_split.setdefault(prof_key, [0, 0])
             for turn in turns:
@@ -226,25 +180,6 @@ def _get_cache_ttl_waste(days=None, collect_sessions=None):
                 event["session"] = str(filepath)
                 event["recoverable_kind"] = profile.get("recoverable_kind", "avoidable_behavioral")
             rebuild_events.setdefault(prof_key, []).extend(found)
-            continue
-        else:  # automatic_discount or explicit_storage
-            # W2: pass the dominant model so turns missing their own `model` fall
-            # back to it for rate lookup instead of being dropped.
-            sw_tokens, sw_cost, recoverable, had = _measure_facade._detect_automatic_collapse(
-                turns, profile, dominant_model=model, detail_out=detail_out)
-
-        if had:
-            prov["affected_sessions"] += 1
-            prov["wasted_tokens"] += sw_tokens
-            prov["wasted_cost_usd"] += sw_cost
-            prov["recoverable_usd"] += recoverable
-            if session_detail is not None:
-                session_detail.append({
-                    "session": _measure_facade.Path(filepath).name,
-                    "gap_seconds": int((detail_out or {}).get("max_gap", 0)),
-                    "rewritten_tokens": int(sw_tokens),
-                    "est_cost_usd": round(sw_cost, 4),
-                })
 
     # Cache rebuilds: pick each provider's TTL from the user's own 1h/5m write
     # split, keep rebuilds past it, and count a request copied into two
@@ -378,7 +313,7 @@ def _get_cache_ttl_waste(days=None, collect_sessions=None):
     if by_provider and by_provider[0]["wasted_cost_usd"] > 0:
         base["recommendation"] = by_provider[0]["remedy"]
     else:
-        default_remedy = {"claude": "claude_code", "codex": "openai"}.get(runtime, "none")
+        default_remedy = {"claude": "claude_code"}.get(runtime, "none")
         base["recommendation"] = _measure_facade._cache_remedy_text(default_remedy)
     return base
 
@@ -580,8 +515,6 @@ def write_keepwarm_arm_record(session_id, transcript_path, now=None, *, parent_p
         if _measure_facade._remote_lean_profile():
             return None
         if _measure_facade.os.environ.get("TOKEN_OPTIMIZER_KEEPWARM_PING"):
-            return None
-        if _measure_facade.detect_runtime() != "claude":
             return None
         from . import keepwarm_auto, keepwarm_safety
         if keepwarm_safety.headless_disabled(_measure_facade) not in (None, "headless-busy"):
@@ -3692,10 +3625,9 @@ def _keepwarm_rate_limits_path():
     Keep all three resolvers in step; tests/test_statusline_claude_config_dir.py
     holds them to parity.
 
-    Foreign runtimes (codex/copilot/hermes) have no meter writer, so their
-    runtime-scoped RUNTIME_DIR path stays empty. runway_snapshot then returns a card
-    with no windows whenever the savings ledger alone has a story, and the template
-    shows the "live view refreshes while you work" note (NOT literally nothing).
+    When no meter has been written yet, runway_snapshot returns a card with no
+    windows whenever the savings ledger alone has a story, and the template shows
+    the "live view refreshes while you work" note (NOT literally nothing).
     """
     _measure_facade = _compat.facade()
     return _measure_facade.RUNTIME_DIR / "token-optimizer" / "rate-limits.json"
@@ -4300,18 +4232,17 @@ def keepwarm_cache_health_block(days=None, now=None):
         rep = _measure_facade.keepwarm_report(days=days, now=now)
     except Exception:
         rep = None
-    # platform-gap: keep-warm only ships on the claude_code runtime. On any
-    # other runtime the tile is an explicit documented gap.
+    # platform-gap: keep-warm does not ship on Windows; the tile is an explicit
+    # documented gap there.
     try:
         runtime = _measure_facade.detect_runtime()
     except Exception:
         runtime = "claude"
-    if runtime != "claude" or _measure_facade._normalized_platform() == "Windows":
+    if _measure_facade._normalized_platform() == "Windows":
         return {
             "state": "platform-gap",
             "runtime": runtime, "platform": _measure_facade._normalized_platform(),
-            "note": ("Keep-warm is unavailable on Windows." if _measure_facade._normalized_platform() == "Windows" else
-                     "Keep-warm is available for Claude Code only."),
+            "note": "Keep-warm is unavailable on Windows.",
         }
     if rep is None:
         return {"state": "paused", "runtime": runtime,
@@ -4505,11 +4436,11 @@ def _subagent_cache_external_key_holder():
 
 
 def _subagent_cache_claude_only():
-    """The feature is Claude Code only. Cowork is a hard exclusion: it is
-    detect_runtime()=="claude" but must never read or write ~/.claude."""
+    """The feature is Claude Code only. Cowork is a hard exclusion: it must
+    never read or write ~/.claude."""
     _measure_facade = _compat.facade()
     try:
-        if _measure_facade.detect_runtime() != "claude" or _measure_facade.is_cowork():
+        if _measure_facade.is_cowork():
             return False
     except Exception:
         return False
@@ -6399,8 +6330,7 @@ def _coach_cli(args):
             pass
         print(_measure_facade.json.dumps(data, indent=2))
         return
-    is_codex = _measure_facade.detect_runtime() == "codex"
-    instruction_label = "AGENTS.md" if is_codex else "CLAUDE.md"
+    instruction_label = "CLAUDE.md"
     score = data["health_score"]
     snap = data["snapshot"]
     print(f"\n  Token Health Score: {score}/100")

@@ -94,8 +94,7 @@ def product_figures(args, period_end):
         if os.path.exists(p):
             shutil.copy2(p, os.path.join(data, name))
     env = {k: v for k, v in os.environ.items()
-           if not (k.startswith("CLAUDE") or k.startswith("TOKEN_OPTIMIZER")
-                   or k in ("CODEX_HOME", "HERMES_HOME", "COPILOT_HOME"))}
+           if not (k.startswith("CLAUDE") or k.startswith("TOKEN_OPTIMIZER"))}
     env.update(HOME=home, TOKEN_OPTIMIZER_SNAPSHOT_DIR=data,
                TOKEN_OPTIMIZER_RUNTIME="claude", PYTHONDONTWRITEBYTECODE="1")
     r = subprocess.run([sys.executable, "-c", CHILD, os.path.abspath(args.scripts),

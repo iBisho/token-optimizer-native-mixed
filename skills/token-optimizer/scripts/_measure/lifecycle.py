@@ -132,10 +132,8 @@ def _flush_capture_checkpoint(args):
     """The checkpoint step of the deferred Stop/SessionEnd flush worker.
 
     The worker has no stdin, so the Stop runner hands it the session identity
-    the host gave the hook as ``--session-id`` / ``--transcript-path``. On Codex
-    with no identity from the host or the environment, no checkpoint is
-    written: an anonymous "unknown" file can outrank real ones on restore
-    (issue #278). Returns the checkpoint path or None.
+    the host gave the hook as ``--session-id`` / ``--transcript-path``.
+    Returns the checkpoint path or None.
     """
     _measure_facade = _compat.facade()
     flush_trigger = "end"
@@ -148,12 +146,6 @@ def _flush_capture_checkpoint(args):
             sid = args[i + 1]
         elif a == "--transcript-path" and i + 1 < len(args):
             transcript = args[i + 1]
-    if (_measure_facade._use_codex_session_adapter() and not sid and not transcript
-            and _measure_facade._find_current_session_jsonl() is None):
-        _measure_facade._record_hook_status(
-            "stop_capture",
-            "skipped: the Stop hook payload and environment carried no session id")
-        return None
     path = _measure_facade.compact_capture(trigger=flush_trigger, backfill_tools=True,
                            session_id=sid, transcript_path=transcript)
     _measure_facade._record_hook_status(
@@ -163,7 +155,7 @@ def _flush_capture_checkpoint(args):
 
 
 def _run_session_end_flush_worker(args, budget_seconds=None):
-    """Run heavyweight Stop-hook work outside Codex's visible hook budget.
+    """Run heavyweight Stop-hook work outside the visible hook budget.
 
     ``budget_seconds`` bounds the whole flush; the inline cloud path passes what
     is left of the calling hook's own deadline so the flush can never outlive
@@ -1718,20 +1710,9 @@ def setup_hook(dry_run=None, uninstall=None, user_initiated=None):
     in ``setup_smart_compact --uninstall``. Supports ``--dry-run``.
 
     setup-hook targets ~/.claude/settings.json with a Claude Code hook that
-    uses {"async": true}. Async hooks are a Claude Code feature; Codex skips
-    them (see codex_doctor) and other runtimes use their own installers. So
-    never write this hook under a non-Claude runtime — Codex must go through
-    codex-install, which writes a synchronous .codex/hooks.json entry.
+    uses {"async": true}.
     """
     _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() != "claude":
-        # Informational on every path (including dry-run / uninstall) so a
-        # non-Claude invocation isn't a silent no-op.
-        print(
-            "[Token Optimizer] setup-hook targets Claude Code (settings.json). "
-            "For Codex use codex-install; other runtimes use their own installer."
-        )
-        return
 
     # Load existing settings
     settings = {}
@@ -3085,27 +3066,23 @@ def _path_is_under(path, base):
 
 
 def _heal_dangling_statusline():
-    """Re-point OUR statusLine when it runs a statusline.js that is gone or
-    that sits in Codex's plugin cache.
+    """Re-point OUR statusLine when it runs a statusline.js that is gone.
 
-    Before 5.13.51 a Codex-loaded plugin hook was detected as Claude Code, and
-    its settings heal pointed Claude Code's statusLine at the Codex plugin
-    cache (deleted on Codex's next plugin update, so the status line went
-    blank). The stale-path heal only rewrites ``/plugins/cache/`` roots and
-    only on plugin-cache installs, so a script install, a missing file outside
-    a cache, or a still-present Codex copy kept the bad command.
+    The stale-path heal only rewrites ``/plugins/cache/`` roots and only on
+    plugin-cache installs, so a script install or a missing file outside a
+    cache kept the bad command.
 
     Acts only in Claude Code (never a hosted VM's lean profile), only on a
     statusLine that is ours (``statusline.js`` + ``token-optimizer`` in the
-    command), and only when the referenced file is missing or under
-    ``<codex home>/plugins/``. An existing statusline.js from another Token
+    command), and only when the referenced file is missing. An existing
+    statusline.js from another Token
     Optimizer checkout (a dev clone) is the user's choice and is left alone.
     Only the path inside the command changes; every other key is preserved.
     Returns True if it rewrote the command.
     """
     _measure_facade = _compat.facade()
     try:
-        if _measure_facade.detect_runtime() != "claude" or _measure_facade._remote_lean_profile():
+        if _measure_facade._remote_lean_profile():
             return False
         settings, _ok = _measure_facade._read_settings_for_write()
         if not _ok or not settings:
@@ -3125,9 +3102,7 @@ def _heal_dangling_statusline():
             return False
         if _measure_facade.os.path.normcase(_measure_facade.os.path.abspath(old_path)) == _measure_facade.os.path.normcase(_measure_facade.os.path.abspath(ours)):
             return False
-        from runtime_env import codex_home as _codex_home
-        in_codex = _measure_facade._path_is_under(old_path, _codex_home() / "plugins")
-        if _measure_facade.Path(old_path).expanduser().is_file() and not in_codex:
+        if _measure_facade.Path(old_path).expanduser().is_file():
             return False
         new_cmd = cmd[:start] + ours + cmd[end:]
         if cmd[start - 1:start] not in ("'", '"') and any(c.isspace() for c in ours):
@@ -3779,14 +3754,8 @@ def _get_v5_feature_status():
     """Return status dict for all v5 features (for dashboard/UI)."""
     _measure_facade = _compat.facade()
     status = {}
-    codex_hooks_text = ""
-    if _measure_facade.detect_runtime() == "codex":
-        try:
-            codex_hooks_text = (_measure_facade.Path.cwd() / ".codex" / "hooks.json").read_text(encoding="utf-8")
-        except OSError:
-            codex_hooks_text = ""
     for name, feat in _measure_facade.V5_FEATURES.items():
-        if name == "keepwarm" and (_measure_facade.detect_runtime() != "claude" or _measure_facade._normalized_platform() == "Windows"): continue
+        if name == "keepwarm" and _measure_facade._normalized_platform() == "Windows": continue
         env_val = _measure_facade._resolve_feature_env(feat["env_var"])
         config_val = _measure_facade._read_config_flag(feat["config_key"], None)
         enabled = _measure_facade._is_v5_feature_enabled(name)
@@ -3814,27 +3783,6 @@ def _get_v5_feature_status():
             "env_var": feat["env_var"],
             "config_key": feat["config_key"],
         }
-        if _measure_facade.detect_runtime() == "codex":
-            if name in {"quality_nudges", "loop_detection"}:
-                hook_enabled = "UserPromptSubmit" in codex_hooks_text and "codex_hook_bridge.py" in codex_hooks_text
-                status[name]["enabled"] = hook_enabled
-                status[name]["source"] = "codex hook" if hook_enabled else "codex opt-in"
-                status[name]["managed_by_hooks"] = True
-                status[name]["how"] = "Requires the Codex UserPromptSubmit hook. The default balanced Codex install enables it; quiet mode disables live quality nudges."
-            elif name == "bash_compress":
-                hook_enabled = "PreToolUse" in codex_hooks_text and "bash_hook.py" in codex_hooks_text
-                status[name]["enabled"] = False
-                status[name]["recommended"] = False
-                status[name]["source"] = "codex experimental hook" if hook_enabled else "codex api gap"
-                status[name]["value"] = "Codex currently reports Bash usage, but true invisible Bash command rewriting is not supported yet."
-                status[name]["how"] = "Codex PreToolUse can block commands, but current Codex support does not apply updatedInput, so invisible Bash compression stays experimental and opt-in."
-            elif name in {"delta_mode", "structure_map_beta"}:
-                status[name]["enabled"] = False
-                status[name]["recommended"] = False
-                status[name]["source"] = "codex api gap"
-                status[name]["unavailable"] = True
-                status[name]["value"] = "Not yet active in Codex. Token Optimizer measures the gap, but safe substitution needs richer Codex hook payloads."
-                status[name]["how"] = "Claude can intercept read flows for this feature. Current Codex hooks do not expose Read tool payloads or a safe response-substitution path, so Token Optimizer will not pretend to enable it."
     return status
 
 
@@ -3876,7 +3824,7 @@ def _get_v5_savings_recommendation():
     # Also include non-recommended but safe features for a secondary estimate.
     # An env-managed feature is excluded: if the user set it off via env that is a
     # deliberate opt-out, not headroom we should pitch back to them.
-    _excluded_sources = {"codex api gap", "codex experimental hook", "env"}
+    _excluded_sources = {"env"}
     additional_impact = sum(
         f["impact_pct"] for f in disabled
         if not f["recommended"]
@@ -3892,9 +3840,7 @@ def _get_v5_savings_recommendation():
 
     has_savings = total_impact > 0 or aggressive_impact > 0
 
-    if _measure_facade.detect_runtime() == "codex" and not has_savings:
-        recommendation = "Codex-safe active features are enabled. Claude-only read substitution features are shown as API gaps, not promised savings."
-    elif total_impact > 0:
+    if total_impact > 0:
         recommendation = f"Turn on {sum(1 for f in disabled if f['recommended'])} more recommended feature(s) to save up to {total_impact}% more tokens per session"
     elif aggressive_impact > 0:
         recommendation = f"All recommended features are on. Enable opt-in features for up to {aggressive_impact}% more savings (with trade-offs)"
@@ -3908,7 +3854,7 @@ def _get_v5_savings_recommendation():
         "enabled_features": enabled,
         "recommendation": recommendation,
         "has_savings_available": has_savings,
-        "runtime_note": "Codex cannot yet use Claude's delta-read or structure-map substitution hooks." if _measure_facade.detect_runtime() == "codex" else "",
+        "runtime_note": "",
     }
 
 
@@ -4823,42 +4769,25 @@ def run_ensure_health():
     task is gone: CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is documented and is
     never touched here.)
     """
-    # Foreign-runtime guardrail, defense-in-depth: every Claude
-    # write below is gated on `not _is_codex`, so under OpenCode or Copilot
-    # they would all fire against ~/.claude. The CLI dispatch already blocks
-    # `ensure-health` for foreign runtimes; this early return also covers any
-    # non-CLI caller (e.g. the Copilot sessionStart hook bridge).
     _measure_facade = _compat.facade()
-    if _measure_facade._is_foreign_runtime():
-        return
-
-    _is_codex = _measure_facade.detect_runtime() == "codex"
-    _is_hermes = _measure_facade.detect_runtime() == "hermes"
-    # Positive identity, never a catch-all negation: foreign runtimes
-    # (opencode, copilot) returned above, but if that guard is ever bypassed
-    # they must not be treated as Claude and have ~/.claude written.
-    _is_claude = _measure_facade.detect_runtime() == "claude"
     # Claude Code cloud VM: skip everything that only pays off on a machine
     # that outlives the session (see _remote_lean_profile).
     _lean = _measure_facade._remote_lean_profile()
 
     # Settings self-heal: runs BEFORE any other settings writes so we see the
-    # file as the user left it. Claude Code ONLY -- the wipe bug only affects
-    # ~/.claude/settings.json, and Codex/Hermes use different config formats.
+    # file as the user left it.
     # Silent, additive, high-water-mark-based recovery for users already
     # whose settings.json has lost top-level keys. See
     # _maybe_self_heal_settings().
-    if _is_claude:
-        try:
-            _measure_facade._maybe_self_heal_settings()
-        except Exception:
-            pass  # fail open: a heal error must never break SessionStart
+    try:
+        _measure_facade._maybe_self_heal_settings()
+    except Exception:
+        pass  # fail open: a heal error must never break SessionStart
 
     # Preserve session transcripts: set cleanupPeriodDays if not configured.
-    # Claude Code only: writes to ~/.claude/settings.json.
-    # Codex and Hermes don't have this setting; their sessions persist by default.
+    # Writes to ~/.claude/settings.json.
     # Not in a cloud VM: its transcripts go away with the VM regardless.
-    if _is_claude and not _lean:
+    if not _lean:
         try:
             # Writes this dict back, so it must not act on an
             # unknown-state or missing-file {}. The `_cp_data` truthiness check
@@ -4891,7 +4820,7 @@ def run_ensure_health():
     # time budget" rule). Claude Code only -- and never inside Cowork (which
     # must not read ~/.claude). Fail-open: a problem here must never break
     # SessionStart.
-    if _is_claude and not _measure_facade.is_cowork():
+    if not _measure_facade.is_cowork():
         try:
             for _sc_line in _measure_facade._subagent_cache_session_start_lines():
                 print(_measure_facade.json.dumps({"systemMessage": _sc_line}))
@@ -4901,7 +4830,7 @@ def run_ensure_health():
     # Usage recommendations: keep the daily-measured record fresh.
     # Session start only stats the record and may spawn the detached refresh;
     # the measurement itself never runs inside a hook. Fail-open.
-    if _is_claude and not _measure_facade.is_cowork():
+    if not _measure_facade.is_cowork():
         try:
             _measure_facade._recs_ensure_fresh()
         except Exception:
@@ -5176,16 +5105,15 @@ def run_ensure_health():
     except Exception:
         pass
 
-    # VS Code-family status-bar extension auto-install. Only meaningful for the
-    # Claude runtime running inside a VS Code/Cursor/Windsurf editor; the detector
-    # no-ops everywhere else (plain terminal, foreign runtimes). Default-on with a
+    # VS Code-family status-bar extension auto-install. Only meaningful for
+    # Claude Code running inside a VS Code-family editor; the detector no-ops
+    # everywhere else (plain terminal). Default-on with a
     # sticky opt-out and a 24h throttle, mirroring the quality bar / daemon.
     # Non-blocking (try/except) so an editor CLI hiccup never breaks SessionStart.
-    if _is_claude:
-        try:
-            _measure_facade._ensure_vscode_extension()
-        except Exception as _e:
-            print(f"  [Token Optimizer] VS Code extension self-install failed: {_e}", file=_measure_facade.sys.stderr)
+    try:
+        _measure_facade._ensure_vscode_extension()
+    except Exception as _e:
+        print(f"  [Token Optimizer] VS Code extension self-install failed: {_e}", file=_measure_facade.sys.stderr)
 
     # Keep-warm scheduler repair. ADDITIVE + consent-gated +
     # cheap. Regenerates a user-deleted/stale keep-warm agent ONLY when the
@@ -5225,7 +5153,7 @@ def run_ensure_health():
     # the hooks into the VM's ~/.claude/settings.json, so adding the canonical
     # set there too would fire every hook twice (setup_all_hooks also stands
     # down via _cloud_kit_owns_hooks when the lean profile is off).
-    if not _is_codex and not _lean:
+    if not _lean:
         try:
             last_check = _measure_facade._read_config_flag("last_hook_heal_check", 0)
             now = int(_measure_facade.time.time())
@@ -5297,58 +5225,55 @@ def run_ensure_health():
     except Exception:
         pass
     # Fix stale versioned plugin cache paths in settings.json.
-    # Claude Code only: reads/writes ~/.claude/settings.json.
-    if not _is_codex:
-        try:
-            _stale_fixed = _measure_facade._fix_stale_settings_paths()
-            if _stale_fixed:
-                print(f"  [Token Optimizer] Fixed {_stale_fixed} stale plugin path(s) in settings.json", file=_measure_facade.sys.stderr)
-        except Exception as _e:
-            print(f"  [Token Optimizer] stale path fix failed: {_e}", file=_measure_facade.sys.stderr)
+    # Reads/writes ~/.claude/settings.json.
+    try:
+        _stale_fixed = _measure_facade._fix_stale_settings_paths()
+        if _stale_fixed:
+            print(f"  [Token Optimizer] Fixed {_stale_fixed} stale plugin path(s) in settings.json", file=_measure_facade.sys.stderr)
+    except Exception as _e:
+        print(f"  [Token Optimizer] stale path fix failed: {_e}", file=_measure_facade.sys.stderr)
     # Lift an existing version-pinned statusLine onto the update-surviving
     # marketplace clone path so the installed base stops seeing a blank status
     # line on the first session after every plugin update (G3 C-P2-3). Runs
     # after the stale-path fix so the cache path is already current before it is
-    # migrated to the clone. Claude Code only.
-    if not _is_codex:
-        try:
-            if _measure_facade._migrate_statusline_to_stable_path():
-                print("  [Token Optimizer] Migrated statusLine to stable path", file=_measure_facade.sys.stderr)
-        except Exception as _e:
-            print(f"  [Token Optimizer] statusLine path migration failed: {_e}", file=_measure_facade.sys.stderr)
-        try:
-            if _measure_facade._heal_dangling_statusline():
-                print("  [Token Optimizer] Re-pointed a statusLine that ran a missing "
-                      "or Codex-cache statusline.js", file=_measure_facade.sys.stderr)
-        except Exception as _e:
-            print(f"  [Token Optimizer] statusLine heal failed: {_e}", file=_measure_facade.sys.stderr)
-        # Same class for the keep-warm launchd agent: an existing plist pinned to a
-        # version-cache measure.py path dies on plugin update and freezes the
-        # dashboard's savings. Lift it onto the clone path (macOS-only in practice).
-        try:
-            if _measure_facade._heal_keepwarm_plist_path():
-                print("  [Token Optimizer] Healed keep-warm agent to stable path", file=_measure_facade.sys.stderr)
-        except Exception as _e:
-            print(f"  [Token Optimizer] keep-warm path heal failed: {_e}", file=_measure_facade.sys.stderr)
-        # Same class again: a Windows install made by an older build
-        # already has a console-flashing Scheduled Task action and .cmd shim on
-        # disk. Fixing the generators only helps the next install, so repair the
-        # installed artifacts in place. Strict no-op off Windows, and gated so it
-        # can never resurrect a declined/uninstalled/failed daemon.
-        try:
-            if _measure_facade._heal_windows_console_flash():
-                print("  [Token Optimizer] Healed Windows daemon launcher, console flashing removed", file=_measure_facade.sys.stderr)
-        except Exception as _e:
-            print(f"  [Token Optimizer] Windows console-flash heal failed: {_e}", file=_measure_facade.sys.stderr)
+    # migrated to the clone.
+    try:
+        if _measure_facade._migrate_statusline_to_stable_path():
+            print("  [Token Optimizer] Migrated statusLine to stable path", file=_measure_facade.sys.stderr)
+    except Exception as _e:
+        print(f"  [Token Optimizer] statusLine path migration failed: {_e}", file=_measure_facade.sys.stderr)
+    try:
+        if _measure_facade._heal_dangling_statusline():
+            print("  [Token Optimizer] Re-pointed a statusLine that ran a missing "
+                  "statusline.js", file=_measure_facade.sys.stderr)
+    except Exception as _e:
+        print(f"  [Token Optimizer] statusLine heal failed: {_e}", file=_measure_facade.sys.stderr)
+    # Same class for the keep-warm launchd agent: an existing plist pinned to a
+    # version-cache measure.py path dies on plugin update and freezes the
+    # dashboard's savings. Lift it onto the clone path (macOS-only in practice).
+    try:
+        if _measure_facade._heal_keepwarm_plist_path():
+            print("  [Token Optimizer] Healed keep-warm agent to stable path", file=_measure_facade.sys.stderr)
+    except Exception as _e:
+        print(f"  [Token Optimizer] keep-warm path heal failed: {_e}", file=_measure_facade.sys.stderr)
+    # Same class again: a Windows install made by an older build
+    # already has a console-flashing Scheduled Task action and .cmd shim on
+    # disk. Fixing the generators only helps the next install, so repair the
+    # installed artifacts in place. Strict no-op off Windows, and gated so it
+    # can never resurrect a declined/uninstalled/failed daemon.
+    try:
+        if _measure_facade._heal_windows_console_flash():
+            print("  [Token Optimizer] Healed Windows daemon launcher, console flashing removed", file=_measure_facade.sys.stderr)
+    except Exception as _e:
+        print(f"  [Token Optimizer] Windows console-flash heal failed: {_e}", file=_measure_facade.sys.stderr)
     # Remove malformed hook commands (subshell patterns, double-$HOME paths).
-    # Claude Code only: reads/writes ~/.claude/settings.json.
-    if not _is_codex:
-        try:
-            _malformed_fixed = _measure_facade._fix_malformed_hook_commands()
-            if _malformed_fixed:
-                print(f"  [Token Optimizer] Removed {_malformed_fixed} malformed hook(s) from settings.json. Restart to apply.", file=_measure_facade.sys.stderr)
-        except Exception as _e:
-            print(f"  [Token Optimizer] malformed hook fix failed: {_e}", file=_measure_facade.sys.stderr)
+    # Reads/writes ~/.claude/settings.json.
+    try:
+        _malformed_fixed = _measure_facade._fix_malformed_hook_commands()
+        if _malformed_fixed:
+            print(f"  [Token Optimizer] Removed {_malformed_fixed} malformed hook(s) from settings.json. Restart to apply.", file=_measure_facade.sys.stderr)
+    except Exception as _e:
+        print(f"  [Token Optimizer] malformed hook fix failed: {_e}", file=_measure_facade.sys.stderr)
     # Plugin cleanup is available as `measure.py plugin-cleanup` but NOT auto-run.
     # Deleting cache dirs on SessionStart can break plugins that load hooks from
     # dogfood/development paths. Users should run it manually after review.
@@ -5442,7 +5367,7 @@ def run_ensure_health():
     # Auto-install / auto-restore quality bar on SessionStart.
     # Claude Code only: reads/writes ~/.claude/settings.json for statusLine and hooks.
     # Not in a cloud VM: there is no status line to show it in.
-    if not _is_codex and not _lean:
+    if not _lean:
         try:
             _eh_qb_disabled = _measure_facade._read_config_flag("quality_bar_disabled", False)
             _eh_is_plugin = _measure_facade._is_running_from_plugin_cache() or _measure_facade._is_plugin_installed()
@@ -5543,11 +5468,7 @@ def run_ensure_health():
     try:
         already_shown = _measure_facade._read_config_flag("autoupdate_nudge_shown", False)
         qb_disabled = _measure_facade._read_config_flag("quality_bar_disabled", False)
-        # Claude Code steps only: Codex loads the same plugin build from its
-        # own plugin cache, and its users were told to open Claude Code's
-        # /plugin menu.
         if (not _lean
-                and _measure_facade.detect_runtime() == "claude"
                 and _measure_facade._is_running_from_plugin_cache()
                 and not already_shown
                 and not qb_disabled):

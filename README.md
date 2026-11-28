@@ -33,8 +33,10 @@ identical to the original's (checked by equivalence tests, see
 - Everything is fail-open: without the binary, or on anything it is unsure about,
   the original Python code runs.
 - Only the Claude Code plugin is kept (CLI and desktop app, including the desktop
-  status bar). The Codex, Cowork, OpenCode, OpenClaw, Pi, Copilot, Cursor, Devin,
-  Hermes and Antigravity adapters and the original's release tooling are removed.
+  status bar). Every other runtime's adapters and the original's release tooling
+  are removed.
+- This fork is Claude Code only: Claude Code, Claude Cowork, Claude Code cloud and
+  Claude Desktop, with Claude models only.
 
 Everything below the install section is the original project's feature guide.
 
@@ -191,9 +193,9 @@ These ten rows are the ones where Token Optimizer is the only 🟢 in the row: w
 | User-tunable configuration | 🟢 137 code-referenced `TOKEN_OPTIMIZER_*` names, explicitly split into user-facing and internal controls; additive allowlist; `.contextignore` | 🟢 Documented configuration | 🟢 `config.toml` and environment controls | 🟢 Filter TOML | 🟢 Documented configuration | N/A |
 | Cache-safe | 🟢 Never modifies existing context prefix | 🟡 Proxy mode rewrites in-flight | 🟢 Pre-shell only | 🟢 Pre-shell only | 🟡 MCP overhead | 🟢 |
 | Zero baseline context overhead | 🟢 External process, no context injection | 🔴 Injects instructions | 🟢 Shell-level only | 🟢 Shell-level only | 🔴 MCP server overhead | 🟢 Native |
-| Zero runtime dependencies | 🟢 Pure stdlib (Python/TypeScript) | 🟡 Python + Rust + optional model | 🟢 Single Rust binary | 🟢 Single binary | 🟡 SQLite adapter required | 🟢 N/A |
+| Zero runtime dependencies | 🟢 Pure stdlib Python (optional native Go binary) | 🟡 Python + Rust + optional model | 🟢 Single Rust binary | 🟢 Single binary | 🟡 SQLite adapter required | 🟢 N/A |
 | Zero telemetry | 🟢 Nothing leaves the machine | 🟡 `HEADROOM_TELEMETRY` opt-in, off by default | 🟡 Opt-in | 🔴 Collects commands invoked, command arguments, exit codes, duration, CI attributes, IP | 🟡 Varies | 🟢 |
-| Multi-platform | 🟢 Claude Code, VS Code, Codex, OpenClaw, OpenCode, Hermes, Copilot, Cursor, Antigravity; Cowork experimental (unverified on a live build) | 🟢 Claude Code, Cursor, Codex, Aider, Copilot | 🟢 15 integrations | 🟡 Cursor, Claude Code, Copilot, Codex CLI | 🟢 17 integrations | 🔴 Claude Code only |
+| Multi-platform | 🔴 Claude Code only (CLI, VS Code, Desktop, cloud; Cowork experimental) | 🟢 Multiple agents | 🟢 15 integrations | 🟡 Several agents | 🟢 17 integrations | 🔴 Claude Code only |
 | Per-task model and effort advice | 🟢 `route` sizes the task before you spend | — | — | — | — | — |
 | Keep-Warm (cache TTL refresh) | 🟡 Automatic pings paused; manual desktop refresh available | 🔴 | 🔴 | — | 🔴 | 🔴 |
 | End-to-end task-outcome benchmark | 🟡 Controlled A/B on 7 real tasks (output tokens) + measured real-session with/without savings; pass-rate study not yet run | — | — | 🟢 Vendor reports Terminal-Bench 2.0 with the same pass rate and ~12% lower cost | — | N/A |
@@ -300,7 +302,7 @@ Disable: `TOKEN_OPTIMIZER_BASH_COMPRESS=0`
 
 You can extend the bash-compression allowlist with your own read-only commands
 and exclude commands you don't want compressed, via a TOML file at
-`<runtime-home>/token-optimizer/command-filters.toml` (override the path with
+`~/.claude/token-optimizer/command-filters.toml` (override the path with
 `TOKEN_OPTIMIZER_COMMAND_FILTERS`).
 
 ```toml
@@ -347,7 +349,7 @@ Disable: `TOKEN_OPTIMIZER_LOOP_DETECTION=0`
 
 ### UserPromptSubmit Hook
 
-Every prompt fires the `UserPromptSubmit` hook, which runs the per-turn work: prompt-continuity hint, verbosity steer, quality-cache warn tick, and (in remote/container/Cowork and Codex sessions) the once-per-session ensure-health, forced cache warm, and compact-restore pointer. These six subcommands share one `measure.py` import inside a single dispatcher (`hooks/userpromptsubmit_runner.py`), so one prompt spawns three processes, not eighteen. The dispatcher uses one shared deadline (18s, 2s margin under the 20s hooks.json timeout) with fair-share budgeting across subcommands, and buffers all stdout through a single emitter for controlled, host-consumable output.
+Every prompt fires the `UserPromptSubmit` hook, which runs the per-turn work: prompt-continuity hint, verbosity steer, quality-cache warn tick, and (in remote/container/Cowork sessions) the once-per-session ensure-health, forced cache warm, and compact-restore pointer. These six subcommands share one `measure.py` import inside a single dispatcher (`hooks/userpromptsubmit_runner.py`), so one prompt spawns three processes, not eighteen. The dispatcher uses one shared deadline (18s, 2s margin under the 20s hooks.json timeout) with fair-share budgeting across subcommands, and buffers all stdout through a single emitter for controlled, host-consumable output.
 
 Disable the entire `UserPromptSubmit` path: `TOKEN_OPTIMIZER_HOOKS_USERPROMPTSUBMIT=0`. Checked before `measure.py` is imported, so the opt-out costs zero per prompt. The other hook events (PreToolUse, PostToolUse, SessionStart, Stop, etc.) are unaffected.
 
@@ -628,7 +630,7 @@ python3 measure.py recommendations refresh    # re-measure now (bounded; locks a
 
 ### Fleet Auditor
 
-Scans across Claude Code, Codex, and custom transcript setups to find idle burns, model misrouting, and config bloat with dollar savings per finding.
+Scans across Claude Code and custom transcript setups to find idle burns, model misrouting, and config bloat with dollar savings per finding.
 
 ### CLAUDE.md Routing Injection
 
@@ -674,7 +676,7 @@ No. All hooks are non-blocking with fail-open design. If a Token Optimizer scrip
 <details>
 <summary><b>📦 Any runtime dependencies?</b></summary>
 
-No. Pure Python stdlib on Claude Code and Codex. TypeScript with zero runtime deps on OpenCode and OpenClaw.
+No. Pure Python stdlib. The native Go binary is optional; without it the Python code runs.
 
 </details>
 

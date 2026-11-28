@@ -2243,8 +2243,7 @@ def main():
     # R13a: independently re-validate the argv before running anything, so a
     # cached "always allow" on this wrapper's command prefix can never turn
     # bash_compress.py into an unguarded command runner. Exact same whitelist +
-    # dangerous-character gate the Antigravity / Copilot / Claude bridges apply
-    # before rewriting. A direct `bash_compress.py <anything-not-whitelisted>`
+    # dangerous-character gate the Claude bash hook applies before rewriting. A direct `bash_compress.py <anything-not-whitelisted>`
     # (or a hostile `rm -rf /`, `curl | sh`, etc.) is refused and spawns
     # nothing.
     #

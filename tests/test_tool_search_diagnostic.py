@@ -65,11 +65,6 @@ def test_no_credentials_or_raw_setting_leak():
     assert 'malformed-private-token' not in repr(row)
 
 
-@pytest.mark.parametrize('runtime', ['codex', 'opencode', 'cursor', 'hermes', 'pi'])
-def test_not_a_claim_about_other_runtimes(runtime):
-    assert check({'ANTHROPIC_BASE_URL': 'https://proxy.example'}, runtime=runtime) is None
-
-
 @pytest.mark.parametrize('url', ['not a url', 'https://[', 'http://api.anthropic.com', 'https://api.anthropic.com:1234'])
 def test_bad_or_nondefault_endpoint_not_treated_first_party(url):
     assert check({'ANTHROPIC_BASE_URL': url})[0] == '!!'

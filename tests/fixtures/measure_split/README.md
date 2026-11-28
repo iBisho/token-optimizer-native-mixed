@@ -1,7 +1,7 @@
 # Measure split proof
 
 `cases.json` inventories the command spellings, literal dispatch branches, output
-modes, native adapters, dashboard handlers, Node statusline, and the three hook
+modes, dashboard handlers, Node statusline, and the Claude Code and Cowork hook
 manifests. Its expectations must come from the unsplit BASE tree.
 
 The final BASE is **55da0b1179afa98455fa1b1c6e3dd372afa8ec3f** (5.13.64).
@@ -26,7 +26,7 @@ GitHub CI; local checks run one explicitly named test file at a time.
 
 Each case gets a fresh synthetic home and project with spaces and non-ASCII
 characters. Inputs include duplicate Claude requests and a sidechain, a midnight
-boundary, native session fixtures, unrelated settings, and a fake plugin tree.
+boundary, unrelated settings, and a fake plugin tree.
 Seeded cases add current-schema usage, savings, counted re-reads, a re-expansion
 debit, checkpoints, archives, and cache states. Separate cases exercise a legacy
 schema, a busy database, settings lock contention, and read-only settings.
@@ -52,15 +52,6 @@ paths or rounding prices. Database comparisons retain schema SQL and sorted tabl
 rows rather than comparing SQLite layout bytes. Five end-to-end planted mutations prove
 that a JSON field, dollar amount, statusline character, hook envelope or exit-code
 change is detected.
-
-Installed executable source is also checked against its input payload. Devin's
-required `_measure` refusal-root addition changes its installed source and that
-file's SHA commitment. Those two internal code artifacts remain in the raw
-captures. A separate check accepts only that AST change, uses the unchanged
-released installer renderer, verifies every manifest commitment, and compares
-all remaining manifest bytes exactly. User outputs, settings and errors have no
-such allowance. Negative controls reject wrong source, hashes, metadata and
-dollar figures.
 
 `measure_split_ci.py` checks the actual offline npm tarball, a read-only installed
 payload, the real CLI/hook launcher, BASE self-equality and candidate equality.

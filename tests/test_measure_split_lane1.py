@@ -232,8 +232,6 @@ def _edit(path, old, new):
 DRIFTS = {
     'completed body': ('_measure/pricing.py', '        return m.capitalize()\n', '        return m.upper()\n',
                        '_friendly_model: moved body drifted'),
-    'lost qualification': ('_measure/runtime.py', 'return _measure_facade.detect_runtime() == "codex" or',
-                           'return detect_runtime() == "codex" or', '_use_codex_session_adapter: moved body drifted'),
     'inherited canary body': ('_measure/pricing.py', '    full_input = int(input_tokens or 0)',
                               '    full_input = 1 + int(input_tokens or 0)', '_get_model_cost: moved body drifted'),
     'captured default': ('measure.py', "get_session_baselines, __name__, defaults=(10,))",
@@ -278,10 +276,6 @@ HOLES = {
     'default edit': (lambda s: _edit(s / 'measure.py', 'get_session_baselines, __name__, defaults=(10,))',
                                      'get_session_baselines, __name__, defaults=(11,))'),
                      'skills/token-optimizer/scripts/measure.py', 'get_session_baselines: facade binding drifted'),
-    'binding moved across init': (lambda s: _move_binding_above(s / 'measure.py', '_apply_bundled_prices',
-                                                                '_PROMO_MANAGED_OPENAI_KEYS = '),
-                                  'skills/token-optimizer/scripts/measure.py',
-                                  '_apply_bundled_prices: binding moved across 1 surrounding statement'),
     'extra provider statement': (lambda s: (s / '_measure/trends.py').write_text(
                                      (s / '_measure/trends.py').read_text(encoding='utf-8') + '\n_SHADOW_CACHE = {}\n',
                                      encoding='utf-8', newline='\n'),
@@ -339,22 +333,9 @@ def test_frozen_source_must_match_the_pinned_hash(mover, frozen, tmp_path):
         mover.frozen_source(copy)
 
 
+# A frozen BASE statement (the replay inputs are BASE-derived, not the working tree).
 PROMO = '_PROMO_MANAGED_OPENAI_KEYS = frozenset({"gpt-5.6-sol"})'
 PROMO_DRIFT = '_PROMO_MANAGED_OPENAI_KEYS = frozenset({"gpt-5.6-sol", "fixture-model"})'
-
-
-def test_changed_constant_outside_bindings_refuses_without_writes(mover, frozen, base, tmp_path):
-    """Reviewer case: a non-lane statement edited in the working tree must refuse."""
-    scripts = _tree_copy(tmp_path)
-    fragments = tmp_path / 'fragments.json'
-    shutil.copyfile(REPO / mover.WRITTEN[-1], fragments)
-    _edit(scripts / 'measure.py', PROMO, PROMO_DRIFT)
-    files = [scripts / 'measure.py', fragments] + [scripts / '_measure' / (m + '.py') for m in LANE_MODULES]
-    before = {path: path.read_bytes() for path in files}
-    with pytest.raises(mover.Refused, match='differs from the replayed move') as refused:
-        mover.run(scripts, fragments, log=_quiet, frozen=frozen, base=base)
-    assert 'is not the frozen BASE statement' in str(refused.value)
-    assert {path: path.read_bytes() for path in files} == before
 
 
 def test_changed_constant_in_the_replay_inputs_refuses(mover, frozen, base):
@@ -396,14 +377,6 @@ def test_duplicate_body_refuses(mover, tmp_path):
 
 # --- live facade lookups (KTD1) --------------------------------------------
 
-def test_same_domain_pricing_helper_patch_and_undo(m, monkeypatch):
-    original = m._pricing_tier_label('anthropic')
-    with monkeypatch.context() as patch:
-        patch.setattr(m, 'detect_runtime', lambda: 'codex')
-        assert m._pricing_tier_label('anthropic') == 'OpenAI API pricing for recognized Codex models'
-    assert m._pricing_tier_label('anthropic') == original
-
-
 def test_moved_pricing_reads_live_cost_helper(m, monkeypatch):
     fake = Mock(return_value=4.5)
     monkeypatch.setattr(m, '_get_model_cost', fake)
@@ -417,13 +390,6 @@ def test_moved_pricing_reads_live_config_and_shared_tiers(m, monkeypatch):
     monkeypatch.setitem(m.PRICING_TIERS, 'fixture-tier', {'label': 'Fixture'})
     assert m._load_pricing_tier() == 'fixture-tier'
     assert m._pricing_tier_label('fixture-tier') == 'Fixture'
-
-
-def test_runtime_adapter_switch_follows_patched_detector(m, monkeypatch):
-    monkeypatch.setattr(m, 'detect_runtime', lambda: 'codex')
-    assert m._use_codex_session_adapter() is True
-    monkeypatch.setattr(m, 'detect_runtime', lambda: 'claude')
-    assert m._use_codex_session_adapter() is False
 
 
 def test_trends_connection_follows_rebound_db_path(m, monkeypatch, tmp_path):

@@ -46,25 +46,6 @@ def test_every_claude_card_is_reachable_by_its_model_id(model_id, key):
     assert fleet._pricing_key(model_id) == key.replace("_", "-")
 
 
-# Deliberate aliases: OpenAI names Sol the default 5.6, so the bare id bills
-# as Sol (and follows Sol's dated promo switch).
-OPENAI_ALIASES = {"gpt-5.6": "gpt-5.6-sol"}
-
-
-@pytest.mark.parametrize("key", sorted(PRICES["openai"]))
-def test_every_openai_card_is_reachable(key):
-    expected = OPENAI_ALIASES.get(key, key)
-    assert measure._normalize_openai_model_name(key) == expected
-    assert measure._normalize_openai_model_name(key + "-2099-01-01") == expected
-    if key not in OPENAI_ALIASES:
-        assert fleet._pricing_key(key) == key
-
-
-@pytest.mark.parametrize("key", sorted(PRICES["gemini"]))
-def test_every_gemini_card_is_reachable(key):
-    assert measure._normalize_gemini_model_name(key) == key
-
-
 @pytest.mark.parametrize("model_id, key", list(_claude_ids()))
 def test_billed_rate_is_the_cards_own_rate(model_id, key):
     card = PRICES["anthropic"][key]

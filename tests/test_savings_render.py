@@ -22,10 +22,9 @@ const document = {getElementById: () => el};
 const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const runwayCardHtml = () => '';
 const tokensSavedCardHtml = () => '';
-const isCodex = false;
 const runtimeLabel = 'Claude Code';
 '''
-    helper = html[html.index('function tokenSplitText('):html.index('function hostRefreshHtml(')]
+    helper = html[html.index('function tokenSplitText('):html.index('function getComponentDetails(')]
     script = prefix + helper + body + '\nrenderSavings(); process.stdout.write(el.innerHTML);'
     # Windows limits CreateProcess command lines to about 32 KiB. Send the
     # extracted renderer over stdin so the test exercises the real code there.

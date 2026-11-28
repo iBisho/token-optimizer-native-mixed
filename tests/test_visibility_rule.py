@@ -394,13 +394,9 @@ class TestBuildOutputCompressVisibility:
 
 class TestReplayV2ShipGateRegressions:
     def test_subagent_cap_removed_everywhere(self):
-        import devin_source
-        import hermes_install
         import measure
 
         assert not (SCRIPTS / "subagent_result_cap.py").exists()
-        assert "subagent_result_cap" not in devin_source.REPO_MODULES
-        assert "subagent_result_cap.py" not in hermes_install._ENGINE_SCRIPTS
         assert "subagent_cap" not in measure._SAVINGS_CATEGORY_LABELS
 
     def test_bash_compress_pipeline_critical_lines_and_exact_hidden_count(self):
@@ -472,7 +468,7 @@ class TestReplayV2ShipGateRegressions:
         assert "4 preamble lines omitted (lines 11-15)" in comp
 
     def test_short_search_with_pointer_larger_than_raw_passes_through_verbatim(self, monkeypatch, tmp_path):
-        # Regression for test_hermes_search_recovery[True]: 40 tiny lines (342 chars).
+        # Regression: 40 tiny lines (342 chars).
         raw = "".join(f"./{f}:{i}:q\n" for f in ("a", "b") for i in range(1, 21))
         out = _run_bash_hook(monkeypatch, tmp_path, "grep -rn needle .", raw)
         assert out is None or out == raw

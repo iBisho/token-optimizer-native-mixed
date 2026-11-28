@@ -291,7 +291,6 @@ def test_run_py_consent_rejects_foreign_claude_plugin_data(monkeypatch, tmp_path
 
     monkeypatch.setenv("CLAUDE_PLUGIN_DATA", str(foreign))
     monkeypatch.delenv("TOKEN_OPTIMIZER_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     # Windows resolves home via USERPROFILE (+ HOMEDRIVE/HOMEPATH), not HOME,

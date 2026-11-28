@@ -265,7 +265,7 @@ def test_generation_rate_cards(tmp_path, monkeypatch):
 
 
 def test_browser_opener_is_detached_from_the_terminal(tmp_path, monkeypatch):
-    """#199: a TUI host (OpenCode) must never receive the browser's output."""
+    """#199: a TUI host must never receive the browser's output."""
     measure = _load(tmp_path, monkeypatch)
     seen = {}
 

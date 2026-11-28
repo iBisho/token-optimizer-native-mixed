@@ -50,7 +50,7 @@ def story(data):
 def _harness(fn_start, fn_end, call_js, data, with_story=True):
     html = TEMPLATE.read_text()
     body = html[html.index(fn_start):html.index(fn_end)]
-    helper = html[html.index('function tokenSplitText('):html.index('function hostRefreshHtml(')]
+    helper = html[html.index('function tokenSplitText('):html.index('function getComponentDetails(')]
     if with_story:
         helper = dashboard_assets.inline(helper, ASSETS)
     prefix = ('const data = JSON.parse(process.argv[2]);\n'
@@ -171,7 +171,7 @@ def routed(share=0.95):
 
 
 @pytest.mark.parametrize('savings', [
-    {}, {'session_effect': None}, {'session_effect': {'available': False, 'reason': 'codex'}},
+    {}, {'session_effect': None}, {'session_effect': {'available': False, 'reason': 'no_data'}},
     {'session_effect': {'available': True}},
     {'session_effect': {'available': True, 'per_session': 'junk', 'coverage': 7}, 'action_savings': None,
      'structural_detail': {'method': 'trim_ledger', 'trims': [None, {}]}, 'model_routing': []},
@@ -589,7 +589,7 @@ def _trends_cache_card(cache_health, pop):
     start = html.index("    var eligibleCacheHit = Number(pop.cache_eligible_main_hit_rate);")
     end = html.index("    var tokenBreakdownNote")
     prefix = ('const data = JSON.parse(process.argv[2]); const t = data.trends; const pop = t.population_metrics;\n'
-              "const isCodex = false; const avgCacheHit = 'N/A';\n")
+              "const avgCacheHit = 'N/A';\n")
     return _node(prefix + html[start:end] + '\nprocess.stdout.write(JSON.stringify([String(avgCacheDisplay), cacheLabel]));', data)
 
 
@@ -666,10 +666,10 @@ def test_no_routing_estimate_means_no_card_for_any_basis():
 
 
 
-@pytest.mark.parametrize('user', ['none', 'sonnet_only', 'non_anthropic'])
+@pytest.mark.parametrize('user', ['none', 'sonnet_only', 'opus_heavy_no_number'])
 def test_no_routing_card_without_a_routing_number(user):
     s = full()
-    s['model_routing'].update(baseline_opus_share=0.0 if user != 'non_anthropic' else 0.9, realized_cost_usd=0.0,
+    s['model_routing'].update(baseline_opus_share=0.0 if user != 'opus_heavy_no_number' else 0.9, realized_cost_usd=0.0,
                               baseline_source=None if user == 'none' else 'history', potential_cost_usd=0)
     s['since_install']['all_in']['components_usd']['routing_estimated'] = 0
     s['since_install']['all_in']['routing_baseline_source'] = None

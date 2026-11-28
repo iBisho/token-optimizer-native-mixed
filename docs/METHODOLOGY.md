@@ -38,8 +38,8 @@ section 1 are enforced by tests; a rule without a test is a wish.
 - **Rates.** Published API rates per model and token class (section 1, R9). On a flat
   plan, dollars mean capacity freed inside your limits, not cash refunded.
 - **Exact model first.** A row is priced at the model it ran on, matched by exact id or
-  dated snapshot (`_match_price_alias`). Route prefixes such as Bedrock, Vertex,
-  OpenRouter or Copilot are stripped first.
+  dated snapshot (`_match_price_alias`). Route prefixes such as Bedrock, Vertex
+  or OpenRouter are stripped first.
 - **Session mix when the row has no model.** Older rows without a model use the model
   mix that session recorded.
 - **Unknown stays unknown (R10).** No family or "default" fallback price.
@@ -195,9 +195,7 @@ break-even turns (`ceil(one_time / per_turn)`), labelled `est.`; no horizon is
 assumed, so no session-total dollar figure is claimed. When the per-turn saving
 is zero or negative the message omits the dollar clause rather than inventing a
 payback period.
-The lean-block floor used by OpenCode is a lower bound on rebuild size, making
-per-turn savings an upper bound and payback turns a lower bound. The Python
-nudge stays within 160 characters and does not claim a checkpoint was saved.
+The nudge stays within 160 characters and does not claim a checkpoint was saved.
 
 ---
 
@@ -314,15 +312,13 @@ correction. Plan-window figures still use their own reset boundaries.
   settings and raw savings/compression event dates stay intact. Retention
   follows ingestion time, so repairing an old activity date does not itself
   evict the session.
-- OpenCode retains recording time as metadata and stores model buckets by UTC
-  activity day. Its dashboard and savings windows use those slices; unknown
-  timestamps remain incomplete. Python uses local calendar days. Baseline and
-  recent populations count distinct sessions after selecting activity, so crossing
-  midnight cannot manufacture extra sessions.
+- Windows use local calendar days. Baseline and recent populations count distinct
+  sessions after selecting activity, so crossing midnight cannot manufacture extra
+  sessions.
 
 Regression coverage: `test_activity_dating.py`, `test_usage_counted_once.py`,
-`test_dashboard_data.py`, `test_session_cost.py`, `test_savings_invariants.py`,
-`test_trends_window_filter.py` and OpenCode's `trends.activity-dating.test.ts`.
+`test_dashboard_data.py`, `test_session_cost.py`, `test_savings_invariants.py`
+and `test_trends_window_filter.py`.
 
 ---
 
@@ -368,7 +364,7 @@ Recovery evidence remains provisional and its public panel remains observational
   **current** context tokens from real telemetry (`_absolute_context_tokens`).
   Missing or contradictory telemetry means no recommendation. The score
   itself still prints below 300K; only the remedy is gated. On windows of
-  200K or less, including default Sonnet and most Codex/Cursor sessions,
+  200K or less, including default Sonnet sessions,
   compact and fresh-session remedies therefore never appear.
 - **Advisories are bookkeeping, not savings.** `context_advisory_shadow` and
   `context_size_advisory` belong to `_NON_SAVINGS_COMPRESSION_FEATURES` and
@@ -395,11 +391,9 @@ Recovery evidence remains provisional and its public panel remains observational
   Next Action (or labelled last assistant statement), **4,000** for the body and
   **1,500** for provenance-tagged earlier facts, plus truncation markers and fences.
   The estimated `checkpoint_restore` credit is sized from the working set, not from
-  this payload length. This task-state path serves Claude Code, Codex, Cowork and
-  Hermes. OpenCode and OpenClaw retain their own checkpoint implementations; this
-  task-state change is not ported to them.
+  this payload length. This task-state path serves Claude Code and Cowork.
 - The latest redacted user message is capped at **4,000 characters** in the
-  active-task field for Claude Code and Codex. Constraint extraction still scans
+  active-task field. Constraint extraction still scans
   the full message, including constraints after that cap. `make` contributes a
   verified fact only with an explicit test/check/build/lint/all target and a
   passing result marker.

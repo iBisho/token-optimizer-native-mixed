@@ -60,7 +60,6 @@ _COWORK_ENV = (
 def _reset_cowork_env(monkeypatch):
     for var in _COWORK_ENV:
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("TOKEN_OPTIMIZER_NO_PROC_SCAN", "1")
     _cache_clear(runtime_env.is_cowork)
     _cache_clear(runtime_env.is_claude_code_cloud)
     _cache_clear(runtime_env.remote_host)
@@ -253,13 +252,6 @@ def test_emit_additional_context_passthrough_when_already_enveloped(capsys):
     assert json.loads(out) == json.loads(pre)
 
 
-def test_codex_wrapper_is_alias_of_shared_emitter(capsys):
-    measure._emit_codex_session_start("codex text")
-    obj = json.loads(capsys.readouterr().out.strip())
-    assert obj["hookSpecificOutput"]["hookEventName"] == "SessionStart"
-    assert obj["hookSpecificOutput"]["additionalContext"] == "codex text"
-
-
 # --------------------------------------------------------------------------- #
 # single per-session state dir in Cowork
 # --------------------------------------------------------------------------- #
@@ -302,7 +294,6 @@ def _run_state_probe(tmp_path, *, cowork):
         "PYTHONPATH": str(SCRIPTS),
         "CLAUDE_PLUGIN_DATA": str(pdata),
         "CLAUDECODE": "1",
-        "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1",
     }
     if cowork:
         env["CLAUDE_PLUGIN_ROOT"] = str(home / ".claude" / "plugins" / "synced" / "acct" / "token-optimizer")

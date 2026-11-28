@@ -7,8 +7,7 @@ def _get_model_cost(model, input_tokens, output_tokens, cache_read=None, cache_c
                     cache_create_1h=None, cache_create_5m=None, per_request=None):
     """Calculate USD cost for a given model and token counts using the active pricing tier.
 
-    Returns cost in USD. OpenAI/Codex and Gemini models use provider-specific
-    rate cards; Claude models use the selected Claude provider tier.
+    Returns cost in USD. Claude models use the selected Claude provider tier.
 
     For Claude models, cache_create tokens are priced by TTL tier when the split is known:
       - cache_create_1h: 1-hour TTL writes (2x input rate, e.g. $10/MTok for Opus)
@@ -28,28 +27,12 @@ def _get_model_cost(model, input_tokens, output_tokens, cache_read=None, cache_c
 
     full_input = int(input_tokens or 0) + int(cache_read or 0) + int(cache_create or 0)
 
-    for norm_fn, pricing, lc_pricing, lc_threshold in (
-        (_measure_facade._normalize_openai_model_name, _measure_facade.OPENAI_MODEL_PRICING, _measure_facade.OPENAI_LONG_CONTEXT_PRICING, _measure_facade.OPENAI_LONG_CONTEXT_INPUT_THRESHOLD),
-        (_measure_facade._normalize_gemini_model_name, _measure_facade.GEMINI_MODEL_PRICING, _measure_facade.GEMINI_LONG_CONTEXT_PRICING, _measure_facade.GEMINI_LONG_CONTEXT_INPUT_THRESHOLD),
-    ):
-        key = norm_fn(model)
-        if key:
-            rates = pricing[key]
-            if full_input > lc_threshold and key in lc_pricing:
-                rates = lc_pricing[key]
-            return (
-                input_tokens * rates["input"] / 1e6
-                + output_tokens * rates["output"] / 1e6
-                + cache_read * rates["cache_read"] / 1e6
-                + cache_create * rates.get("cache_write", 0) / 1e6
-            )
-
     normalized = _measure_facade._claude_price_key(model, tier_data["claude_models"]) if model else None
     if normalized and normalized in tier_data["claude_models"]:
         rates = tier_data["claude_models"][normalized]
         lc_models = tier_data.get("claude_models_lc") or {}
     else:
-        # Non-Claude model: use Anthropic tier rates for Claude, skip for others
+        # Not in the selected tier: fall back to the Anthropic tier, skip unknown models
         rates = _measure_facade.PRICING_TIERS["anthropic"]["claude_models"].get(normalized or "", None)
         lc_models = _measure_facade.PRICING_TIERS["anthropic"].get("claude_models_lc") or {}
         if rates is None:
@@ -138,27 +121,6 @@ def _apply_sonnet_intro_pricing(as_of=None):
     return True
 
 
-def _apply_gpt56_sol_promo_pricing(as_of=None):
-    """Swap the gpt-5.6-sol card to the promotional rate while it is in effect.
-
-    Idempotent (always recomputes from the canonical standard card, so repeated
-    calls / a date change are safe). Returns True when the promotional rate is
-    active. A naive `as_of` (or env date) is interpreted as UTC so the boundary
-    compares apples to apples.
-    """
-    _measure_facade = _compat.facade()
-    d = as_of or _measure_facade._pricing_as_of()
-    if d.tzinfo is None:
-        d = d.replace(tzinfo=_measure_facade.timezone.utc)
-    if d < _measure_facade._GPT56_SOL_PROMO_UNTIL:
-        _measure_facade.OPENAI_MODEL_PRICING["gpt-5.6-sol"] = dict(_measure_facade._GPT56_SOL_PROMO)
-        _measure_facade.OPENAI_LONG_CONTEXT_PRICING["gpt-5.6-sol"] = dict(_measure_facade._GPT56_SOL_LC_PROMO)
-        return True
-    _measure_facade.OPENAI_MODEL_PRICING["gpt-5.6-sol"] = dict(_measure_facade._GPT56_SOL_STANDARD)
-    _measure_facade.OPENAI_LONG_CONTEXT_PRICING["gpt-5.6-sol"] = dict(_measure_facade._GPT56_SOL_LC_STANDARD)
-    return False
-
-
 def _clean_price_cards(section):
     """Keep only well-formed cards: safe key, finite non-negative rates, input+output present."""
     _measure_facade = _compat.facade()
@@ -222,18 +184,6 @@ def _apply_bundled_prices(path=None):
         lc_table = tier.setdefault("claude_models_lc", {})
         for key, card in claude_lc.items():
             lc_table[key] = {f: round(v * mult, 6) for f, v in card.items()}
-    for table, section in ((_measure_facade.OPENAI_MODEL_PRICING, "openai"),
-                           (_measure_facade.OPENAI_LONG_CONTEXT_PRICING, "openai_long_context"),
-                           (_measure_facade.GEMINI_MODEL_PRICING, "gemini"),
-                           (_measure_facade.GEMINI_LONG_CONTEXT_PRICING, "gemini_long_context")):
-        for key, card in _measure_facade._clean_price_cards(doc.get(section)).items():
-            # The dated promo switch owns this card, so the swap back to the
-            # standard rate still happens on its date whatever the feed says.
-            if key in _measure_facade._PROMO_MANAGED_OPENAI_KEYS:
-                continue
-            card.setdefault("cache_read", card["input"])
-            card.pop("cache_write_1h", None)
-            table[key] = card
     _measure_facade.BUNDLED_PRICES_STATUS.update(loaded=True, generated_at=doc.get("generated_at"))
     return True
 
@@ -242,24 +192,16 @@ def _resolve_cache_profile(model, runtime=None):
     """Resolve a model id (+ runtime) to its provider cache profile.
 
     Returns the (profile_key, profile_dict). Pure lookup, never raises.
-    Resolution: OpenAI/Gemini/code review model families first (provider-specific
-    rate cards already recognize these), then Claude (Claude Code vs raw API by
-    runtime), else the honest "unknown/none" profile.
+    Resolution: Claude (Claude Code vs raw API by runtime), else the honest
+    "unknown/none" profile.
     """
     _measure_facade = _compat.facade()
-    if _measure_facade._normalize_openai_model_name(model):
-        return "openai", _measure_facade.PROVIDER_CACHE_PROFILES["openai"]
-    if _measure_facade._normalize_gemini_model_name(model):
-        return "gemini", _measure_facade.PROVIDER_CACHE_PROFILES["gemini"]
-    value = _measure_facade._strip_provider_prefixes(model) if model else ""
-    if value.startswith("deepseek"):
-        return "deepseek", _measure_facade.PROVIDER_CACHE_PROFILES["deepseek"]
     if _measure_facade._normalize_model_name(model) in ("fable", "opus", "sonnet", "haiku"):
         if runtime == "claude":
             # Claude Code: the platform requests a 1h cache (no user knob).
             return "claude_code", _measure_facade.PROVIDER_CACHE_PROFILES["claude_code"]
-        # Raw Anthropic API/SDK/harness session (e.g. Hermes -> Anthropic): the
-        # 5-min default applies and the user can set a 1h cache_control.
+        # Raw Anthropic API/SDK/harness session: the 5-min default applies and
+        # the user can set a 1h cache_control.
         return "anthropic_api", _measure_facade.PROVIDER_CACHE_PROFILES["anthropic_api"]
     return "unknown", _measure_facade.PROVIDER_CACHE_PROFILES["unknown"]
 
@@ -307,8 +249,6 @@ def _load_pricing_tier():
 
 def _pricing_tier_label(tier):
     _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() == "codex":
-        return "OpenAI API pricing for recognized Codex models"
     return _measure_facade.PRICING_TIERS.get(tier, {}).get("label", "Anthropic API")
 
 
@@ -321,10 +261,6 @@ def _save_pricing_tier(tier):
 def _is_priced_model(model, tier=None):
     """True when Token Optimizer has an exact rate card for this model id."""
     _measure_facade = _compat.facade()
-    if _measure_facade._normalize_openai_model_name(model):
-        return True
-    if _measure_facade._normalize_gemini_model_name(model):
-        return True
     if tier is None:
         tier = _measure_facade._load_pricing_tier()
     tier_data = _measure_facade.PRICING_TIERS.get(tier, _measure_facade.PRICING_TIERS["anthropic"])
@@ -367,50 +303,6 @@ def _match_price_alias(value, table):
     return hit
 
 
-def _normalize_openai_model_name(model):
-    """Return a priced OpenAI model id, or None when we cannot price exactly."""
-    _measure_facade = _compat.facade()
-    if not model:
-        return None
-    value = _measure_facade.re.sub(r"[\s_]+", "-", _measure_facade._strip_provider_prefixes(model))
-    if not value or value in {"codex", "openai", "unknown"}:
-        return None
-    if value in ("gpt-5.6", "gpt-5.6-sol-pro"):
-        return "gpt-5.6-sol"  # bare alias: OpenAI's docs name Sol the default 5.6; "Sol Pro" is its marketing name
-    # Every priced id is an alias, longest first so "gpt-5.4-mini" wins over
-    # "gpt-5.4" and dated snapshots ("gpt-5.4-2026-03-05") map to their base.
-    alias = _measure_facade._match_price_alias(value, _measure_facade.OPENAI_MODEL_PRICING)
-    if alias == "gpt-5.6":
-        return "gpt-5.6-sol"  # dated bare-5.6 ids follow the same Sol default
-    if alias:
-        return alias
-    if _measure_facade.re.fullmatch(r"gpt-5\.6(?:" + _measure_facade._PRICE_SNAPSHOT_RE.pattern + ")", value):
-        return "gpt-5.6-sol"
-    return None
-
-
-def _normalize_gemini_model_name(model):
-    """Return a priced Gemini model id, or None when we cannot price exactly."""
-    _measure_facade = _compat.facade()
-    if not model:
-        return None
-    value = _measure_facade._strip_provider_prefixes(model)
-    if not value.startswith("gemini-"):
-        return None
-    if value.startswith("gemini-2.0"):
-        if value not in _measure_facade._GEMINI_DEPRECATION_WARNED:
-            _measure_facade._GEMINI_DEPRECATION_WARNED.add(value)
-            print(f"[Token Optimizer] WARNING: {value} was deprecated June 1, 2026. Migrate to gemini-2.5-flash or gemini-3.5-flash.", file=_measure_facade.sys.stderr)
-        return None
-    hit = _measure_facade._match_price_alias(value, _measure_facade.GEMINI_MODEL_PRICING)
-    if hit:
-        return hit
-    # A preview build of a priced model ("-preview", "-preview-05-20",
-    # "-preview-09-2025") is the same model; any other variant is not.
-    base = _measure_facade.re.sub(r"-preview(?:-\d{2}-\d{2,4})?$", "", value)
-    return _measure_facade._match_price_alias(base, _measure_facade.GEMINI_MODEL_PRICING) if base != value else None
-
-
 def _resolve_session_model(session_id=None):
     """Return the dominant normalized model name for cost attribution.
 
@@ -423,17 +315,6 @@ def _resolve_session_model(session_id=None):
     Never raises. Always returns a normalized name ("opus"|"sonnet"|"haiku"|"sonnet" default).
     """
     _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() == 'codex':
-        # Claude message.model/environment/defaults are not Codex telemetry.
-        # Do not cache across model switches, or borrow another task's model.
-        path = _measure_facade.codex_session.find_session_jsonl_by_id(session_id) if session_id else None
-        model = None
-        if path:
-            for record in _measure_facade.codex_session._iter_json_records(path):
-                candidate = _measure_facade.codex_session._extract_model(_measure_facade.codex_session._payload(record))
-                if candidate:
-                    model = candidate
-        return model or (None if session_id else _measure_facade._codex_config_model()) or 'unknown'
     cache_key = session_id or "__env_or_recent__"
     if cache_key in _measure_facade._RESOLVED_MODEL_CACHE:
         return _measure_facade._RESOLVED_MODEL_CACHE[cache_key]
@@ -471,19 +352,13 @@ def _resolve_session_model(session_id=None):
         except (OSError, PermissionError):
             pass
 
-    # 2. Try CLAUDE_MODEL env var — but only for Claude-family runtimes. A
-    # foreign runtime (cursor, grok, opencode, copilot, antigravity) running
-    # on a host that also has CLAUDE_MODEL set would otherwise be priced at
-    # Claude model rates, the exact cross-runtime leak the isolation pass
-    # closes for detect_context_window() and quick_scan().
+    # 2. Try CLAUDE_MODEL env var
     if not result:
-        _rt = _measure_facade.detect_runtime()
-        if _rt in ("claude", "hermes"):
-            env_model = _measure_facade.os.environ.get("CLAUDE_MODEL") or _measure_facade.os.environ.get("ANTHROPIC_MODEL")
-            if env_model:
-                norm = _measure_facade._normalize_model_name(env_model)
-                if norm in ("opus", "sonnet", "haiku"):
-                    result = norm
+        env_model = _measure_facade.os.environ.get("CLAUDE_MODEL") or _measure_facade.os.environ.get("ANTHROPIC_MODEL")
+        if env_model:
+            norm = _measure_facade._normalize_model_name(env_model)
+            if norm in ("opus", "sonnet", "haiku"):
+                result = norm
 
     # 3. Try trends DB for most-recent dominant model
     if not result:
@@ -595,53 +470,11 @@ def _cost_from_model_breakdown(model_usage_breakdown, tier=None, cache_create_1h
     return total
 
 
-def _resolve_platform_models(runtime):
-    """Resolve a platform's real tier->model ladder from ITS OWN config, or None.
-
-    Only user-configured platforms need this; None means "use the routing table".
-    - opencode: reads opencode.json (`model` / `small_model`, provider-qualified).
-      small_model -> budget, model -> mid/capable/frontier. Absent field or
-      unreadable config -> None (table fallback).
-    - hermes: a Claude runtime with no per-tier model config, so the Claude ladder
-      in the table is already correct -> None.
-    Never raises.
-    """
-    _measure_facade = _compat.facade()
-    try:
-        if runtime != "opencode":
-            return None
-        from runtime_env import opencode_config_home
-        cfg_path = opencode_config_home() / "opencode.json"
-        if not cfg_path.is_file():
-            return None
-        with cfg_path.open("r", encoding="utf-8") as handle:
-            cfg = _measure_facade.json.load(handle)
-        if not isinstance(cfg, dict):
-            return None
-
-        def _leaf(value):
-            # "anthropic/claude-sonnet-4" -> "claude-sonnet-4"; keep advisory-friendly.
-            _measure_facade = _compat.facade()
-            if not (isinstance(value, str) and value.strip()):
-                return None
-            return value.strip().rsplit("/", 1)[-1]
-
-        main = _leaf(cfg.get("model"))
-        small = _leaf(cfg.get("small_model")) or main
-        main = main or small
-        if not main:
-            return None
-        return {"budget": small, "mid": main, "capable": main, "frontier": main}
-    except Exception:
-        return None
-
-
 def _cmd_route(args):
     """Recommend a model and reasoning effort for a task on the CURRENT platform.
 
-    Works on every supported runtime (it reads only the task text and the
-    detected platform, never the Claude tree), so it is intentionally NOT a
-    Claude-targeting command. Fails open to a safe middle recommendation.
+    Reads only the task text and the detected platform, never the Claude tree.
+    Fails open to a safe middle recommendation.
     """
     _measure_facade = _compat.facade()
     import json as _json
@@ -661,19 +494,16 @@ def _cmd_route(args):
     _rt = _measure_facade.detect_runtime()
     try:
         import routing_advisor
-        rec = routing_advisor.recommend(task, _rt, models=_measure_facade._resolve_platform_models(_rt))
+        rec = routing_advisor.recommend(task, _rt)
     except Exception as _e:
         # Router module unavailable: a real, non-cheap default with the same
         # keys as a normal recommendation so JSON consumers never KeyError.
-        # Model name comes from the platform's own ladder, never a hardcoded
-        # Claude tier under a non-Claude runtime.
         _mid = "sonnet"
         try:
             _row = routing_advisor.ROUTING_TABLES.get(_rt) or routing_advisor._GENERIC_ROW
             _mid = _row["models"]["mid"]
         except Exception:
-            if _rt == "codex":
-                _mid = "gpt-5.6-terra"
+            pass
         rec = {
             "model": _mid, "effort": "medium", "significance": "standard",
             "confidence": "low", "category": "simple", "tier": "mid",
@@ -705,12 +535,11 @@ def generate_model_routing_block(trends=None):
 
     runtime = _measure_facade.detect_runtime()
     row = routing_advisor.platform_row(runtime)
-    resolved = _measure_facade._resolve_platform_models(runtime)
-    models = resolved if isinstance(resolved, dict) else row["models"]
+    models = row["models"]
 
-    easy_m, easy_e = routing_advisor.baseline("easy", runtime, models=resolved)
-    std_m, std_e = routing_advisor.baseline("standard", runtime, models=resolved)
-    hard_m, hard_e = routing_advisor.baseline("hard", runtime, models=resolved)
+    easy_m, easy_e = routing_advisor.baseline("easy", runtime)
+    std_m, std_e = routing_advisor.baseline("standard", runtime)
+    hard_m, hard_e = routing_advisor.baseline("hard", runtime)
     knob = row["effort_knob"]
 
     lines = [
@@ -880,120 +709,11 @@ def _detect_explicit_ttl(turns, tier_data, profile, dominant_model=None, detail_
     return tokens, cost, recoverable, bool(events)
 
 
-def _detect_automatic_collapse(turns, profile, dominant_model=None, detail_out=None):
-    """automatic_discount / explicit_storage detector (OpenAI, Gemini, code review).
-
-    These providers never emit a cache-CREATION event; the cache is automatic and
-    cached reads are discounted. Expiry shows up as a COLLAPSE in the cached/prompt
-    ratio: turn N has a healthy cached ratio, the gap to turn N+1 exceeds the
-    profile TTL, and turn N+1's cached ratio collapses while its prompt size stays
-    comparable. The collapsed (lost) cached tokens are re-billed at the FULL input
-    rate instead of the discounted cached rate.
-
-    waste_cost = lost_cached_tokens * (input_rate - cached_rate).
-    For these providers the recoverable value EQUALS the waste cost (resuming
-    within the cache window would have avoided the full premium; there is no
-    extra-write premium to net out as in the explicit_ttl 1h counterfactual).
-
-    Returns (wasted_tokens, wasted_cost_usd, recoverable_usd, had_waste).
-    """
-    _measure_facade = _compat.facade()
-    ttl = profile.get("effective_ttl_seconds") or 300
-    session_waste_tokens = 0
-    session_waste_cost = 0.0
-    had = False
-
-    prev = None
-    for turn in turns:
-        cr = int(turn.get("cache_read", 0) or 0)
-        inp = int(turn.get("input_tokens", 0) or 0)  # total billed input (incl. cached)
-        prompt = max(inp, cr)  # turn's prompt size (input_tokens already includes cached)
-        ratio = (cr / prompt) if prompt > 0 else 0.0
-        if prev is not None:
-            gap = turn.get("gap_since_prev_seconds")
-            # Codex turns carry timestamps but not a precomputed gap; derive it.
-            if gap is None:
-                gap = _measure_facade._gap_seconds(prev.get("timestamp"), turn.get("timestamp"))
-            prev_cr = int(prev.get("cache_read", 0) or 0)
-            prev_inp = int(prev.get("input_tokens", 0) or 0)
-            prev_prompt = max(prev_inp, prev_cr)
-            prev_ratio = (prev_cr / prev_prompt) if prev_prompt > 0 else 0.0
-            if (
-                gap is not None
-                and gap > ttl
-                and prev_ratio >= _measure_facade._CACHE_COLLAPSE_HEALTHY_RATIO
-                and ratio < _measure_facade._CACHE_COLLAPSE_THRESHOLD_RATIO
-                and prompt >= _measure_facade._CACHE_COLLAPSE_PROMPT_COMPARABLE_FRACTION * prev_prompt
-            ):
-                # Lost cached tokens = what WOULD have been cached at the prior
-                # healthy ratio but now reads as fresh input.
-                # W1: the recoverable cached prefix can never exceed what the
-                # PREVIOUS turn actually had cached (prev_cr). prev_ratio*prompt
-                # extrapolates the prior hit-rate onto this (possibly larger)
-                # turn, which can overstate the lost volume when the prompt grew;
-                # cap at the real prior cached volume so waste stays grounded.
-                lost = min(int(prev_ratio * prompt) - cr, prev_cr)
-                if lost > 0:
-                    # W2: turns may omit `model` (e.g. a tool-result-only turn);
-                    # fall back to the session's dominant model for rate lookup
-                    # so the rate is found instead of the pair being dropped.
-                    rr = _measure_facade._input_and_cached_read_rates(turn.get("model") or dominant_model)
-                    if rr is not None:
-                        input_rate, cached_rate = rr
-                        premium = lost * (input_rate - cached_rate) / 1e6
-                        session_waste_tokens += lost
-                        session_waste_cost += max(0.0, premium)
-                        had = True
-                        if detail_out is not None and gap > detail_out.get("max_gap", 0):
-                            detail_out["max_gap"] = gap  # W8: widest collapse gap
-        prev = turn
-
-    # For automatic-discount providers, recoverable == waste (no extra-write
-    # premium to net out; staying within the window avoids the whole delta).
-    return session_waste_tokens, session_waste_cost, session_waste_cost, had
-
-
-def _gap_seconds(ts_a, ts_b):
-    """Seconds between two ISO/epoch timestamps, or None if unparseable."""
-    _measure_facade = _compat.facade()
-    def _parse(ts):
-        _measure_facade = _compat.facade()
-        if ts is None:
-            return None
-        if isinstance(ts, (int, float)):
-            return float(ts)
-        s = str(ts).strip()
-        if not s:
-            return None
-        try:
-            if s.endswith("Z"):
-                s = s[:-1] + "+00:00"
-            dt = _measure_facade.datetime.fromisoformat(s)
-            # W3: a tz-NAIVE ISO timestamp would otherwise be interpreted in the
-            # host's LOCAL zone by .timestamp(), so two naive stamps compared
-            # across a DST shift (or on a non-UTC host) would yield a wrong gap.
-            # Force UTC for naive values; aware values keep their own offset.
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=_measure_facade.timezone.utc)
-            return dt.timestamp()
-        except ValueError:
-            try:
-                return float(s)
-            except ValueError:
-                return None
-    a = _parse(ts_a)
-    b = _parse(ts_b)
-    if a is None or b is None:
-        return None
-    return abs(b - a)
-
-
 def _cache_remedy_text(remedy_key):
     """Return the verified, per-profile cache remedy text.
 
     Verified 2026-06-11 against current public docs (Anthropic prompt-caching,
-    Claude Code CHANGELOG, OpenAI prompt-caching, Gemini context-caching,
-    code review context-caching). Each remedy reflects exactly what that provider
+    Claude Code CHANGELOG). Each remedy reflects exactly what that setup
     actually offers — no overclaiming.
     """
     _measure_facade = _compat.facade()
@@ -1007,23 +727,6 @@ def _cache_remedy_text(remedy_key):
             "Claude Code already holds a 1-hour cache. Waste comes from pauses "
             "longer than an hour: resuming within the hour keeps the prefix warm. "
             "No setting can extend this further today."
-        ),
-        "openai": (
-            "OpenAI/Codex prompt caching is automatic (~5-10min inactivity, max ~1h) "
-            "with NO TTL knob below the policy level. Behavioral remedy: keep the "
-            "prompt PREFIX stable (exact-match, >=1024 tokens) and resume within the "
-            "window. For long-lived prefixes set prompt_cache_retention=\"24h\"."
-        ),
-        "gemini": (
-            "Gemini 2.5+ has automatic implicit caching (no knob). For long stable "
-            "contexts, use EXPLICIT context caching: create a cached_content resource "
-            "with a user-set ttl (default 1h) — note per-hour storage is billed for "
-            "the cached tokens, so size the TTL to your reuse pattern."
-        ),
-        "deepseek": (
-            "code review Context Caching on Disk is automatic (no knob); cache hits cost "
-            "1/10 of input. Keep prompt prefixes stable and reuse them promptly while "
-            "the on-disk cache is warm (it clears within hours-to-days of disuse)."
         ),
         "none": (
             "This model has no prompt cache; prefix churn does not affect its cost. "
@@ -1054,8 +757,8 @@ def _session_mix_class_terms(rate_class, *model_usage_blobs):
     """(terms, unpriced_share) for ONE session's own token-weighted model usage at
     one token class, or None when no usable usage is present.
 
-    *terms* is [(share, usd_per_mtok)] for every model id with an exact rate card
-    (any provider); *unpriced_share* is the share of the session's recorded tokens
+    *terms* is [(share, usd_per_mtok)] for every model id with an exact rate card;
+    *unpriced_share* is the share of the session's recorded tokens
     held by ids with no exact card. *rate_class* is a key of _routing_class_rates
     ("fresh_input", "output", "cache_create_1h", ...). Each id is priced at its
     own generation card (Opus 5.5 is not the Opus family rate); an id without an
@@ -1276,26 +979,23 @@ def _model_mix_shares(days=None, since=None, *, until=None):
 
 def _default_model_for_runtime():
     """Representative model id to price a session against when the era's model mix
-    has no priced entries at all. Runtime-aware so a Codex user is never priced at
-    Anthropic rates (and vice versa)."""
+    has no priced entries at all."""
     _measure_facade = _compat.facade()
-    return "gpt-5-codex" if _measure_facade.detect_runtime() == "codex" else "sonnet"
+    return "sonnet"
 
 
 def _friendly_model(model):
-    """Human label for a model id: 'opus' -> 'Opus', 'gpt-5.2-codex' -> 'GPT-5.2-Codex'."""
+    """Human label for a model id: 'opus' -> 'Opus'."""
     _measure_facade = _compat.facade()
     m = _measure_facade._strip_provider_prefixes(str(model or "")) or str(model or "")
     if m in ("opus", "sonnet", "haiku"):
         return m.capitalize()
-    if m.startswith("gpt-") or m.startswith("o3") or m.startswith("o4"):
-        return m.upper().replace("CODEX", "Codex").replace("MINI", "mini").replace("NANO", "nano").replace("PRO", "Pro")
     return m
 
 
 def _mix_label(shares):
-    """Short label for a model mix: the dominant model + its share, e.g. '95% Opus'
-    or '62% GPT-5.2-Codex'. Provider-agnostic display string. 'mixed' when empty."""
+    """Short label for a model mix: the dominant model + its share, e.g. '95% Opus'.
+    'mixed' when empty."""
     _measure_facade = _compat.facade()
     priced = {m: s for m, s in (shares or {}).items() if s and s > 0}
     if not priced:
@@ -1377,16 +1077,6 @@ def _session_output_fraction(days=None):
         return 0.0
 
 
-def _foreign_savings_card_exact(model):
-    """Accept rate-card IDs and dated snapshots, without arbitrary suffixes."""
-    _measure_facade = _compat.facade()
-    value = _measure_facade.re.sub(r"[\s_]+", "-", _measure_facade._strip_provider_prefixes(model))
-    base = _measure_facade.re.sub(r"-\d{4}-\d{2}-\d{2}$", "", value)
-    if base == "gpt-5.6":
-        return True
-    return base in _measure_facade.OPENAI_MODEL_PRICING or base in _measure_facade.GEMINI_MODEL_PRICING
-
-
 def _routing_card_exact(model):
     """True when `model` resolves to an exact rate card.
 
@@ -1401,8 +1091,6 @@ def _routing_card_exact(model):
     _measure_facade = _compat.facade()
     if not isinstance(model, str) or not model:
         return False
-    if _measure_facade._normalize_openai_model_name(model) or _measure_facade._normalize_gemini_model_name(model):
-        return _measure_facade._foreign_savings_card_exact(model)
     try:
         cards = dict(_measure_facade.PRICING_TIERS["anthropic"]["claude_models"])
         cards.update(_measure_facade.PRICING_TIERS.get(_measure_facade._load_pricing_tier(), {}).get("claude_models", {}))
@@ -1570,13 +1258,12 @@ def _routing_pending_sessions(days=None, since=None, *, until=None):
         finally:
             conn.close()
         projects = _measure_facade.os.path.normcase(_measure_facade.os.path.abspath(str(_measure_facade.CLAUDE_DIR / "projects"))) + _measure_facade.os.sep
-        walked = not _measure_facade._use_codex_session_adapter()
         pending = 0
         for path, du_raw, version, last_day, first_day in rows:
             if until and first_day and str(first_day)[:10] >= until:
                 continue
             daily_missing = du_raw is None
-            stale = (has_version and walked
+            stale = (has_version
                      and (version is None or int(version) < _measure_facade._USAGE_PARSER_VERSION)
                      and _measure_facade.os.path.normcase(_measure_facade.os.path.abspath(path)).startswith(projects))
             if not (daily_missing or stale):

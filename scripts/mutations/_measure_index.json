@@ -85,39 +85,6 @@
     "origin": "check_regression_guards.py"
   },
   {
-    "name": "Stop flush outcome never recorded",
-    "tests": [
-      "tests/test_codex_install_issue_276.py::test_stop_flush_records_throttled_skip"
-    ],
-    "edits": 1,
-    "origin": "scripts/mutations/codex_install_276.py"
-  },
-  {
-    "name": "Codex compact window falls through to the Claude 1M default",
-    "tests": [
-      "tests/test_codex_install_issue_276.py::test_codex_compact_window_uses_codex_model_window"
-    ],
-    "edits": 1,
-    "origin": "scripts/mutations/codex_install_276.py"
-  },
-  {
-    "name": "every cached plugin version counted",
-    "tests": [
-      "tests/test_codex_install_issue_276.py::test_plugin_skills_count_only_newest_cached_version"
-    ],
-    "edits": 1,
-    "origin": "scripts/mutations/codex_install_276.py"
-  },
-  {
-    "name": "model-pin tip ignores routing plugins",
-    "tests": [
-      "tests/test_codex_install_issue_276.py::test_pin_tip_hidden_when_router_plugin_enabled",
-      "tests/test_codex_install_issue_276.py::test_pin_tip_hidden_by_env_opt_out"
-    ],
-    "edits": 1,
-    "origin": "scripts/mutations/codex_install_276.py"
-  },
-  {
     "name": "fill phrase leads with the auto-compact share again",
     "tests": [
       "tests/test_context_window_disclosure.py::test_fill_phrase_leads_with_the_model_window_share",
@@ -205,22 +172,6 @@
       "tests/test_env_fingerprint_matrix.py::test_checkpoint_git_label_ignores_abbrev_length_and_keeps_unicode_branch"
     ],
     "edits": 2,
-    "origin": "scripts/mutations/env.py"
-  },
-  {
-    "name": "Codex plugin users get the Claude Code '/plugin -> Marketplaces' first-run tip",
-    "tests": [
-      "tests/test_env_fingerprint_matrix.py::test_every_hook_envelope_names_the_event_that_fired_it[codex_plugin]"
-    ],
-    "edits": 1,
-    "origin": "scripts/mutations/env.py"
-  },
-  {
-    "name": "Bug 1 repair: a script install keeps a statusLine that runs the Codex plugin cache's copy",
-    "tests": [
-      "tests/test_env_fingerprint_matrix.py::test_claude_session_repoints_statusline_from_codex_cache[script_install]"
-    ],
-    "edits": 1,
     "origin": "scripts/mutations/env.py"
   },
   {
@@ -554,14 +505,6 @@
     ],
     "edits": 2,
     "origin": "scripts/mutations/silent.py"
-  },
-  {
-    "name": "#278 Codex Stop writes a 'No transcript data available' placeholder",
-    "tests": [
-      "tests/test_hook_wire_contract.py::test_codex_stop_finds_the_transcript_from_the_session_id_alone"
-    ],
-    "edits": 1,
-    "origin": "scripts/mutations/windows_sweep_rel59.py"
   },
   {
     "name": "Windows liveness probe sends CTRL_C_EVENT via os.kill(pid, 0)",

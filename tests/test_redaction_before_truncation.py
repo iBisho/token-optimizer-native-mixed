@@ -142,35 +142,6 @@ def test_measure_topic_redacts_before_cut(m, pad):
     assert "ghp_" not in topic and TOKEN_FRAG not in topic
 
 
-@pytest.mark.parametrize("pad", range(90, 120, 3))
-def test_codex_topic_redacts_before_cut(m, pad):
-    import codex_session
-    topic = codex_session._extract_topic("x" * pad + " " + TOKEN)
-    assert topic is not None
-    assert "ghp_" not in topic and TOKEN_FRAG not in topic
-
-
-def _codex_file(tmp_path: Path, text: str, role_type: str = "user_message") -> Path:
-    recs = [
-        {"type": "event_msg", "payload": {"type": role_type, "message": text}},
-        {"type": "event_msg", "payload": {"type": "agent_message", "message": text}},
-    ]
-    p = tmp_path / "rollout.jsonl"
-    p.write_text("\n".join(json.dumps(r) for r in recs), encoding="utf-8")
-    return p
-
-
-@pytest.mark.parametrize("sid,secret,frags,offset", STRADDLES, ids=[s[0] for s in STRADDLES])
-def test_codex_session_state_redacts_before_cut(m, tmp_path, sid, secret, frags, offset):
-    import codex_session
-    text = _place(500, secret, offset)
-    state = codex_session.extract_session_state(_codex_file(tmp_path, text))
-    _assert_clean(json.dumps(state), frags)
-    q = _place(200, secret, offset, tail=" ok?")
-    state = codex_session.extract_session_state(_codex_file(tmp_path, q))
-    _assert_clean(json.dumps(state), frags)
-
-
 # --- context_intel decisions ----------------------------------------------------
 
 class _Store:
@@ -194,27 +165,3 @@ def test_extracted_decision_redacts_before_cut(sid, secret, frags, offset):
     saved = store.meta.get("session_decisions")
     assert saved, "decision was not stored"
     _assert_clean(saved, frags)
-
-
-# --- codex backfill archive cap ---------------------------------------------------
-
-def test_codex_backfill_archive_redacts_before_the_5mb_cap(m, monkeypatch, tmp_path):
-    mod, _ = m
-    archive_dir = tmp_path / "tool-archive" / "sess-cap"
-    monkeypatch.setattr(mod, "_use_codex_session_adapter", lambda *a: True)
-    monkeypatch.setattr(mod, "_archive_dir_for_session", lambda sid: archive_dir)
-    cap = 5_242_880
-    output = "a" * (cap - 18) + TOKEN + " tail " + "b" * 2000
-    monkeypatch.setattr(
-        mod.codex_session, "iter_tool_outputs",
-        lambda *a, **k: iter([{
-            "tool_use_id": "call_cap_1", "tool_name": "shell", "tool_type": "codex",
-            "command_or_path": "cat big.log", "output": output,
-            "timestamp": "2026-10-10T00:00:00Z",
-        }]))
-    fake = tmp_path / "fake.jsonl"
-    fake.write_text("{}\n", encoding="utf-8")
-    assert mod._codex_backfill_tool_archive(filepath=str(fake), session_id="sess-cap") == 1
-    entry = (archive_dir / "call_cap_1.json").read_text(encoding="utf-8")
-    assert "truncated by Token Optimizer archive cap" in entry
-    assert TOKEN_FRAG not in entry and "ghp_" not in entry

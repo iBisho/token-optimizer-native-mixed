@@ -1,5 +1,12 @@
 # Changelog
 
+## Fork: Claude Code only - 2026-11-28
+
+- **Claude Code only.** Every non-Claude runtime is removed: Codex, Cursor, GitHub Copilot, Google Antigravity, Devin CLI, Grok Build, Hermes, OpenCode, OpenClaw, Pi and Gemini CLI. Claude Code, Claude Cowork, Claude Code cloud and Claude Desktop stay unchanged.
+- Gone with them: their install, doctor and uninstall paths, hook bridges and hook templates, dashboard tabs and filters, fleet auditor adapters, workflow references, platform icons and tests.
+- Pricing keeps Claude models only: non-Claude model prices and context windows are removed, and the price refresh now keeps Claude models only.
+- `TOKEN_OPTIMIZER_RUNTIME` accepts only `claude`; any other value is ignored with a one-time warning.
+
 ## [5.13.76] - 2026-11-23
 
 - **See what to do next.** `/token-optimizer:next` shows what you saved and your top actions, ranked by real monthly value.

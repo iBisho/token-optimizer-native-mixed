@@ -343,8 +343,8 @@ def _looks_like_failure(
     When no exit code is available, fall back to text: stderr is always
     scanned; stdout is scanned only when the command redirected stderr into
     stdout (``2>&1``), because otherwise an error-looking line on stdout is
-    just data. Redirected stdout is scanned line by line; combined Cursor
-    output uses anchored matching. Numeric error metrics are excluded.
+    just data. Redirected stdout is scanned line by line; combined
+    (``combined_output``) output uses anchored matching. Numeric error metrics are excluded.
     """
     if exit_code is not None:
         return exit_code != 0

@@ -42,7 +42,7 @@ SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
 
 # Everything that steers detect_context_window(), dropped so the subprocess sees
 # only what the test sets.
-_DROPPED_ENV_PREFIXES = ("TOKEN_OPTIMIZER_", "CLAUDE_", "ANTHROPIC_", "CODEX_", "OPENAI_", "XDG_")
+_DROPPED_ENV_PREFIXES = ("TOKEN_OPTIMIZER_", "CLAUDE_", "ANTHROPIC_", "XDG_")
 
 
 def _sandbox_env(home: Path, **extra: str) -> dict[str, str]:

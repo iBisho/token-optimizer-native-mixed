@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Explicit structure-map helper for Codex.
+"""Explicit structure-map helper.
 
-Use this when Codex cannot transparently substitute a whole-file reread. It
+Use this when a whole-file reread cannot be substituted transparently. It
 gives the user or agent an honest, bounded outline of the file instead.
 """
 

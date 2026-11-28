@@ -1,23 +1,16 @@
-"""Copied adapters must render search results without imports from the checkout."""
-import importlib
+"""A copied skill tree must render search results without imports from the checkout."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
-import pytest
-
 SCRIPTS = Path(__file__).resolve().parents[1] / 'skills/token-optimizer/scripts'
-sys.path.insert(0, str(SCRIPTS))
 
 PROBE = '''import sys
 from pathlib import Path
 root=Path(sys.argv[1])
 sys.path.insert(0,str(root))
-if (root/'devin_source.py').exists() and (root.parent/'install.json').exists():
-    namespace={}
-    exec(compile((root/'devin_source.py').read_bytes(),str(root/'devin_source.py'),'exec'),namespace)
-    namespace['activate'](root)
 import bash_compress
 raw=''.join(f'a:{i}:needle hello\\n' for i in range(1,501))
 out=bash_compress.compress('grep -rn needle .',raw)
@@ -28,32 +21,14 @@ assert Path(bash_search_results.__file__).parent==root
 '''
 
 
-@pytest.mark.parametrize('adapter', ['grok', 'copilot', 'cursor', 'antigravity', 'skill-tree'])
-def test_installed_adapter_can_render_search_without_checkout(tmp_path, monkeypatch, request, adapter):
-    if os.name == 'posix':
-        # Hosted CI Python can be world-writable. Use real copied executable
-        # bytes with private modes, never bypass the installers' trust gate.
-        binary, prefix = request.getfixturevalue('devin_real_python')
-        monkeypatch.setattr(sys, 'executable', str(binary))
-        monkeypatch.setenv('TOKEN_OPTIMIZER_PYTHON', str(binary))
-        monkeypatch.setenv('PYTHONHOME', prefix)
-        monkeypatch.setenv('LD_LIBRARY_PATH', str(Path(prefix) / 'lib'))
+def test_copied_skill_tree_can_render_search_without_checkout(tmp_path, monkeypatch):
+    # The Claude Code plugin ships the complete skill tree, not an explicit
+    # Python list: a copy of the canonical scripts dir must stand alone.
     monkeypatch.setenv('HOME', str(tmp_path))
     monkeypatch.setenv('USERPROFILE', str(tmp_path))
-    monkeypatch.delenv('DEVIN_HOME', raising=False)
     monkeypatch.delenv('XDG_CONFIG_HOME', raising=False)
-    monkeypatch.delenv('TOKEN_OPTIMIZER_DEVIN_HOME', raising=False)
-    if adapter == 'skill-tree':
-        # The Claude Code plugin ships the complete skill tree, not an explicit
-        # Python list: a copy of the canonical scripts dir must stand alone.
-        import shutil
-        root = tmp_path / 'payload'
-        shutil.copytree(SCRIPTS, root, ignore=shutil.ignore_patterns('__pycache__'))
-    else:
-        installer = importlib.import_module(adapter + '_install')
-        home = tmp_path / adapter
-        installer.install(home=home)
-        root = installer.plugin_dir(home) if adapter == 'antigravity' else installer._plugin_dir(home)
+    root = tmp_path / 'payload'
+    shutil.copytree(SCRIPTS, root, ignore=shutil.ignore_patterns('__pycache__'))
     env = {k: v for k, v in os.environ.items() if k != 'PYTHONPATH'}
     env['PYTHONNOUSERSITE'] = '1'
     proc = subprocess.run([sys.executable, '-I', '-c', PROBE, str(root)], cwd=tmp_path,

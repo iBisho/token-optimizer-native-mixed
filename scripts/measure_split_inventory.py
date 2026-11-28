@@ -122,7 +122,7 @@ def required_dispatch_cases(source):
                     while len(argv) <= index:
                         argv.append('fixture')
                     argv[index] = value
-                    if command in ('skill', 'mcp', 'codex-skill', 'codex-mcp', 'api-manage') and len(argv) < 3:
+                    if command in ('skill', 'mcp', 'api-manage') and len(argv) < 3:
                         argv.append('fixture')
                     required.append({'expression': ast.unparse(node), 'argv': argv, 'line': node.lineno})
         if (isinstance(node.left, ast.Constant) and isinstance(node.left.value, str)
@@ -165,14 +165,11 @@ def cases(source_root, base, *, provisional=True):
     add([])
     add(['unknown-split-command'])
     for command in commands:
-        runtime = next((name for name in ('codex', 'hermes', 'copilot', 'cursor', 'antigravity', 'grok', 'devin')
-                        if command.startswith(name + '-')), 'claude')
         for mode in ([], ['--json'], ['--quiet'], ['--help']):
-            add([command, *mode], runtime=runtime)
+            add([command, *mode])
     for command, subcommands in {
         'keepwarm-scheduler': ('status', 'install', 'uninstall'),
         'skill': ('archive', 'restore'), 'mcp': ('enable', 'disable'),
-        'codex-skill': ('enable', 'disable'), 'codex-mcp': ('enable', 'disable'),
         'subagent-cache': ('status', 'enable', 'disable', 'scan'),
         'cohorts': ('status', 'promote', 'evaluate'),
         'consent': ('--show', '--reset', '--grant'),
@@ -185,14 +182,12 @@ def cases(source_root, base, *, provisional=True):
         for subcommand in subcommands:
             argv = [command, subcommand]
             if command == 'compact-capture': argv += ['auto']
-            if command in ('skill', 'mcp', 'codex-skill', 'codex-mcp'): argv += ['fixture']
+            if command in ('skill', 'mcp'): argv += ['fixture']
             if command == 'daemon-consent' and subcommand == '--set': argv += ['yes']
             if command == 'v5' and subcommand in ('enable', 'disable', 'info'): argv += ['quality_nudges']
             add(argv)
             add([*argv, '--json'])
     add([], entry='exports')
-    for runtime in ('codex', 'hermes', 'copilot', 'cursor', 'antigravity', 'grok', 'devin'):
-        add([runtime], entry='adapter', runtime=runtime)
     for requirement in required_dispatch_cases((source_root / 'skills/token-optimizer/scripts/measure.py').read_text()):
         add(requirement['argv'])
     for function in ('_collect_trends_data', '_collect_management_data', '_collect_health_data',
@@ -214,7 +209,7 @@ def cases(source_root, base, *, provisional=True):
     add(['compact-restore', '--compact'], fixture='seeded-current',
         hook_event='SessionStart', input_variant='success', host_variant='claude')
     hook_inventory = []
-    for relative in ('hooks/hooks.json', 'plugins/token-optimizer/hooks/hooks.json', 'cowork/token-optimizer/hooks/hooks.json'):
+    for relative in ('hooks/hooks.json', 'cowork/token-optimizer/hooks/hooks.json'):
         path = source_root / relative
         if not path.exists():
             continue
@@ -230,10 +225,9 @@ def cases(source_root, base, *, provisional=True):
                         match = matches[-1]
                         tail = hook['command'][match.end():].split(';', 1)[0].strip().strip('"')
                         argv = [match.group(), *shlex.split(tail)]
-                        host = 'codex' if relative.startswith('plugins/') else 'cowork' if relative.startswith('cowork/') else 'claude'
+                        host = 'cowork' if relative.startswith('cowork/') else 'claude'
                         for variant in ('success', 'malformed', 'empty', 'deadline'):
-                            add(argv, entry='hook', runtime='codex' if host == 'codex' else 'claude',
-                                hook_event=event, input_variant=variant, host_variant=host,
+                            add(argv, entry='hook', hook_event=event, input_variant=variant, host_variant=host,
                                 stdin_base64=base64.b64encode(b'{broken' if variant == 'malformed' else b'').decode())
     return {'schema': 1, 'provisional': provisional, 'base': base, 'spellings': commands,
             'dispatch_branches': branches,
@@ -269,7 +263,7 @@ def ownership(manifest, root):
         tests[str(path.relative_to(root))] = {'owner': lanes[0] if len(lanes) == 1 else 0,
                                             'lanes': lanes, 'symbols': sorted(names)}
     lanes = {}
-    canaries = {'_safe_int', '_get_model_cost', '_bundled_prices_path', '_read_codex_config', '_settings_lock'}
+    canaries = {'_safe_int', '_get_model_cost', '_bundled_prices_path', 'detect_context_window', '_settings_lock'}
     for lane in range(1, 9):
         lanes[str(lane)] = {
             'modules': [name for name, owner in split.LANES.items() if owner == lane],

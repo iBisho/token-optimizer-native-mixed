@@ -79,10 +79,10 @@ Compare the context each way. A model that reads fifty files to count something 
 | Mechanism | Use it when | Notes |
 |-----------|-------------|-------|
 | A script the skill or command runs | The step belongs to one workflow | Keep it beside the skill; print errors that name the fix |
-| A hook (Claude Code, Codex) | The step must happen every time, whether or not the model remembers | Claude Code's exec form (`"command"` plus `"args"`, no shell) starts faster and avoids quoting problems; on Windows use the `Bash\|PowerShell` matcher so both shells are covered |
+| A Claude Code hook | The step must happen every time, whether or not the model remembers | Claude Code's exec form (`"command"` plus `"args"`, no shell) starts faster and avoids quoting problems; on Windows use the `Bash\|PowerShell` matcher so both shells are covered |
 | Command text that runs a shell line before the prompt is sent | The model needs fresh data at the start | The model sees only the output |
 | A scheduled job (cron, launchd, a scheduled cloud agent) | The work recurs on a clock | Call a model inside it only at the judgement step |
-| A headless call (`claude -p`, `codex exec`) inside a script | A pipeline needs one judgement in the middle | Give it only the gathered result, and a cheaper model when the judgement is simple |
+| A headless call (`claude -p`) inside a script | A pipeline needs one judgement in the middle | Give it only the gathered result, and a cheaper model when the judgement is simple |
 | A subagent | The judgement step needs to read a lot | It keeps the reading out of the main context; it is still a model call, so it does not replace code |
 
 ## How to present it

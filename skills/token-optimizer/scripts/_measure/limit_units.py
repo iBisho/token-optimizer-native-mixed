@@ -23,18 +23,6 @@ def _resolve_card(facade, model, tier=None, per_request=False, full_input=0):
     if tier is None:
         tier = facade._load_pricing_tier()
     tier_data = facade.PRICING_TIERS.get(tier, facade.PRICING_TIERS["anthropic"])
-    for norm_fn, pricing, lc_pricing, lc_threshold in (
-        (facade._normalize_openai_model_name, facade.OPENAI_MODEL_PRICING,
-         facade.OPENAI_LONG_CONTEXT_PRICING, facade.OPENAI_LONG_CONTEXT_INPUT_THRESHOLD),
-        (facade._normalize_gemini_model_name, facade.GEMINI_MODEL_PRICING,
-         facade.GEMINI_LONG_CONTEXT_PRICING, facade.GEMINI_LONG_CONTEXT_INPUT_THRESHOLD),
-    ):
-        key = norm_fn(model)
-        if key:
-            rates = pricing[key]
-            if per_request and full_input > lc_threshold and key in lc_pricing:
-                rates = lc_pricing[key]
-            return rates
     normalized = facade._claude_price_key(model, tier_data["claude_models"])
     if normalized and normalized in tier_data["claude_models"]:
         rates = tier_data["claude_models"][normalized]

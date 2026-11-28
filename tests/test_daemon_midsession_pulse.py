@@ -8,8 +8,8 @@ handler, with its own short cadence, and must be:
   * CHEAP on the hot path (probe-throttled to one socket check per window),
   * NON-BLOCKING (revive is a detached subprocess, never inline),
   * THROTTLED so a persistently-dead daemon can't spawn a revive every turn,
-  * SAFE: a disabled/tombstoned daemon is NEVER revived; unsupported platforms and
-    foreign runtimes no-op; it never raises.
+  * SAFE: a disabled/tombstoned daemon is NEVER revived; unsupported platforms
+    no-op; it never raises.
 
 Run: python3 -m pytest tests/test_daemon_midsession_pulse.py -v
 """
@@ -35,7 +35,6 @@ def m(monkeypatch):
     # Revive subprocesses are replaced by counters in every active path here.
     monkeypatch.setattr(mod, "_daemon_snapshot_sandboxed", lambda: False)
     # Present as a Claude runtime on a supported platform by default.
-    monkeypatch.setattr(mod, "_is_foreign_runtime", lambda: False)
     monkeypatch.setattr(mod, "detect_runtime", lambda: "claude")
     monkeypatch.setattr(mod, "_normalized_platform", lambda: "Darwin")
     yield mod
@@ -138,13 +137,6 @@ def test_healthy_daemon_no_spawn(m, monkeypatch):
     monkeypatch.setattr(m, "_verify_daemon_port", lambda **k: True)  # alive
     spawns = _count_spawns(m, monkeypatch)
     assert m._daemon_midsession_pulse() == "noop-healthy"
-    assert spawns["n"] == 0
-
-
-def test_foreign_runtime_noop(m, monkeypatch):
-    monkeypatch.setattr(m, "detect_runtime", lambda: "codex")
-    spawns = _count_spawns(m, monkeypatch)
-    assert m._daemon_midsession_pulse() == "noop-foreign"
     assert spawns["n"] == 0
 
 

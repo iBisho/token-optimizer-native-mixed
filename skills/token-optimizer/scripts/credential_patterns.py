@@ -1130,8 +1130,7 @@ _PATTERN_ANCHORS = {
 # The closed env-name list above only knows seven names. Anything else
 # (API_KEY=..., SECRET_KEY=..., a YAML "password: ...", a JSON "api_key": "...",
 # a quoted value with spaces) used to reach disk as typed. One rule covers the
-# class, and it is the SAME rule the three TypeScript engines run (openclaw,
-# pi, opencode redact.ts; keep the four in step): a name that contains KEY,
+# class: a name that contains KEY,
 # TOKEN, SECRET, PASSWORD, PASSWD, PWD or CREDENTIAL (optionally plural, and the
 # next character is not a letter, so "tokenizer" and "keyboard" are not names),
 # then "=" or ":", then a value. The NAME and the surrounding quotes stay, the

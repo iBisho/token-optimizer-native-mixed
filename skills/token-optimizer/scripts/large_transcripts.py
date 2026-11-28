@@ -6,20 +6,14 @@ from pathlib import Path
 
 
 def count(claude_dir, days=30, now=None, limit=None):
-    """Unfinished large transcripts in the active runtime's session roots."""
+    """Unfinished large transcripts in the Claude Code session roots."""
     try:
+        from _measure.transcript_stream import LARGE_BYTES, pending
         if limit is None:
-            from codex_session import MAX_PARSE_FILE_BYTES as limit
+            limit = LARGE_BYTES
         cutoff = (now or time.time()) - max(1, int(days or 30)) * 86400
         n = 0
-        from runtime_env import detect_runtime
-        from _measure.transcript_stream import pending
-        paths = Path(claude_dir, "projects").glob("*/*.jsonl")
-        if detect_runtime() == 'codex':
-            from codex_session import session_roots
-            from codex_log_index import pending
-            paths = (path for root in session_roots() for path in root.rglob('*.jsonl'))
-        for path in paths:
+        for path in Path(claude_dir, "projects").glob("*/*.jsonl"):
             try:
                 st = path.stat()
             except OSError:

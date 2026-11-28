@@ -1,6 +1,6 @@
 # Error Handling & Recovery
 
-This file covers the Claude Code audit phases (0-5). For Codex error handling, see `codex-workflow.md`.
+This file covers the Claude Code audit phases (0-5).
 
 ## Error Handling
 

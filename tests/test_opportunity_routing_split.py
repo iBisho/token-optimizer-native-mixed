@@ -494,7 +494,7 @@ def test_dashboard_and_cli_disclose_unsplit_tokens_left_out_of_routing(measure, 
 
 
 def test_unsplit_usage_is_disclosed_on_both_routing_surfaces(measure, monkeypatch, capsys):
-    """Usage without a token-class split (Cursor totals, model-daily-only
+    """Usage without a token-class split (model-daily-only
     history, legacy rows) leaves realized routing unmeasured or partially
     covered; the Savings tab and the CLI say so in plain words instead of
     silently showing $0."""

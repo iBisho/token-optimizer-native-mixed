@@ -380,12 +380,6 @@ def test_empty_period_is_zero_not_lifetime_fallback(m, tmp_path, monkeypatch):
     assert recent['events'] == 0
 
 
-@pytest.mark.parametrize('runtime', ['codex', 'hermes', 'copilot', 'cursor', 'antigravity', 'grok', 'opencode', 'openclaw'])
-def test_period_has_no_invented_foreign_rereads(m, monkeypatch, runtime):
-    monkeypatch.setattr(m, 'detect_runtime', lambda: runtime)
-    assert m._counted_cumulative_summary(days=30) == {'available': False}
-
-
 def test_delta_mirror_is_excluded_without_deleting_evidence(m, tmp_path, monkeypatch):
     dbp = _db(m, tmp_path, monkeypatch)
     _, start = _transcript(m, tmp_path, monkeypatch, n_turns=5)

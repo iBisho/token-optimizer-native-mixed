@@ -6,7 +6,7 @@ from . import _compat
 def _safe_int(value):
     """Coerce to int, mapping non-finite/garbage input to 0.
 
-    Claude-path equivalent of codex_session._safe_int: json.loads accepts the
+    json.loads accepts the
     non-standard Infinity/NaN literals, so a corrupt or hostile transcript can
     put float("inf")/nan into usage fields where int() then raises
     OverflowError/ValueError — neither caught by the readers' OSError guards.
@@ -81,170 +81,6 @@ def _detached_python_exe():
     """
     _measure_facade = _compat.facade()
     return _measure_facade._windows_gui_python() or _measure_facade.sys.executable or "python3"
-
-
-def _is_foreign_runtime() -> bool:
-    """True when running under a runtime whose audit target is NOT ~/.claude."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() in _measure_facade._FOREIGN_RUNTIMES
-
-
-def _copilot_audit_notice() -> None:
-    """Explain why the Claude audit does not run under Copilot, and where to go."""
-    _measure_facade = _compat.facade()
-    print("Token Optimizer — GitHub Copilot runtime detected.")
-    print()
-    print("This audit targets a Claude Code / Codex setup (it scans ~/.claude), so it")
-    print("will not run here and will not modify ~/.claude or your Copilot config.")
-    print()
-    print("On GitHub Copilot, use the Copilot-native commands instead:")
-    print("  measure.py copilot-summary   — session cost/quality summary")
-    print("  measure.py copilot-rollup    — collect sessions into trends")
-    print("  measure.py copilot-doctor    — readiness + hook capability probe")
-    print("  measure.py copilot-install   — wire Token Optimizer into ~/.copilot")
-    print("  measure.py copilot-home      — print resolved Copilot home (auto-detects WSL; override via TOKEN_OPTIMIZER_COPILOT_HOME)")
-    print()
-    print("To force this skill onto a specific runtime, set TOKEN_OPTIMIZER_RUNTIME.")
-
-
-def _cursor_audit_notice() -> None:
-    """Explain why the Claude audit does not run under Cursor, and where to go."""
-    _measure_facade = _compat.facade()
-    print("Token Optimizer — Cursor runtime detected.")
-    print()
-    print("This audit targets a Claude Code / Codex setup (it scans ~/.claude), so it")
-    print("will not run here and will not modify ~/.claude or your Cursor config.")
-    print()
-    print("On Cursor, use the Cursor-native commands instead:")
-    print("  measure.py cursor-summary    — session token/quality summary")
-    print("  measure.py cursor-rollup     — collect sessions into trends")
-    print("  measure.py cursor-doctor     — readiness + hook firing probe")
-    print("  measure.py cursor-install    — wire Token Optimizer into ~/.cursor/hooks.json")
-    print("  measure.py cursor-uninstall  — remove Token Optimizer's Cursor entries")
-
-
-def _grok_audit_notice() -> None:
-    """Explain why the Claude audit does not run under Grok Build, and where to go."""
-    _measure_facade = _compat.facade()
-    print("Token Optimizer — Grok Build runtime detected.")
-    print()
-    print("This audit targets a Claude Code / Codex setup (it scans ~/.claude), so it")
-    print("will not run here and will not modify ~/.claude or your Grok config.")
-    print()
-    print("On Grok Build, use the Grok-native commands instead:")
-    print("  measure.py grok-summary   — session token/cost summary")
-    print("  measure.py grok-rollup    — collect sessions into trends")
-    print("  measure.py grok-doctor    — readiness + hook probe")
-    print("  measure.py grok-install   — wire Token Optimizer into $GROK_HOME/hooks/")
-    print("  measure.py grok-home      — print resolved Grok home (override via TOKEN_OPTIMIZER_GROK_HOME)")
-    print()
-    print("To force this skill onto a specific runtime, set TOKEN_OPTIMIZER_RUNTIME.")
-
-
-def _foreign_audit_notice() -> None:
-    """Route to the right per-runtime notice for blocked Claude-target commands.
-
-    Dispatch is table-driven so adding a foreign runtime means one entry here
-    plus _FOREIGN_RUNTIMES — never a fall-through to another runtime's notice.
-    """
-    _measure_facade = _compat.facade()
-    notices = {
-        "opencode": _measure_facade._opencode_audit_notice,
-        "copilot": _measure_facade._copilot_audit_notice,
-        "hermes": _measure_facade._hermes_audit_notice,
-        "cursor": _measure_facade._cursor_audit_notice,
-        "antigravity": _measure_facade._antigravity_audit_notice,
-        "grok": _measure_facade._grok_audit_notice,
-        "devin": _measure_facade._devin_audit_notice,
-    }
-    handler = notices.get(_measure_facade.detect_runtime())
-    if handler is not None:
-        handler()
-    else:  # future foreign runtime without a notice yet: generic, never wrong
-        print(f"Token Optimizer — {_measure_facade.runtime_name_for_humans()} runtime detected.")
-        print("Claude-targeting commands are disabled here; they scan/modify ~/.claude.")
-        print("Set TOKEN_OPTIMIZER_RUNTIME to force a specific runtime.")
-
-
-def _devin_audit_notice() -> None:
-    _measure_facade = _compat.facade()
-    print("Token Optimizer - Devin CLI runtime detected.")
-    print("Claude-targeting commands will not run here or modify ~/.claude.")
-    print("Use devin-install, devin-doctor, devin-summary or devin-filter.")
-    print("No native dashboard, quality, savings or provider collector is available.")
-
-
-def _opencode_audit_notice() -> None:
-    """Explain why the Claude audit does not run under OpenCode, and where to go.
-
-    Printed instead of scanning/mutating ~/.claude when OpenCode is detected.
-    """
-    _measure_facade = _compat.facade()
-    print("Token Optimizer — OpenCode runtime detected.")
-    print()
-    print("This audit targets a Claude Code / Codex setup (it scans ~/.claude), so it")
-    print("will not run here and will not modify ~/.claude or your OpenCode config.")
-    print()
-    print("On OpenCode, Token Optimizer runs automatically as a plugin:")
-    print("  - Live context-quality, savings, and continuity tracking via session hooks")
-    print("  - Dashboard / status: run the `token_dashboard` or `token_status` tool")
-    print()
-    print("Install or refresh the OpenCode plugin (builds the native TS plugin")
-    print("into ~/.config/opencode/plugins/, NOT the ~/.claude skill tree):")
-    print("  install.sh --opencode")
-    print("  or via npm:  opencode plugin token-optimizer-opencode")
-    print()
-    print("To force this skill onto a specific runtime, set TOKEN_OPTIMIZER_RUNTIME.")
-
-
-def _hermes_audit_notice() -> None:
-    """Explain why the Claude audit does not run under Hermes, and where to go.
-
-    Printed instead of scanning/mutating ~/.claude when Hermes is detected.
-    Hermes sessions live in ~/.hermes/state.db (read via the hermes_session
-    adapter), not ~/.claude/projects JSONL, so the Claude-targeting scan
-    commands would scan the wrong tree and produce empty output.
-    """
-    _measure_facade = _compat.facade()
-    print("Token Optimizer — Hermes runtime detected.")
-    print()
-    print("This audit targets a Claude Code / Codex setup (it scans ~/.claude), so it")
-    print("will not run here and will not modify ~/.claude or your Hermes config.")
-    print()
-    print("On Hermes, use the Hermes-native commands instead:")
-    print("  measure.py hermes-summary    — session cost/quality summary")
-    print("  measure.py hermes-rollup     — collect sessions into trends")
-    print("  measure.py hermes-doctor     — readiness + hook capability probe")
-    print("  measure.py hermes-install    — wire Token Optimizer into ~/.hermes/plugins/")
-    print("  measure.py dashboard         — open the Hermes dashboard (port 24844)")
-    print()
-    print("To force this skill onto a specific runtime, set TOKEN_OPTIMIZER_RUNTIME.")
-
-
-def _antigravity_audit_notice() -> None:
-    """Explain why the Claude audit does not run under Antigravity, and where to go.
-
-    Printed instead of scanning/mutating ~/.claude when Antigravity is detected.
-    Antigravity sessions live in the read-only conversation store under
-    ~/.gemini (read via the antigravity_state adapter), not ~/.claude/projects
-    JSONL, so the Claude-targeting scan commands would scan the wrong tree and
-    produce empty output.
-    """
-    _measure_facade = _compat.facade()
-    print("Token Optimizer — Google Antigravity runtime detected.")
-    print()
-    print("This audit targets a Claude Code / Codex setup (it scans ~/.claude), so it")
-    print("will not run here and will not modify ~/.claude or your Antigravity config.")
-    print()
-    print("On Antigravity, use the Antigravity-native commands instead:")
-    print("  measure.py antigravity-summary    — session cost/quality summary")
-    print("  measure.py antigravity-rollup     — collect sessions into trends")
-    print("  measure.py antigravity-doctor     — readiness + hook capability probe")
-    print("  measure.py antigravity-install    — wire Token Optimizer into ~/.gemini/config/plugins/")
-    print("  measure.py antigravity-home       — print resolved Antigravity home (override via TOKEN_OPTIMIZER_ANTIGRAVITY_HOME)")
-    print("  measure.py dashboard              — open the Antigravity dashboard (port 24847)")
-    print()
-    print("To force this skill onto a specific runtime, set TOKEN_OPTIMIZER_RUNTIME.")
 
 
 def _windows_profile_dir():
@@ -719,42 +555,6 @@ def _dashboard_meta_is_fresh(meta):
             and meta.get("shape") == _measure_facade._DASHBOARD_SHAPE_MARKER)
 
 
-def _use_codex_session_adapter(filepath=None):
-    """True when session JSONL should be parsed with the Codex adapter."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() == "codex" or (filepath is not None and _measure_facade.codex_session.is_codex_session_path(filepath))
-
-
-def _use_hermes_session_adapter():
-    """True when sessions should be loaded from the Hermes state.db adapter."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() == "hermes"
-
-
-def _use_copilot_session_adapter():
-    """True when sessions should be loaded from the Copilot adapters."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() == "copilot"
-
-
-def _use_cursor_session_adapter():
-    """True when sessions should be loaded from the Cursor adapters."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() == "cursor"
-
-
-def _use_antigravity_session_adapter():
-    """True when sessions should be loaded from the Antigravity store adapter."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() == "antigravity"
-
-
-def _use_grok_session_adapter():
-    """True when sessions should be loaded from the Grok Build adapter."""
-    _measure_facade = _compat.facade()
-    return _measure_facade.detect_runtime() == "grok"
-
-
 def _fmt_context_window(size):
     """Format context window size for display (e.g., '200K', '1M')."""
     _measure_facade = _compat.facade()
@@ -1181,16 +981,7 @@ def find_projects_dir(cwd=None, transcript_path=None, allow_mtime_guess=None):
 
 def get_session_baselines(limit=None):
     """Extract first-message token counts from recent JSONL session logs."""
-    # Hermes: sessions live in ~/.hermes/state.db, not
-    # ~/.claude/projects/*.jsonl. Return [] so the dashboard's baselines
-    # row renders empty without scanning CLAUDE_DIR.
     _measure_facade = _compat.facade()
-    if _measure_facade._use_hermes_session_adapter():
-        return []
-    # Antigravity: sessions live in the read-only conversation
-    # store under ~/.gemini, not ~/.claude/projects/*.jsonl.
-    if _measure_facade._use_antigravity_session_adapter():
-        return []
     projects_dir = _measure_facade.find_projects_dir()
     if not projects_dir:
         return []

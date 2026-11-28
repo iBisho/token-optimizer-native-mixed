@@ -4,8 +4,8 @@ The ledgers keep every row ever written. The counted views leave out rows that
 are not savings: image-bearing tool results (images bill by pixels, so an
 archived screenshot saved nothing), fixture sessions written by test suites and
 benchmarks, and twin rows written by two installs firing on the same call.
-Real sessions from every harness (Claude UUIDs, short agent ids, Codex rollout
-ids) must always count.
+Real sessions of every id shape (Claude UUIDs, short agent ids, opaque
+non-UUID ids) must always count.
 
 Run: python3 -m pytest tests/test_counted_views.py -v
 """
@@ -23,7 +23,7 @@ SCRIPTS = ROOT / "skills" / "token-optimizer" / "scripts"
 
 REAL_UUID = "11111111-2222-3333-4444-555555555555"
 AGENT_ID = "a0ce18efb2d1c3e4f"
-CODEX_ID = "rollout-2026-10-01T10-00-00-0199aaaa-bbbb-cccc-dddd-eeeeffff0000"
+OPAQUE_ID = "rollout-2026-10-01T10-00-00-0199aaaa-bbbb-cccc-dddd-eeeeffff0000"
 
 
 @pytest.fixture()
@@ -63,10 +63,10 @@ def _ce(conn, feature, orig, comp, sid, pattern="cmd", ts=None, tier="measured",
 def _seed(m):
     conn = sqlite3.connect(str(m.TRENDS_DB))
     base = datetime.now() - timedelta(days=1)
-    # Real savings from three harnesses.
+    # Real savings from three session-id shapes.
     _se(conn, "tool_archive", 1000, REAL_UUID, "replaced mcp__github__search (9,000 chars -> 400 chars)")
     _se(conn, "tool_archive", 500, AGENT_ID, "replaced Read (4,000 chars -> 300 chars)")
-    _ce(conn, "bash_compress_pipeline", 900, 100, CODEX_ID)
+    _ce(conn, "bash_compress_pipeline", 900, 100, OPAQUE_ID)
     # Screenshots: not savings.
     _se(conn, "tool_archive", 200000, REAL_UUID,
         "replaced mcp__claude-in-chrome__computer (672,175 chars -> 1,540 chars)")
@@ -122,10 +122,10 @@ def test_platform_exclusion_vectors_preserve_unattributed_actions(m):
     conn.close()
 
 
-def test_compression_summary_counts_every_harness_and_dedups_twins(m):
+def test_compression_summary_counts_every_id_shape_and_dedups_twins(m):
     _seed(m)
     c = m._get_compression_summary(days=30)
-    assert c["by_feature"]["bash_compress_pipeline"]["tokens_saved"] == 800  # Codex row only
+    assert c["by_feature"]["bash_compress_pipeline"]["tokens_saved"] == 800  # opaque-id row only
     assert c["by_feature"]["bash_compress_git"]["tokens_saved"] == 400       # twin counted once
     assert "build_output_compress" not in c["by_feature"]                   # fixture only
 
@@ -145,12 +145,11 @@ def test_status_bar_buckets_match_the_summary(m):
 
 @pytest.mark.parametrize("sid,fixture", [
     ("test-session-abc", True), ("test-failbuild-123", True), ("failwire-1", True), ("f3bench-session-0001", True),
-    ("codex-sess-1", True), ("torture-session", True), ("unit-c-never-1", True),
+    ("torture-session", True), ("unit-c-never-1", True),
     ("torture_test_001", False), ("s", False), ("demo", False),
     ("test-project", False), ("test_real_work", False), ("unit-c-real", False),
-    ("f3bench-production", False), ("codex-sess-live", False),
-    ("codex-sess-1-live", False), ("codex-sess-", False),
-    (REAL_UUID, False), (AGENT_ID, False), (CODEX_ID, False), ("unknown", False), (None, False),
+    ("f3bench-production", False),
+    (REAL_UUID, False), (AGENT_ID, False), (OPAQUE_ID, False), ("unknown", False), (None, False),
 ])
 def test_fixture_ids_match_in_python_and_sql(m, sid, fixture):
     assert m._is_fixture_session_id(sid) is fixture
@@ -247,7 +246,7 @@ def _logged_features():
 
 def test_every_logged_feature_is_totalled_or_marked_bookkeeping(m):
     feats = _logged_features()
-    assert {"build_output_compress", "codex_command_compress", "bash_compress_pipeline"} <= feats
+    assert {"build_output_compress", "bash_compress_pipeline"} <= feats
     known = set(m._V5_COMPRESSION_LABELS) | set(m._NON_SAVINGS_COMPRESSION_FEATURES)
     missing = sorted(f for f in feats if f not in known and f not in m._LEGACY_SAVINGS_LABELS)
     assert missing == [], f"logged but never totalled: {missing}"

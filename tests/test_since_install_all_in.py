@@ -166,9 +166,9 @@ def test_since_install_includes_stated_routing_only_as_estimate(m, monkeypatch, 
     assert out['all_in']['routing_measured_baseline_realized_cost_usd'] == 0
 
 
-def _routing_user(m, monkeypatch, routing, runtime='claude'):
+def _routing_user(m, monkeypatch, routing):
     _install(m, 120)
-    monkeypatch.setattr(m, 'detect_runtime', lambda: runtime)
+    monkeypatch.setattr(m, 'detect_runtime', lambda: 'claude')
     monkeypatch.setattr(m, '_get_merged_savings', lambda **kw: {'total_cost_usd': 12.5, 'model_routing': routing})
     monkeypatch.setattr(m, '_counted_cumulative_summary', lambda **kw: {'available': True, 'reread_usd': 80})
     return m._savings_since_install()
@@ -197,14 +197,6 @@ def test_no_baseline_means_no_routing(m, monkeypatch):
     assert out['excluded_usd'].get('routing') is not None or out['all_in']['components_usd']['routing_estimated'] == 0
     assert out['all_in']['components_usd']['routing_estimated'] == 0
     assert out['all_in']['routing_baseline_source'] is None
-
-
-def test_non_anthropic_runtime_never_gets_routing(m, monkeypatch):
-    out = _routing_user(m, monkeypatch, {'realized_cost_usd': 55.0, 'evidence': 'estimated',
-                                         'baseline_source': 'history', 'baseline_opus_share': 0.9}, runtime='codex')
-    assert out['all_in']['components_usd']['routing_estimated'] == 0
-    assert out['all_in']['routing_baseline_source'] is None
-
 
 
 def test_sonnet_only_install_mix_has_no_routing(m, monkeypatch):

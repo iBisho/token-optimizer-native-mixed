@@ -24,7 +24,7 @@ def corpus():
 def test_committed_corpus_covers_required_scenarios_hosts_and_bands():
     data = mod.load_corpus(FIXTURE)
     assert {s["scenario"] for s in data["sessions"]} == mod.SCENARIOS
-    assert {s["host"] for s in data["sessions"]} >= {"claude", "codex", "opencode", "hermes"}
+    assert {s["host"] for s in data["sessions"]} == mod.HOSTS
     bands = {mod.occupancy_band(cp["occupancy_pct"]) for s in data["sessions"] for cp in s["checkpoints"]}
     assert bands == {"<50", "50-69", "70-79", "80+"}
 

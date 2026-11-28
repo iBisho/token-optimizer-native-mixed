@@ -122,8 +122,6 @@ def sanitize_session_id(sid):
     if not isinstance(sid, str):
         sid = str(sid)
     sanitized = _measure_facade.re.sub(r"[^a-zA-Z0-9_-]", "", sid)
-    if _measure_facade.detect_runtime() == 'codex':
-        sanitized = _measure_facade.codex_session._safe_session_id(sanitized)
     return sanitized if len(sanitized) >= 6 else "unknown"
 
 
@@ -472,16 +470,6 @@ def _parse_jsonl_for_quality(filepath, checkpoint=None):
     the file is empty or unparseable.
     """
     _measure_facade = _compat.facade()
-    if _measure_facade._use_codex_session_adapter(filepath):
-        try:
-            with open(filepath, "rb"):
-                pass
-        except OSError:
-            return quality_checkpoint.ParseFailure("unreadable")
-        parsed = (_measure_facade.codex_session.parse_jsonl_for_quality(filepath, checkpoint)
-                  if checkpoint else _measure_facade.codex_session.parse_jsonl_for_quality(filepath))
-        return parsed if parsed is not None else quality_checkpoint.ParseFailure("no_messages")
-
     reads = []       # (index, path, timestamp)
     writes = []      # (index, path, timestamp)
     tool_results = []  # (index, tool_name, result_size_chars, referenced_later)
@@ -764,7 +752,7 @@ def _parse_jsonl_for_quality(filepath, checkpoint=None):
                                         agent_dispatches[-1] = (last[0], last[1], len(result_text))
 
                 idx += 1
-            if f.tell() - window_offset > _measure_facade.codex_session.MAX_PARSE_FILE_BYTES:
+            if f.tell() - window_offset > transcript_stream.LARGE_BYTES:
                 return quality_checkpoint.ParseFailure("too_large")
     except (PermissionError, OSError):
         return quality_checkpoint.ParseFailure("unreadable")
@@ -1694,62 +1682,10 @@ def compute_quality_score(quality_data, session_id=None):
     }
 
 
-def _codex_identity_reason():
-    """Human reason the invoking Codex thread id is unavailable."""
-    _measure_facade = _compat.facade()
-    status = _measure_facade.codex_state.thread_identity_status()
-    if status == "invalid":
-        return "CODEX_THREAD_ID is set but not a valid thread id"
-    return "CODEX_THREAD_ID is not set or is empty"
-
-
-def _codex_thread_resolution():
-    """Single resolution outcome for the invoking Codex thread.
-
-    Returns ``{"status", "thread_id", "path", "reason"}``. ``status`` is
-    ``resolved`` (identity and transcript found) or ``unresolved`` with a
-    ``reason`` of ``identity_absent``, ``identity_invalid`` or
-    ``transcript_not_found``. Every Codex consumer renders this one outcome;
-    none falls back to another thread's session.
-    """
-    _measure_facade = _compat.facade()
-    try:
-        tid = _measure_facade.codex_state.current_thread_id()
-    except Exception:
-        tid = None
-    if not tid:
-        invalid = _measure_facade.codex_state.thread_identity_status() == "invalid"
-        return {"status": "unresolved", "thread_id": None, "path": None,
-                "reason": "identity_invalid" if invalid else "identity_absent"}
-    path = _measure_facade.codex_session.find_session_jsonl_exact(tid)
-    if path is None:
-        return {"status": "unresolved", "thread_id": tid, "path": None,
-                "reason": "transcript_not_found"}
-    return {"status": "resolved", "thread_id": tid, "path": path, "reason": None}
-
-
-def _codex_unresolved_message(res):
-    _measure_facade = _compat.facade()
-    if res["reason"] == "transcript_not_found":
-        return (f"Could not resolve the current Codex thread: no transcript found for "
-                f"{res['thread_id']}. Pass a session id explicitly if it lives elsewhere.")
-    return (f"Could not resolve the current Codex thread ({_measure_facade._codex_identity_reason()}). "
-            "Pass a session id explicitly instead of guessing the newest session.")
-
-
 def _current_jsonl_for_hook(session_id):
-    """Resolve the transcript for a hook that may carry an explicit session id.
-
-    Claude/other runtimes: session id first, then the mtime guess (unchanged).
-    Codex: when a session id is supplied, its own transcript or None. Falling
-    through to the invoking-thread resolver would mix another session's
-    transcript into this session's checkpoint/cache (a subagent hook can
-    inherit the parent's CODEX_THREAD_ID). With no session id, the invoking
-    thread resolver applies.
-    """
+    """Resolve the transcript for a hook that may carry an explicit session id:
+    session id first, then the mtime guess."""
     _measure_facade = _compat.facade()
-    if session_id and _measure_facade._use_codex_session_adapter():
-        return _measure_facade._find_session_jsonl_by_id(session_id)
     filepath = _measure_facade._find_session_jsonl_by_id(session_id) if session_id else None
     if filepath is None:
         filepath = _measure_facade._find_current_session_jsonl()
@@ -1759,27 +1695,11 @@ def _current_jsonl_for_hook(session_id):
 def _find_current_session_jsonl():
     """Find the most recently modified JSONL file across all project directories.
 
-    Claude runtime: searches ALL project dirs and picks the globally most
-    recent JSONL, because hooks often run from a CWD that doesn't match the
-    active session's project dir.
-
-    Codex runtime: never guesses by mtime. Resolves the invoking thread
-    (CODEX_THREAD_ID) to its own transcript, and returns None when the
-    identity or its transcript is unavailable. Every Codex caller, including
-    checkpoint, cache and dashboard writers, therefore sees "no session" rather
-    than another thread's session.
+    Searches ALL project dirs and picks the globally most recent JSONL,
+    because hooks often run from a CWD that doesn't match the active
+    session's project dir.
     """
     _measure_facade = _compat.facade()
-    if _measure_facade._use_codex_session_adapter():
-        return _measure_facade._codex_thread_resolution()["path"]
-
-    # Hermes: no ~/.claude/projects JSONL to scan (sessions live in state.db).
-    if _measure_facade._use_hermes_session_adapter():
-        return None
-    # Antigravity: no ~/.claude/projects JSONL (sessions live in ~/.gemini).
-    if _measure_facade._use_antigravity_session_adapter():
-        return None
-
     projects_base = _measure_facade.CLAUDE_DIR / "projects"
     if not projects_base.exists():
         return None
@@ -1799,16 +1719,6 @@ def _find_session_jsonl_by_id(session_id):
     safe_id = _measure_facade.sanitize_session_id(session_id)
     if safe_id == "unknown":
         return None
-    if _measure_facade._use_codex_session_adapter():
-        return _measure_facade.codex_session.find_session_jsonl_by_id(safe_id)
-
-    # Hermes: no ~/.claude/projects JSONL to scan (sessions live in state.db).
-    if _measure_facade._use_hermes_session_adapter():
-        return None
-    # Antigravity: no ~/.claude/projects JSONL (sessions live in ~/.gemini).
-    if _measure_facade._use_antigravity_session_adapter():
-        return None
-
     projects_base = _measure_facade.CLAUDE_DIR / "projects"
     if not projects_base.exists():
         return None
@@ -1830,13 +1740,10 @@ def _session_id_prefix_matches(prefix):
     This collects every candidate so the caller can resolve a UNIQUE prefix
     and say why when the match is zero or ambiguous. ``prefix`` must already
     be reduced to the session-id charset (no glob metacharacters can sneak
-    in). Never raises; returns [] for runtimes without a projects tree.
+    in). Never raises; returns [] without a projects tree.
     """
     _measure_facade = _compat.facade()
     if not prefix:
-        return []
-    if (_measure_facade._use_codex_session_adapter() or _measure_facade._use_hermes_session_adapter()
-            or _measure_facade._use_antigravity_session_adapter()):
         return []
     projects_base = _measure_facade.CLAUDE_DIR / "projects"
     if not projects_base.is_dir():
@@ -1866,19 +1773,6 @@ def quality_analyzer(session_id=None, as_json=None):
         filepath = _measure_facade._find_session_jsonl_by_id(session_id)
     else:
         filepath = _measure_facade._find_current_session_jsonl()
-
-    if not filepath and (not session_id or session_id == "current") and _measure_facade._use_codex_session_adapter():
-        # One resolution outcome for the invoking Codex thread: either its
-        # transcript, or an explicit unresolved state with the reason. Never
-        # another thread's session, never the Claude-runtime message.
-        res = _measure_facade._codex_thread_resolution()
-        msg = _measure_facade._codex_unresolved_message(res)
-        if as_json:
-            print(_measure_facade.json.dumps({"error": msg, "thread_resolution": "unresolved",
-                              "reason": res["reason"], "selected_thread_id": res["thread_id"]}))
-        else:
-            print(f"[Token Optimizer] {msg}")
-        return None
 
     if not filepath:
         if as_json:
@@ -2093,8 +1987,6 @@ def _resolve_jsonl_path(arg=None):
     found = _measure_facade._find_current_session_jsonl()
     if found:
         return found, None
-    if _measure_facade._use_codex_session_adapter():
-        return None, _measure_facade._codex_unresolved_message(_measure_facade._codex_thread_resolution())
     return None, "No active session found. Provide a session ID or path."
 
 
@@ -2640,156 +2532,6 @@ def _archived_response_hash(entry_path):
             str(data.get("response") or "").encode("utf-8", errors="replace")).hexdigest()
     except Exception:
         return None
-
-
-def _codex_backfill_tool_archive(filepath=None, session_id=None, max_outputs=None):
-    """Backfill durable tool-output pointers from Codex JSONL.
-
-    Claude gets PostToolUse archive hooks. Codex balanced mode deliberately
-    avoids noisy per-tool hooks, so the Stop worker scans the bounded transcript
-    and archives large/high-signal outputs into the same on-disk archive and
-    SessionStore. Duplicate writes are skipped by filename and SQLite keys.
-    Backfill is durability metadata, not token savings, because the original
-    output already entered the transcript.
-    """
-    _measure_facade = _compat.facade()
-    if not _measure_facade._use_codex_session_adapter(filepath):
-        return 0
-    path = _measure_facade.Path(filepath) if filepath else _measure_facade._find_current_session_jsonl()
-    if not path or not path.exists():
-        return 0
-
-    sid = _measure_facade.sanitize_session_id(session_id or path.stem)
-    archive_dir = _measure_facade._archive_dir_for_session(sid)
-    if not archive_dir:
-        return 0
-    # No persistence without the shared redactor — tool output is the single
-    # most likely place a credential lands in a transcript.
-    try:
-        from credential_patterns import redact_credentials as _bf_redact
-    except Exception:
-        return 0
-    archived = 0
-    try:
-        outputs = _measure_facade.codex_session.iter_tool_outputs(
-            path,
-            min_chars=_measure_facade._ARCHIVE_THRESHOLD,
-            max_outputs=max_outputs,
-        )
-    except Exception:
-        return 0
-
-    store = None
-    try:
-        from session_store import SessionStore
-        store = SessionStore(sid)
-    except Exception:
-        store = None
-
-    try:
-        for item in outputs:
-            output_text = str(item.get("output") or "")
-            if not output_text:
-                continue
-            tool_use_id = _measure_facade._sanitize_tool_use_id(item.get("tool_use_id"))
-            _measure_facade._ensure_private_dir(archive_dir)
-            entry_path = archive_dir / f"{tool_use_id}.json"
-
-            over_cap = len(output_text) > 5_242_880
-
-            try:
-                # Redact BEFORE hashing/summarizing/persisting so the archive
-                # entry, manifest, and SessionStore row all carry the same
-                # safe bytes. A redactor refusal (broken custom pattern
-                # config) skips this output rather than storing it raw.
-                # Redact a window past the cap and cut AFTER: a secret
-                # straddling the cap is otherwise a prefix no pattern sees.
-                output_text = _bf_redact(output_text[:5_242_880 + 4096] if over_cap else output_text)
-            except Exception:
-                continue
-            if over_cap:
-                output_text = output_text[:5_242_880] + "\n[... truncated by Token Optimizer archive cap]"
-
-            char_count = len(output_text)
-            token_est = int(char_count / _measure_facade.CHARS_PER_TOKEN)
-            tool_name = str(item.get("tool_name") or "Tool")
-            tool_type = str(item.get("tool_type") or "codex")
-            try:
-                command_or_path = _bf_redact(str(item.get("command_or_path") or ""), command=True)
-            except Exception:
-                continue
-            output_hash = _measure_facade.hashlib.sha256(output_text.encode("utf-8", errors="replace")).hexdigest()
-            if entry_path.exists():
-                # Same id, same payload: already archived. Same id, different
-                # payload: keep both, under a content-qualified key.
-                if _measure_facade._archived_response_hash(entry_path) == output_hash:
-                    continue
-                tool_use_id = f"{tool_use_id[:100]}-{output_hash[:12]}"
-                entry_path = archive_dir / f"{tool_use_id}.json"
-                if entry_path.exists() and _measure_facade._archived_response_hash(entry_path) == output_hash:
-                    continue
-            summary = _measure_facade._summarize_tool_output_for_recovery(output_text)
-            entry_data = {
-                "tool_name": tool_name,
-                "tool_use_id": tool_use_id,
-                "chars": char_count,
-                "tokens_est": token_est,
-                "timestamp": item.get("timestamp") or _measure_facade.datetime.now(_measure_facade.timezone.utc).isoformat(),
-                "archived_from": "codex-session-backfill",
-                "command_or_path": command_or_path,
-                "summary": summary,
-                "response": output_text,
-            }
-            fd = _measure_facade.os.open(str(entry_path), _measure_facade.os.O_WRONLY | _measure_facade.os.O_CREAT | _measure_facade.os.O_TRUNC, 0o600)
-            with _measure_facade.os.fdopen(fd, "w", encoding="utf-8") as f:
-                _measure_facade.json.dump(entry_data, f)
-
-            manifest_entry = {
-                "tool_name": tool_name,
-                "tool_use_id": tool_use_id,
-                "chars": char_count,
-                "tokens_est": token_est,
-                "timestamp": entry_data["timestamp"],
-                "archived_from": "codex-session-backfill",
-                "path": str(entry_path),
-                "summary": summary,
-            }
-            fd = _measure_facade.os.open(str(archive_dir / "manifest.jsonl"), _measure_facade.os.O_WRONLY | _measure_facade.os.O_CREAT | _measure_facade.os.O_APPEND, 0o600)
-            with _measure_facade.os.fdopen(fd, "a", encoding="utf-8") as f:
-                f.write(_measure_facade.json.dumps(manifest_entry) + "\n")
-
-            if store is not None:
-                try:
-                    store.insert_tool_output(
-                        tool_use_id,
-                        tool_name,
-                        tool_type,
-                        command_or_path,
-                        output_hash,
-                        char_count,
-                        token_est,
-                        compressed_preview=summary,
-                        # LOW fix: make the backfilled archive full-text
-                        # searchable and give it the same lineage tag the JSON
-                        # entry + manifest already carry. output_text=summary
-                        # (not the full response) keeps the session DB lean
-                        # while still discoverable via search.
-                        output_text=summary,
-                        archived_from="codex-session-backfill",
-                        truncated=1 if over_cap else 0,
-                    )
-                    store.insert_intel_event(tool_name, tool_use_id, summary, char_count)
-                except Exception:
-                    pass
-            archived += 1
-    finally:
-        if store is not None:
-            try:
-                store.close()
-            except Exception:
-                pass
-
-    return archived
 
 
 def _merge_char_ranges(ranges):
@@ -3465,12 +3207,7 @@ def _purge_all_data(confirm=None, force=None):
     """
     _measure_facade = _compat.facade()
     import shutil
-    from runtime_env import (
-        claude_home as _ch,
-        codex_home as _codex,
-        hermes_home as _hermes,
-        opencode_data_home as _opencode,
-    )
+    from runtime_env import claude_home as _ch
 
     def _dir_size_bytes(p):
         """Return total size in bytes of all regular files under p."""
@@ -3494,9 +3231,6 @@ def _purge_all_data(confirm=None, force=None):
 
     platform_homes = [
         (_ch(),       "~/.claude"),
-        (_codex(),    "~/.codex"),
-        (_hermes(),   "~/.hermes"),
-        (_opencode(), "~/.local/share/opencode"),
     ]
 
     for home, label in platform_homes:
@@ -4082,7 +3816,7 @@ def _running_under_hook():
         so a launcher can mark the hook context without changing argv.
       * (``--user`` on argv declares a user-initiated run and beats the stdin
         heuristic below, but not an explicit ``--hook`` / TOKEN_OPTIMIZER_HOOK.)
-      * stdin is NOT a tty. Hook runners (Claude Code, Codex) pipe a JSON
+      * stdin is NOT a tty. Hook runners (Claude Code) pipe a JSON
         payload on stdin; an interactive terminal run has a tty on stdin.
         This is what catches the raw fossil command shape, which invokes
         measure.py directly without ``--hook`` or the env marker.
@@ -6801,16 +6535,8 @@ def _calibrate_prior_verbosity_nudges(session_id, filepath):
 
 
 def _canonical_session_id_for_compare(sid: str) -> str:
-    """Canonicalize a session id for the verbosity-steer identity guard.
-
-    Codex cache names retain rollout timestamps while live hook payloads carry
-    the bare UUID, so both sides must be reduced to the same canonical form
-    before the equality check.
-    """
+    """Canonicalize a session id for the verbosity-steer identity guard."""
     _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() == 'codex':
-        canonical, _ = _measure_facade._extract_session_uuid(sid)
-        return canonical or sid
     return sid
 
 
@@ -7020,9 +6746,7 @@ def run_verbosity_steer(transcript_path=None, quiet=None, session_id=None):
 def _verbosity_nudge_text(fill_pct, score, session_efficiency, cached):
     """The lean-output nudge for a fill level, or "" when none applies.
 
-    Shared by Claude Code / Codex (run_verbosity_steer) and Hermes
-    (hermes-turn-context), so every runtime gets the same tiers and wording.
-    ``cached`` is the quality-cache dict (or a small stand-in with
+    Used by run_verbosity_steer. ``cached`` is the quality-cache dict (or a small stand-in with
     ``model_context_window``) that ``_format_context_fill`` reads.
 
     Tiers:

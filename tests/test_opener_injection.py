@@ -32,20 +32,10 @@ The fixes, and what this file pins:
 * Python (``fleet.py``): ``os.startfile(path)`` -- ShellExecuteW, the path is a
   real ARGUMENT, no command line is built, no console is allocated. The same
   helper ``measure.py::_open_in_browser`` has always used.
-* Node (``openclaw/src/cli.ts`` + ``dist/cli.js``): Node has no ``os.startfile``,
-  so ``rundll32 url.dll,FileProtocolHandler <path>`` -- ShellExecute again, one
-  real argv entry, a GUI-subsystem exe, addressed absolutely under
-  ``%SystemRoot%`` so it cannot be resolved out of the current directory.
 
-Companion pins live in ``tests/test_hooks_root_no_window.py``
-(fleet opener shape) and ``tests/test_runtimes_no_window.py`` (src/dist
-parity). This file is the one that states the SECURITY property directly, both
+A companion pin lives in ``tests/test_hooks_root_no_window.py`` (fleet opener
+shape). This file is the one that states the SECURITY property directly, both
 by source scan and by behaviour.
-
-KNOWN GAP, deliberately not asserted here: ``opencode/src/tools/dashboard.ts``
-still ships ``execFileSync("cmd", ["/c", "start", "", outputPath], hide)`` --
-the identical injectable shape in a third opener that this lane does not own.
-Add it to ``_JS_OPENERS`` when that file is fixed.
 
 Run: python3 -m pytest tests/test_opener_injection.py -v
 """
@@ -54,7 +44,6 @@ from __future__ import annotations
 import ast
 import os
 import platform
-import re
 import subprocess
 import sys
 import types
@@ -64,18 +53,6 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 FLEET = REPO / "skills" / "fleet-auditor" / "scripts" / "fleet.py"
-CLI_SRC = REPO / "openclaw" / "src" / "cli.ts"
-CLI_DIST = REPO / "openclaw" / "dist" / "cli.js"
-OPENCODE_DASH = REPO / "opencode" / "src" / "tools" / "dashboard.ts"
-
-# The third opener (opencode) was found during the fix and carried the
-# identical injectable `cmd /c start "" <path>` shape. opencode ships src/
-# directly (no dist), so it is guarded here in its shipped form.
-_JS_OPENERS = {
-    "openclaw/src/cli.ts": CLI_SRC,
-    "openclaw/dist/cli.js": CLI_DIST,
-    "opencode/src/tools/dashboard.ts": OPENCODE_DASH,
-}
 
 # A path a real Windows user really has: `&` is legal in an account name, and
 # there is no space anywhere, so no argv builder will quote it.
@@ -122,7 +99,7 @@ def _no_spawn_subprocess() -> types.ModuleType:
 
 
 # ---------------------------------------------------------------------------
-# 1. Source scan -- neither opener may name a command interpreter.
+# 1. Source scan -- the opener may not name a command interpreter.
 # ---------------------------------------------------------------------------
 _INTERPRETERS = {"cmd", "cmd.exe", "start", "powershell", "powershell.exe", "pwsh"}
 
@@ -161,74 +138,6 @@ def test_fleet_opener_argv_never_names_a_command_interpreter():
         "injection, not a quoting nit -- see this module's docstring:\n  "
         + "\n  ".join(offenders)
     )
-
-
-@pytest.mark.parametrize("label", sorted(_JS_OPENERS))
-def test_js_opener_never_spawns_a_command_interpreter(label):
-    """``execFile``/``execFileSync``/``spawn`` must not name cmd in the JS lane."""
-    path = _JS_OPENERS[label]
-    if not path.is_file():
-        pytest.skip(f"{label} not present in this checkout")
-    text = path.read_text(encoding="utf-8")
-    # Only executable positions: `execFile("cmd", ...)`, `spawn('cmd.exe', ...)`.
-    # The optional `)` before the call parens matches tsc's CommonJS emit,
-    # `(0, child_process_1.execFile)("cmd", ...)` -- without it this scan reads
-    # src/cli.ts and is blind to the artifact that actually ships.
-    pattern = re.compile(
-        r"""\b(?:execFile|execFileSync|spawn|spawnSync|exec)\s*\)?\s*\(\s*["'](cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh)["']""",
-        re.IGNORECASE,
-    )
-    hits = pattern.findall(text)
-    assert not hits, (
-        f"{label} spawns {hits} with the dashboard path as an argument. libuv "
-        "quotes only on space/tab/quote, so `&` in a path (legal in a Windows "
-        "account name) reaches cmd's parser and the tail runs as a command."
-    )
-
-
-def test_js_opener_addresses_its_launcher_absolutely():
-    """A bare image name is resolved CWD-FIRST on Windows (libuv ``search_path``).
-
-    The launcher must therefore be an absolute path under ``%SystemRoot%``, or a
-    planted binary in an untrusted working directory wins -- silently, because
-    ``windowsHide`` hides exactly that hop.
-    """
-    for label, path in sorted(_JS_OPENERS.items()):
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8")
-        assert "url.dll,FileProtocolHandler" in text, (
-            f"{label} lost the rundll32 shell-open trampoline"
-        )
-        assert "System32\\\\rundll32.exe" in text, (
-            f"{label} must build an absolute rundll32 path from %SystemRoot%"
-        )
-        assert "SystemRoot" in text, f"{label} must read %SystemRoot%"
-
-
-# How each opener surfaces a failure. openclaw's execFile is async with an error
-# callback, so it needs an explicit message. opencode's opener is execFileSync
-# inside the tool handler's try/catch, which returns the thrown message to the
-# user as a "Dashboard Error" result -- a different mechanism, equally loud.
-# The invariant under test is "a failed open is visible", not one literal string.
-_JS_FAILURE_MARKERS = {
-    "openclaw/src/cli.ts": "Could not open a browser",
-    "openclaw/dist/cli.js": "Could not open a browser",
-    "opencode/src/tools/dashboard.ts": "Dashboard Error",
-}
-
-
-def test_js_opener_reports_failures():
-    """The no-flash concern hid for months behind a noop callback. Every opener must speak now."""
-    for label, path in sorted(_JS_OPENERS.items()):
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8")
-        marker = _JS_FAILURE_MARKERS[label]
-        assert marker in text, (
-            f"{label} swallows opener errors again -- that silence is what let "
-            "the ENOENT ship undetected."
-        )
 
 
 # ---------------------------------------------------------------------------

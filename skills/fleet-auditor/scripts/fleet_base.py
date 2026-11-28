@@ -29,7 +29,7 @@ class TokenBreakdown:
 
 @dataclass
 class AgentRun:
-    system: str                    # "claude", "codex", "openclaw", "hermes", "opencode", "nanoclaw", "ironclaw"
+    system: str                    # "claude"
     session_id: str = ""
     agent_name: str = ""
     project: str = ""
@@ -46,8 +46,9 @@ class AgentRun:
     source_path: str = ""
     error_message: str | None = None
     exit_code: int | None = None
-    # Token provenance label (e.g. "cursor_rollup", "cursor_tally_only").
-    # Empty when the source system carries a single authoritative token record.
+    # Token provenance label. Empty when the source system carries a single
+    # authoritative token record (always, for Claude Code). Kept so existing
+    # fleet.db files keep their column.
     token_source: str = ""
 
 

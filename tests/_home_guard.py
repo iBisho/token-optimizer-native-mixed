@@ -78,11 +78,7 @@ _REAL_HOME_FORMS = tuple({REAL_HOME, os.path.abspath(os.path.expanduser("~"))})
 # an ambient developer value cannot steer a cached path back to real data.
 _HOME_OVERRIDE_VARS = (
     "CLAUDE_CONFIG_DIR", "CLAUDE_PLUGIN_DATA", "TOKEN_OPTIMIZER_PLUGIN_DATA",
-    "CODEX_HOME", "HERMES_HOME", "COPILOT_HOME", "GROK_HOME",
-    "TOKEN_OPTIMIZER_COPILOT_HOME", "TOKEN_OPTIMIZER_CURSOR_HOME",
-    "TOKEN_OPTIMIZER_ANTIGRAVITY_HOME", "TOKEN_OPTIMIZER_GROK_HOME",
-    "TOKEN_OPTIMIZER_DEVIN_HOME", "DEVIN_CONFIG_DIR",
-    "TOKEN_OPTIMIZER_SNAPSHOT_DIR", "OPENCODE_DATA_DIR", "OPENCODE_CONFIG_DIR",
+    "TOKEN_OPTIMIZER_SNAPSHOT_DIR",
     "HOMEDRIVE", "HOMEPATH",
     # Hosted-VM markers (runtime_env.remote_host): a suite run INSIDE a Claude
     # Code cloud or Cowork session would otherwise flip every test into the
@@ -102,11 +98,11 @@ ALLOWLIST: list[tuple[str, str, str]] = [
     # before touching schedulers. Resolving/samefile on that directory is a
     # metadata-only identity check; no child, content read or listing is exempt.
     ("STAT", r"^\.$", "account-home directory identity for scheduler isolation"),
-    # Host CLI discovery: PATH shims (~/.local/bin/claude, devin) are symlinks
-    # into these version dirs, and the code under test stats/access-checks the
+    # Host CLI discovery: the PATH shim (~/.local/bin/claude) is a symlink
+    # into this version dir, and the code under test stats/access-checks the
     # resolved binary to find the host CLI. Existence probe of an executable,
     # not user data; STAT only, so any open/list/write there still fails.
-    ("STAT", r"^\.local/share/(claude|devin)(/|$)", "host CLI binary discovery"),
+    ("STAT", r"^\.local/share/claude(/|$)", "host CLI binary discovery"),
     # npm discovery for the cloud-kit packaging test (shutil.which("npm") stats
     # the node version manager's bin dir). STAT only, same reasoning as above.
     ("STAT", r"^\.(nvm|volta|fnm|asdf)(/|$)", "npm binary discovery"),
@@ -146,7 +142,7 @@ def install_sandbox() -> Path | None:
     os.environ["XDG_DATA_HOME"] = str(home / ".local" / "share")
     os.environ["XDG_STATE_HOME"] = str(home / ".local" / "state")
     if os.name == "nt":
-        # Cursor, Copilot and Cowork read %APPDATA% before falling back to HOME.
+        # Cowork reads %APPDATA% before falling back to HOME.
         os.environ["APPDATA"] = str(home / "AppData" / "Roaming")
         # hooks/run.py and measure.py put bytecode under %LOCALAPPDATA% (the
         # Windows twin of XDG_CACHE_HOME). Left real, an in-process run.main()

@@ -70,11 +70,8 @@ KNOWN CHANGE -- the three async entries become synchronous:
     prints ``{"hookSpecificOutput": {"updatedMCPToolOutput": ...}}`` to replace
     an oversized MCP result with a preview plus an archive pointer -- and as an
     ASYNC hook that stdout was DISCARDED ENTIRELY on Claude Code, so the
-    replacement never happened there. It already happens on Codex, whose mirror
-    strips every async flag because Codex skips async hooks outright. Making
-    the group sync therefore does not invent a behaviour; it makes Claude Code
-    match the Codex mirror and the code's own documented intent. Large MCP
-    results will now actually be replaced by the pointer on Claude Code. That
+    replacement never happened there. Making the group sync matches the code's
+    own documented intent. Large MCP results will now actually be replaced by the pointer on Claude Code. That
     is a real, user-visible change and it is called out here rather than buried.
   * What could NOT be preserved: fire-and-forget. Under the old wiring a stalled
     archive/intel write could not delay the turn at all. Now it can, bounded by

@@ -50,7 +50,7 @@ def _resolve_claude_dir() -> Path:
 CLAUDE_DIR = _resolve_claude_dir()
 CHARS_PER_TOKEN = 4.0
 _KNOWN_PROVIDER_PREFIXES = {
-    "anthropic", "openai", "google", "gemini", "vertex", "bedrock",
+    "anthropic", "google", "vertex", "bedrock",
     "openrouter", "gateway", "litellm", "azure", "aws",
 }
 
@@ -58,39 +58,18 @@ _KNOWN_PROVIDER_PREFIXES = {
 # Model normalization
 # ---------------------------------------------------------------------------
 
-_GEMINI_ALIASES = (
-    "gemini-3.1-pro-preview",
-    "gemini-3.1-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-3.1-pro",
-    "gemini-3-flash",
-    "gemini-3-pro",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-)
-
-# A dated or numbered snapshot of a priced id: -2026-01-01, -20260101, -0613,
-# -001 or @20260101. Any other suffix names a different model.
-_SNAPSHOT_RE = re.compile(r"(?:-\d{4}-\d{2}-\d{2}|-\d{8}|-\d{3,4}|@\d{8})")
-
-
-def _is_card_or_snapshot(model: str, alias: str) -> bool:
-    return model == alias or (model.startswith(alias) and _SNAPSHOT_RE.fullmatch(model, len(alias)) is not None)
-
-
 def normalize_model_name(model_id: str) -> str | None:
     """Collapse model IDs like 'claude-sonnet-4-6' into 'sonnet'.
 
     Returns None for synthetic/internal model IDs that should be skipped.
-    Handles non-Claude models (gpt-4o, gemini, etc.) by returning as-is.
+    Unknown model ids are returned as-is (lowercased, prefixes stripped).
     """
     if not model_id or model_id.startswith("<"):
         return None
     m = re.sub(r"[\s_]+", "-", _strip_provider_prefixes(model_id))
-    # Match OpenClaw behavior: provider-qualified IDs like openai/gpt-4o,
-    # openrouter/openai/gpt-4o, or anthropic:claude-sonnet-4-6 should price as
-    # their underlying model.
+    # Provider-qualified IDs like anthropic/claude-sonnet-4-6,
+    # openrouter/anthropic/claude-sonnet-4-6 or anthropic:claude-sonnet-4-6
+    # price as their underlying model.
     if "fable" in m:
         return "fable"
     if "opus" in m:
@@ -99,50 +78,6 @@ def normalize_model_name(model_id: str) -> str | None:
         return "sonnet"
     if "haiku" in m:
         return "haiku"
-    # OpenAI GPT-5 family (most-specific first to prevent prefix shadowing)
-    for alias in (
-        "gpt-6-astra",
-        "gpt-5.6-sol",
-        "gpt-5.6-terra",
-        "gpt-5.6-luna",
-        "gpt-5.5-pro",
-        "gpt-5.4-mini",
-        "gpt-5.4-nano",
-        "gpt-5.1-codex-mini",
-        "gpt-5.1-codex",
-        "gpt-5.3-codex",
-        "gpt-5.2-codex",
-        "gpt-5-codex",
-        "gpt-5-mini",
-        "gpt-5-nano",
-        "gpt-5",
-        "gpt-5.5",
-        "gpt-5.4",
-        "gpt-5.2",
-        "gpt-5.1",
-        "gpt-4.1-mini",
-        "gpt-4.1-nano",
-        "gpt-4.1",
-        "gpt-4o-mini",
-        "gpt-4o",
-        "o3-pro",
-        "o3-mini",
-        "o4-mini",
-        "o3",
-    ):
-        if _is_card_or_snapshot(m, alias):
-            return alias
-    if m in ("gpt-5.6", "gpt-5.6-sol-pro") or _is_card_or_snapshot(m, "gpt-5.6"):
-        return "gpt-5.6-sol"
-    for alias in _GEMINI_ALIASES:
-        if _is_card_or_snapshot(m, alias):
-            return alias
-    # A preview build of a priced Gemini model is the same model.
-    base = re.sub(r"-preview(?:-\d{2}-\d{2,4})?$", "", m)
-    if base != m and base.startswith("gemini-"):
-        for alias in _GEMINI_ALIASES:
-            if _is_card_or_snapshot(base, alias):
-                return alias
     return m
 
 

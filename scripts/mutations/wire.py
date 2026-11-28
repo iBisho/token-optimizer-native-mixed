@@ -18,7 +18,6 @@ CLAUDE_HOOKS = "hooks/hooks.json"
 LAUNCHER = "hooks/python-launcher.sh"
 MEASURE = "skills/token-optimizer/scripts/measure.py"
 CLOUD_KIT = "skills/token-optimizer/scripts/cloud_kit.py"
-CODEX_INSTALL = "skills/token-optimizer/scripts/codex_install.py"
 
 _BASH_LOOP = "for b in bash /bin/bash /usr/bin/bash /usr/local/bin/bash /opt/homebrew/bin/bash; do"
 # hooks/hooks.json as JSON text: the version resolver every entry runs (5.13.51+)
@@ -50,15 +49,13 @@ MUTATIONS = [
      SS_RUNNER,
      [('    return "SessionStart" if event != "SessionStart" else event',
        '    return "UserPromptSubmit" if os.environ.get("CLAUDE_CODE_REMOTE") else "SessionStart"')]),
-    ("#81 Codex SessionStart prints plain '[Token Optimizer] ...' text instead of one JSON object",
-     [WIRE + "::test_session_start_speaks_valid_json_under_its_own_event[startup-codex-global]",
-      WIRE + "::test_session_start_speaks_valid_json_under_its_own_event[startup-claude]"],
+    ("#81 SessionStart prints plain '[Token Optimizer] ...' text instead of one JSON object",
+     [WIRE + "::test_session_start_speaks_valid_json_under_its_own_event[startup-claude]"],
      SS_RUNNER,
      [("        measure._emit_hook_stdout_envelope,\n        combined,\n        _envelope_event(hook_input),",
        "        lambda text, _event: print(text),\n        combined,\n        _envelope_event(hook_input),")]),
-    ("#76 Stop hook exits 0 but prints a plain line (Codex fails the hook)",
-     [WIRE + "::test_stop_after_real_work_keeps_stdout_host_valid[codex-global]",
-      WIRE + "::test_stop_after_real_work_keeps_stdout_host_valid[claude]"],
+    ("#76 Stop hook exits 0 but prints a plain line",
+     [WIRE + "::test_stop_after_real_work_keeps_stdout_host_valid[claude]"],
      STOP_RUNNER,
      [("        for buf in _stdout_bufs:\n            sys.stdout.write(buf)",
        "        sys.stdout.write('[Token Optimizer] checkpoint saved\\n')\n"
@@ -99,10 +96,6 @@ MUTATIONS = [
      CLAUDE_HOOKS,
      [(_RESOLVER + ' hooks/stop_runner.py; done; exit 0",\n            "timeout": 15',
        _OLD_GUARD + ' hooks/stop_runner.py; done; exit 0",\n            "timeout": 15')]),
-    ("#92 #75 codex-install pins the versioned plugin dir an upgrade deletes",
-     [WIRE + "::test_codex_global_hooks_survive_an_upgrade"],
-     CODEX_INSTALL,
-     [("f'R=\"$(ls -d {base}/*/ 2>/dev/null", "f'R=\"$(ls -d {base}/NONE/ 2>/dev/null")]),
     ("#145 launcher rejects a user-owned version-manager python shim (mise)",
      [WIRE + "::test_version_manager_python_shim_is_the_interpreter_used[claude]"],
      LAUNCHER,

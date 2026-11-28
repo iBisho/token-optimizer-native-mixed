@@ -137,9 +137,7 @@ def current_deadline() -> HookDeadline | None:
 
 # --- Per-event hook entry budgets --------------------------------------------
 # The host timeout is a kill, not a usable budget. These self-imposed limits
-# let run.py fail open before a host kills a process mid-write. The Codex
-# values were measured in an isolated HOME: 0.10-0.23s over five runs per
-# entry point, then given a generous margin under each host ceiling.
+# let run.py fail open before a host kills a process mid-write.
 
 BUDGET_PRETOOL = 0.75
 BUDGET_POSTTOOL = 0.75
@@ -151,9 +149,7 @@ BUDGET_STOP = 2.5
 # silently and the next restore fell back to an older checkpoint. Half of the
 # hook's 30 s host timeout. The hook is async, so compaction never waits on it.
 BUDGET_PRECOMPACT_CAPTURE = 15.0
-BUDGET_CODEX_SESSION_START = 4.5
-BUDGET_CODEX_USER_PROMPT = 4.5
-BUDGET_CODEX_SUBAGENT = 2.5
+BUDGET_SUBAGENT = 2.5
 BUDGET_POSTTOOL_RUNNER = 4.5
 
 
@@ -199,11 +195,7 @@ def _entry_budget_rules():
         ("measure", _trigger("compact-capture", "stop", "stop-failure"), BUDGET_STOP, "Stop:compact-capture"),
         ("measure", _trigger("session-end-flush", "stop"), BUDGET_STOP, "Stop:session-end-flush"),
         ("measure", _subcommand("keepwarm-arm"), BUDGET_STOP, "Stop:keepwarm-arm"),
-        ("codex_hook_bridge", _flags_exactly("session-start"), BUDGET_CODEX_SESSION_START, "Codex:SessionStart"),
-        ("codex_hook_bridge", _flags_exactly("user-prompt-submit"), BUDGET_CODEX_USER_PROMPT, "Codex:UserPromptSubmit"),
-        ("codex_hook_bridge", _flags_exactly("subagent-start"), BUDGET_CODEX_SUBAGENT, "Codex:SubagentStart"),
-        ("codex_hook_bridge", _flags_exactly("subagent-stop"), BUDGET_CODEX_SUBAGENT, "Codex:SubagentStop"),
-        ("codemap_hint", _flags_exactly(), BUDGET_CODEX_SUBAGENT, "SubagentStart:codemap-hint"),
+        ("codemap_hint", _flags_exactly(), BUDGET_SUBAGENT, "SubagentStart:codemap-hint"),
         ("measure", _subcommand("dynamic-compact-instructions", "--quiet"), BUDGET_POSTTOOL_MEASURE, "PreCompact:dynamic-compact-instructions"),
         ("measure", _trigger("compact-capture", "auto"), BUDGET_PRECOMPACT_CAPTURE, "PreCompact:compact-capture"),
         ("measure", _flags_exactly("quality-cache", "--force", "--quiet"), BUDGET_POSTTOOL_MEASURE, "PostCompact:quality-cache"),

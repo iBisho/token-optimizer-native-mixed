@@ -464,7 +464,7 @@ def test_ttl_sidecar_retains_windows_and_platforms(m, monkeypatch, tmp_path):
     monkeypatch.setattr(m, 'time', SimpleNamespace(time=lambda: 1000.0))
     for days in (7, 30, 7, 30):
         assert m._cache_ttl_waste_cached(days=days)['waste'] == days
-    runtime[0] = 'codex'
+    runtime[0] = 'fixture-platform'
     assert m._cache_ttl_waste_cached(days=7)['waste'] == 7
     m._cache_health_memo = None
     runtime[0] = 'claude'

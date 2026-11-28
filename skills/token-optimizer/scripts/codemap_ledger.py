@@ -75,7 +75,7 @@ def _pending_path() -> Path:
 
 
 def session_id_from_env() -> str:
-    for var in ("CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID", "CODEX_SESSION_ID"):
+    for var in ("CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID"):
         val = os.environ.get(var, "").strip()
         if val:
             return val[:80]

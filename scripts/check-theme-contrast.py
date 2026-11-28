@@ -225,10 +225,6 @@ PAIRS = [
     ("Badge info (black text)", "#000000", "--c-badge-info", 4.5),
     ("Badge cyan (black text)", "#000000", "--c-badge-cyan", 4.5),
     ("Badge amber (black text)", "#000000", "--c-badge-amber", 4.5),
-    # --- Codex model-mix cycle swatches (segment fills + legend dots, UI 3.0) ---
-    ("Codex model cyan on surface", "--c-model-codex-cyan", "--c-surface", 3.0),
-    ("Codex model amber on surface", "--c-model-codex-amber", "--c-surface", 3.0),
-    ("Codex model pink on surface", "--c-model-codex-pink", "--c-surface", 3.0),
     # --- Display-title gradient endpoints clipped to text (large >=24px, 3.0).
     #     Audited against page bg AND surface so the title is legible wherever a
     #     header sits. ---

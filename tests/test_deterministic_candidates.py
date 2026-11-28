@@ -88,58 +88,6 @@ def write_claude(path: Path, turns, prefix, model="claude-sonnet-4-5", usage=Non
     return path
 
 
-def write_codex(path: Path, turns, prefix, model="gpt-5.4", reply="ok"):
-    """turns: list of lists of steps; a step is {"cmd"|"patch"|"agent"|"stdin", "exit"}."""
-    recs = [
-        {"type": "session_meta", "payload": {"id": f"codex-{prefix}", "cli_version": "0.1"}},
-        {"type": "turn_context", "payload": {"model": model}},
-    ]
-    total_in = total_cached = total_out = 0
-    n = 0
-
-    def token_count():
-        nonlocal total_in, total_cached, total_out
-        total_in += 1100
-        total_cached += 1000
-        total_out += 20
-        recs.append({"type": "event_msg", "payload": {"type": "token_count", "info": {
-            "total_token_usage": {"input_tokens": total_in, "cached_input_tokens": total_cached,
-                                  "output_tokens": total_out},
-            "last_token_usage": {"input_tokens": 1100, "cached_input_tokens": 1000, "output_tokens": 20}}}})
-
-    for t, steps in enumerate(turns):
-        recs.append({"type": "event_msg", "payload": {"type": "user_message", "message": f"do thing {t} {prefix}"}})
-        for step in steps:
-            n += 1
-            cid = f"call-{prefix}-{n}"
-            if "cmd" in step:
-                recs.append({"type": "response_item", "payload": {
-                    "type": "function_call", "name": "exec_command", "call_id": cid,
-                    "arguments": json.dumps({"cmd": step["cmd"], "workdir": "/work/proj"})}})
-                code = step.get("exit", 0)
-                recs.append({"type": "response_item", "payload": {
-                    "type": "function_call_output", "call_id": cid,
-                    "output": f"Chunk ID: 1\nWall time: 1.2 seconds\nProcess exited with code {code}\nOutput:\nx"}})
-            elif "stdin" in step:
-                recs.append({"type": "response_item", "payload": {
-                    "type": "function_call", "name": "write_stdin", "call_id": cid,
-                    "arguments": json.dumps({"session_id": 1, "chars": step["stdin"]})}})
-            elif "patch" in step:
-                recs.append({"type": "response_item", "payload": {
-                    "type": "custom_tool_call", "name": "apply_patch", "call_id": cid,
-                    "input": f"*** Begin Patch\n*** Update File: {step['patch']}\n@@\n-a\n+b\n*** End Patch"}})
-            elif "agent" in step:
-                recs.append({"type": "response_item", "payload": {
-                    "type": "function_call", "name": "spawn_agent", "call_id": cid,
-                    "arguments": json.dumps({"agent_type": "worker", "message": step["agent"]})}})
-            token_count()
-        recs.append({"type": "event_msg", "payload": {"type": "agent_message", "message": reply}})
-        token_count()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(json.dumps(x) for x in recs) + "\n", encoding="utf-8")
-    return path
-
-
 def run_dc(runtime, paths, **kw):
     files = [(p, p.stat().st_mtime) for p in paths]
     kw.setdefault("use_cache", False)
@@ -486,70 +434,12 @@ def test_windows_paths_group_across_sessions_and_hide_user_names(sandbox):
 
 
 # ---------------------------------------------------------------------------
-# Codex-shaped transcripts
+# Runtime support
 # ---------------------------------------------------------------------------
-
-def test_codex_repeated_sequence(sandbox):
-    def seq(n):
-        return [{"cmd": f"git status --short {n}"}, {"cmd": f"git diff --stat HEAD~{n}"}, {"cmd": f"rg -n TODO-{n} src"}]
-    paths = [write_codex(sandbox / f"c{i}.jsonl", [seq(i)], f"c{i}") for i in range(3)]
-    res = run_dc("codex", paths)
-    c = [x for x in res["candidates"] if x["kind"] == "repeated_sequence"]
-    assert len(c) == 1 and c[0]["sessions_seen"] == 3
-    assert c[0]["tokens"]["cache_read_tokens"] > 0 and c[0]["tokens"]["output_tokens"] > 0
-    assert c[0]["cost_usd"] > 0
-
-
-def test_codex_check_only_turn_uses_exit_code_in_output(sandbox):
-    turns = [[{"cmd": "cargo test --all"}] for _ in range(3)]
-    res = run_dc("codex", [write_codex(sandbox / "c.jsonl", turns, "c", reply="Passed.")])
-    assert "check_only_turn" in kinds(res)
-    failing = [[{"cmd": "cargo test --all", "exit": 101}] for _ in range(3)]
-    res = run_dc("codex", [write_codex(sandbox / "d.jsonl", failing, "d", reply="Passed.")])
-    assert "check_only_turn" not in kinds(res)
-
-
-def test_codex_polling_via_write_stdin_and_exec(sandbox):
-    steps = [{"stdin": ""} for _ in range(4)]
-    res = run_dc("codex", [write_codex(sandbox / "c.jsonl", [steps], "c")])
-    assert "polling_loop" in kinds(res)
-    steps = [{"cmd": "gh run watch"}, {"cmd": "gh run watch"}, {"patch": "src/a.py"}, {"cmd": "gh run watch"}, {"cmd": "gh run watch"}]
-    res = run_dc("codex", [write_codex(sandbox / "d.jsonl", [steps], "d")])
-    assert "polling_loop" not in kinds(res)
-
-
-def test_codex_templated_subagent(sandbox):
-    steps = [{"agent": f"Review module number {i} for dead code and report " + "z" * 400} for i in range(5)]
-    res = run_dc("codex", [write_codex(sandbox / "c.jsonl", [steps], "c")])
-    assert "templated_subagent" in kinds(res)
-
-
-def test_codex_usage_is_deltas_not_cumulative_totals(sandbox):
-    turns = [[{"cmd": "make test"}] for _ in range(3)]
-    path = write_codex(sandbox / "c.jsonl", turns, "c", reply="ok")
-    trace = dc.extract_codex(path, dc._KeyMaker(dc.default_redactor()), set())
-    assert sum(t.fresh + t.cr for t in trace.turns) == 6 * 1100
-    assert sum(t.out for t in trace.turns) == 6 * 20
-
-
-# ---------------------------------------------------------------------------
-# Other runtimes
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("runtime", ["cursor", "copilot", "hermes", "antigravity", "grok", "opencode", "pi"])
-def test_unmeasurable_runtimes_get_an_explicit_entry(runtime):
-    res = dc.run(runtime, [], price)
-    assert res["status"] == "not_measurable" and res["candidates"] == []
-    assert f"not measurable on {runtime}" in res["reason"]
-    assert res["not_measurable"][0]["runtime"] == runtime
-    assert "not measurable" in res["summary"]
-
 
 def test_runtime_support_table_names_every_runtime():
     table = {e["runtime"]: e for e in dc.runtime_support_table()}
-    assert table["claude"]["measurable"] and table["codex"]["measurable"]
-    for name in ("opencode", "copilot", "hermes", "cursor", "antigravity", "grok", "pi"):
-        assert not table[name]["measurable"] and f"not measurable on {name}" in table[name]["reason"]
+    assert set(table) == {"claude"} and table["claude"]["measurable"]
 
 
 # ---------------------------------------------------------------------------
@@ -671,7 +561,7 @@ def _cli(sandbox, args, runtime=None, extra_env=None):
     env = dict(os.environ)
     home = sandbox / "home"
     (home / ".claude" / "projects" / "proj").mkdir(parents=True, exist_ok=True)
-    for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_HOME", "HERMES_HOME",
+    for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID",
                 "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "TOKEN_OPTIMIZER_RUNTIME"):
         env.pop(key, None)
     env.update({"HOME": str(home), "USERPROFILE": str(home), "CLAUDE_CONFIG_DIR": str(home / ".claude"),
@@ -722,7 +612,7 @@ def test_cli_progress_line_goes_to_a_tty_stderr_once(sandbox):
     try:
         env = dict(os.environ)
         home = sandbox / "home"
-        for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_HOME", "HERMES_HOME",
+        for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID",
                     "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "TOKEN_OPTIMIZER_RUNTIME"):
             env.pop(key, None)
         env.update({"HOME": str(home), "USERPROFILE": str(home), "CLAUDE_CONFIG_DIR": str(home / ".claude"),
@@ -749,13 +639,6 @@ def test_cli_progress_line_goes_to_a_tty_stderr_once(sandbox):
     assert proc.returncode == 0
     assert err.count("reading session") == 1 and "reading session 1/3" in err   # throttled: one line for 3 files
     assert "reading session" not in out
-
-
-def test_cli_foreign_runtime_is_explicit(sandbox):
-    proc = _cli(sandbox, ["deterministic-candidates", "--json"], runtime="cursor")
-    assert proc.returncode == 0, proc.stderr
-    data = json.loads(proc.stdout)
-    assert data["status"] == "not_measurable" and "not measurable on cursor" in data["reason"]
 
 
 def test_coach_json_carries_the_block_and_survives_breakage(sandbox):

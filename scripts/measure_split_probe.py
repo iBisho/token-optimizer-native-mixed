@@ -398,20 +398,6 @@ elif entry == 'exports':
     exports = {key: export_value(value) for key, value in vars(measure).items()
                if key not in ('__builtins__', '_measure_compat', '_measure_providers')}
     print(json.dumps(exports, ensure_ascii=False, sort_keys=True))
-elif entry == 'adapter':
-    name = arguments[0]
-    if name == 'codex':
-        module = importlib.import_module('codex_session')
-        result = module.parse_session_jsonl(next((home / '.codex/sessions').rglob('*.jsonl')))
-    elif name == 'devin':
-        result = importlib.import_module('devin_state').summary()
-    else:
-        module = importlib.import_module(name + '_session')
-        raw = json.loads((home / 'native-fixtures.json').read_text())[name]
-        result = module.normalize_session(raw)
-    if result is None:
-        raise ValueError('native fixture was not recognized: ' + name)
-    print(json.dumps(result, ensure_ascii=False, default=str))
 elif entry == 'http':
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from measure_split_http import response

@@ -1,21 +1,5 @@
 [
   {
-    "mutation": "Codex compact window falls through to the Claude 1M default",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "    if _measure_facade.detect_runtime() == \"codex\":\n        # Codex: the Claude table",
-    "new": "    if False:\n        # Codex: the Claude table",
-    "symbol": "_resolve_compact_window"
-  },
-  {
-    "mutation": "model-pin tip ignores routing plugins",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "                        and not _measure_facade._model_routing_handled_elsewhere()):",
-    "new": "                        ):",
-    "symbol": "generate_auto_recommendations"
-  },
-  {
     "mutation": "#249 settings autoCompactWindow ignored (fill measured against the model window)",
     "edit": 0,
     "file": "skills/token-optimizer/scripts/measure.py",

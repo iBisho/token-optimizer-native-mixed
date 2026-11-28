@@ -372,7 +372,7 @@
     },
     {
       "session_id": "session-5d8c28860fb28006",
-      "host": "codex",
+      "host": "cowork",
       "scenario": "coordination",
       "provenance": "synthetic",
       "checkpoints": [
@@ -433,7 +433,7 @@
     },
     {
       "session_id": "session-0d6ca316f3f0daae",
-      "host": "codex",
+      "host": "cowork",
       "scenario": "coordination",
       "provenance": "synthetic",
       "checkpoints": [
@@ -494,7 +494,7 @@
     },
     {
       "session_id": "session-c4b24056d0044372",
-      "host": "codex",
+      "host": "cowork",
       "scenario": "coordination",
       "provenance": "synthetic",
       "checkpoints": [
@@ -555,7 +555,7 @@
     },
     {
       "session_id": "session-715ed84d9f30d27f",
-      "host": "codex",
+      "host": "cowork",
       "scenario": "coordination",
       "provenance": "synthetic",
       "checkpoints": [
@@ -616,7 +616,7 @@
     },
     {
       "session_id": "session-a62c90586004ad41",
-      "host": "codex",
+      "host": "cowork",
       "scenario": "coordination",
       "provenance": "synthetic",
       "checkpoints": [
@@ -677,7 +677,7 @@
     },
     {
       "session_id": "session-8e02fa220acdad6e",
-      "host": "codex",
+      "host": "cowork",
       "scenario": "coordination",
       "provenance": "synthetic",
       "checkpoints": [
@@ -738,7 +738,7 @@
     },
     {
       "session_id": "session-0e07276b620cbf13",
-      "host": "opencode",
+      "host": "claude",
       "scenario": "blocked_work",
       "provenance": "synthetic",
       "checkpoints": [
@@ -799,7 +799,7 @@
     },
     {
       "session_id": "session-e575b5457d14280b",
-      "host": "opencode",
+      "host": "claude",
       "scenario": "blocked_work",
       "provenance": "synthetic",
       "checkpoints": [
@@ -860,7 +860,7 @@
     },
     {
       "session_id": "session-0db279dbd7ffe2c9",
-      "host": "opencode",
+      "host": "claude",
       "scenario": "blocked_work",
       "provenance": "synthetic",
       "checkpoints": [
@@ -921,7 +921,7 @@
     },
     {
       "session_id": "session-1bdee964c7fbbdc4",
-      "host": "opencode",
+      "host": "claude",
       "scenario": "blocked_work",
       "provenance": "synthetic",
       "checkpoints": [
@@ -982,7 +982,7 @@
     },
     {
       "session_id": "session-1c7646e8d440016a",
-      "host": "opencode",
+      "host": "claude",
       "scenario": "blocked_work",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1043,7 +1043,7 @@
     },
     {
       "session_id": "session-c6675d5179ca802d",
-      "host": "opencode",
+      "host": "claude",
       "scenario": "blocked_work",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1104,7 +1104,7 @@
     },
     {
       "session_id": "session-dd2274f44c02dbce",
-      "host": "hermes",
+      "host": "cowork",
       "scenario": "agent_fanout",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1165,7 +1165,7 @@
     },
     {
       "session_id": "session-21d7fdfca0478ba7",
-      "host": "hermes",
+      "host": "cowork",
       "scenario": "agent_fanout",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1226,7 +1226,7 @@
     },
     {
       "session_id": "session-72544553de560b72",
-      "host": "hermes",
+      "host": "cowork",
       "scenario": "agent_fanout",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1287,7 +1287,7 @@
     },
     {
       "session_id": "session-77b6ff92301e10d5",
-      "host": "hermes",
+      "host": "cowork",
       "scenario": "agent_fanout",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1348,7 +1348,7 @@
     },
     {
       "session_id": "session-220ecc83a84f5af4",
-      "host": "hermes",
+      "host": "cowork",
       "scenario": "agent_fanout",
       "provenance": "synthetic",
       "checkpoints": [
@@ -1409,7 +1409,7 @@
     },
     {
       "session_id": "session-b0b2e8ceff1add5d",
-      "host": "hermes",
+      "host": "cowork",
       "scenario": "agent_fanout",
       "provenance": "synthetic",
       "checkpoints": [

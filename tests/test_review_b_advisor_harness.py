@@ -4,7 +4,7 @@ Advisor turns: billing prices each advisor iteration at the advisor's own
 model and never drops tokens; keep-warm replay and the cache-rewrite detector
 size the prefix from the executor, like the live path. Harness text: more
 harness shapes (interrupts, cut-off notices, bare local commands, leading
-system reminders, Codex injected context) never become the Active Task, the
+system reminders) never become the Active Task, the
 topic or a "most expensive prompt".
 """
 from __future__ import annotations
@@ -266,51 +266,6 @@ def test_meta_records_are_not_counted_as_human_messages(m):
         {"type": "user", "isCompactSummary": True, "message": {"content": "summary"}},
         _assistant({"input_tokens": 5, "output_tokens": 1})])
     assert mod._parse_session_jsonl(str(path))["message_count"] == 2
-
-
-# -------------------------------------------------------------- finding 12
-
-def _codex_user(text):
-    return {"type": "response_item", "timestamp": "2026-10-27T10:00:00Z",
-            "payload": {"type": "message", "role": "user",
-                        "content": [{"type": "input_text", "text": text}]}}
-
-
-def _codex_event(text):
-    return {"type": "event_msg", "timestamp": "2026-10-27T10:00:01Z",
-            "payload": {"type": "user_message", "message": text}}
-
-
-INJECTED = [
-    "# AGENTS.md instructions for /x\n\n<INSTRUCTIONS>be nice</INSTRUCTIONS>",
-    "<environment_context>\n  <cwd>/x</cwd>\n</environment_context>",
-    "<user_instructions>always test?</user_instructions>",
-]
-
-
-def test_codex_injected_context_never_becomes_topic_or_task(m, tmp_path):
-    mod, _ = m
-    codex = mod.codex_session
-    records = ([_codex_user(t) for t in INJECTED]
-               + [_codex_user("Fix the flaky upload test"), _codex_event("Fix the flaky upload test"),
-                  {"type": "response_item", "payload": {"type": "message", "role": "assistant",
-                   "content": [{"type": "output_text", "text": "Looking."}]}},
-                  _codex_user("<turn_aborted>\nThe user interrupted the previous turn on purpose.\n</turn_aborted>"),
-                  _codex_user("<user_action>stopped</user_action>")])
-    path = _write(tmp_path / "rollout.jsonl", records)
-    state = codex.extract_session_state(str(path))
-    assert state["current_step"]["last_user"] == "Fix the flaky upload test"
-    assert state["open_questions"] == []
-    assert codex._parse_session_records(iter(records))["topic"] == "Fix the flaky upload test"
-    quality = codex.parse_jsonl_for_quality(str(path))
-    assert quality is None or quality["topic"] == "Fix the flaky upload test"
-
-
-def test_codex_topic_prefers_user_message_event(m):
-    mod, _ = m
-    codex = mod.codex_session
-    records = [_codex_user("response item wording"), _codex_event("event wording")]
-    assert codex._parse_session_records(iter(records))["topic"] == "event wording"
 
 
 # --------------------------------------------------------------- finding 1

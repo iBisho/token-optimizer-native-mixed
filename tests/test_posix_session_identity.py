@@ -1011,7 +1011,7 @@ def test_kill_stale_end_to_end_pid_reuse_between_snapshot_and_kill(monkeypatch):
     assert state["n"] == 2
 
 
-# --- health flags, recommendations, codex -------------------------------------
+# --- health flags, recommendations --------------------------------------------
 
 def test_health_flags_label_hosted_and_unverified_sessions_like_windows(monkeypatch):
     measure = _load_measure()
@@ -1052,30 +1052,6 @@ def test_recommendations_still_count_a_long_running_terminal_session(monkeypatch
     monkeypatch.setattr(measure.platform, "system", lambda: "Darwin")
     recs = measure._collect_health_data()["recommendations"]
     assert any("1 session running 24+ hours" in r for r in recs)
-
-
-def test_codex_posix_inventory_is_listed_but_never_terminated(monkeypatch, capsys):
-    # Codex has desktop/headless hosts (app-server, exec), but its inventory is
-    # age-agnostic by construction: every process is flagged RUNNING and
-    # kill-stale is disabled for the whole runtime, so there is nothing to protect
-    # by tagging identity.
-    measure = _load_measure()
-    procs = base_tree() + [
-        proc(900, 320, "/opt/homebrew/bin/codex", "/opt/homebrew/bin/codex app-server --analytics-default-enabled",
-             tty="??", etime="9-00:00:00"),
-        proc(901, 320, "/opt/homebrew/bin/codex", "/opt/homebrew/bin/codex exec do-things",
-             tty="ttys003", etime="9-00:00:00"),
-    ]
-    install_ps(monkeypatch, measure, procs)
-    monkeypatch.setattr(measure, "detect_runtime", lambda: "codex")
-    monkeypatch.setattr(measure.platform, "system", lambda: "Darwin")
-    health = measure._collect_health_data()
-    assert {s["pid"] for s in health["running_sessions"]} == {900, 901}
-    assert all(s["flags"] == ["RUNNING"] for s in health["running_sessions"])
-    assert not health["recommendations"]
-    monkeypatch.setattr(measure.os, "kill", lambda *a: pytest.fail("Codex processes must not be terminated"))
-    measure.kill_stale_sessions(threshold_hours=0)
-    assert "automatic termination is disabled" in capsys.readouterr().out
 
 
 def test_session_dict_contract_is_unchanged_apart_from_identity(monkeypatch):

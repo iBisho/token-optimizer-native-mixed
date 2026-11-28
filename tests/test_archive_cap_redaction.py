@@ -1,7 +1,7 @@
 """Archive size caps redact BEFORE cutting.
 
-The PostToolUse archive cuts a response at 5MB; the Codex backfill archive cuts
-output at the same width. Redaction ran on the cut text, so a secret straddling
+The PostToolUse archive cuts a response at 5MB. Redaction ran on the cut text,
+so a secret straddling
 the cap survived as a prefix no pattern recognises (``ghp_`` + 18 chars) and was
 written to the archive entry. Redact first, then cut.
 

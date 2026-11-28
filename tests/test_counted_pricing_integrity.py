@@ -74,7 +74,7 @@ def test_marker_reindex_cannot_admit_duplicate_and_unverifiable_drain_finishes(m
 
 
 @pytest.mark.parametrize("model", [None, "future-model", "claude-opus-99", "claude-9-sonnet",
-                                   "claude-opus-5-99", "gpt-5.4-future", "gemini-2.5-flash-future"])
+                                   "claude-opus-5-99"])
 def test_unknown_models_keep_tokens_without_fallback(m, model):
     start = _utc_now()
     turns = [(start + timedelta(minutes=i), model) for i in range(3)]
@@ -98,29 +98,30 @@ def test_supported_claude_aliases_use_exact_card(m, model, card):
     assert actual == (rates["input"], 1_000_000, rates["cache_read"], 1)
 
 
+def _zero_card(m, monkeypatch):
+    """A known card whose rates are genuinely zero (priced, not unpriced)."""
+    monkeypatch.setitem(m.PRICING_TIERS["anthropic"]["claude_models"], "opus_test_zero",
+                        {"input": 0, "output": 0, "cache_read": 0})
+    return "claude-opus-test-zero"
+
+
 def test_native_and_known_zero_cards_are_priced(m, monkeypatch):
-    monkeypatch.setitem(m.OPENAI_MODEL_PRICING, "gpt-test-zero", {"input": 0, "cache_read": 0})
+    zero = _zero_card(m, monkeypatch)
+    tier = m.PRICING_TIERS["anthropic"]
     start = _utc_now()
-    score = m._counted_score_detail([(start, "openai/gpt-test-zero"),
-                                    (start + timedelta(minutes=1), "gpt-5.4-2026-03-05", 1000)],
-                                   [], start - timedelta(seconds=1), 1_000_000,
-                                   m.PRICING_TIERS["anthropic"])
+    score = m._counted_score_detail([(start, "anthropic/" + zero),
+                                    (start + timedelta(minutes=1), "claude-opus-5-5")],
+                                   [], start - timedelta(seconds=1), 1_000_000, tier)
     assert score["oneshot_usd"] == 0
-    assert score["reread_usd"] == m.OPENAI_MODEL_PRICING["gpt-5.4"]["cache_read"]
+    assert score["reread_usd"] == tier["claude_models"]["opus_5_5"]["cache_read"]
     assert score["pricing_complete"] is True
 
 
-@pytest.mark.parametrize("model,base,long,threshold", [
-    ("claude-haiku-5-5", "claude", "haiku_5_5", 100_000),
-    ("gpt-5.4", "openai", "gpt-5.4", None),
-    ("gemini-2.5-pro", "gemini", "gemini-2.5-pro", None),
-])
-def test_exact_prompt_class_uses_per_request_evidence(m, model, base, long, threshold):
+def test_exact_prompt_class_uses_per_request_evidence(m):
+    model, long = "claude-haiku-5-5", "haiku_5_5"
     tier = m.PRICING_TIERS["anthropic"]
-    tables = {"claude": (tier["claude_models"], tier["claude_models_lc"], m.ANTHROPIC_LONG_CONTEXT_INPUT_THRESHOLD),
-              "openai": (m.OPENAI_MODEL_PRICING, m.OPENAI_LONG_CONTEXT_PRICING, m.OPENAI_LONG_CONTEXT_INPUT_THRESHOLD),
-              "gemini": (m.GEMINI_MODEL_PRICING, m.GEMINI_LONG_CONTEXT_PRICING, m.GEMINI_LONG_CONTEXT_INPUT_THRESHOLD)}
-    normal, extended, threshold = tables[base]
+    normal, extended, threshold = (tier["claude_models"], tier["claude_models_lc"],
+                                   m.ANTHROPIC_LONG_CONTEXT_INPUT_THRESHOLD)
     start = _utc_now()
     score = m._counted_score_detail([(start, model, threshold),
         (start + timedelta(minutes=1), model, threshold + 1),
@@ -330,9 +331,9 @@ def test_unknown_prices_disclosed_in_cli_json_and_dashboard(m, tmp_path, monkeyp
 
 @pytest.mark.parametrize("known_zero", [False, True])
 def test_unpriced_reread_label_is_distinct_from_verified_zero(m, monkeypatch, known_zero):
-    monkeypatch.setitem(m.OPENAI_MODEL_PRICING, "gpt-test-zero", {"input": 0, "cache_read": 0})
+    zero = _zero_card(m, monkeypatch)
     start = _utc_now()
-    model = "gpt-test-zero" if known_zero else None
+    model = zero if known_zero else None
     counted = m._counted_score_detail([(start, model), (start + timedelta(minutes=1), model)],
         [], start - timedelta(seconds=1), 1000, m.PRICING_TIERS["anthropic"])
     counted["available"] = True
@@ -365,9 +366,9 @@ def test_weekly_plan_payload_carries_partial_reread_coverage(m, tmp_path, monkey
 
 @pytest.mark.parametrize("kind", ["unknown", "known_zero", "mixed"])
 def test_history_amount_labels_use_component_price_availability(m, monkeypatch, kind):
-    monkeypatch.setitem(m.OPENAI_MODEL_PRICING, "gpt-test-zero", {"input": 0, "cache_read": 0})
+    zero = _zero_card(m, monkeypatch)
     start = _utc_now()
-    models = {"unknown": [None, None], "known_zero": ["gpt-test-zero"] * 2,
+    models = {"unknown": [None, None], "known_zero": [zero] * 2,
               "mixed": [None, "claude-opus-5-5"]}[kind]
     counted = m._counted_score_detail([(start + timedelta(minutes=i), model) for i, model in enumerate(models)],
         [], start - timedelta(seconds=1), 1_000_000, m.PRICING_TIERS["anthropic"])
@@ -607,9 +608,11 @@ def test_removal_without_usage_evidence_is_an_input_rate_floor_for_both_signs(m)
     assert debit["oneshot_floor_events"] == 1 and debit["oneshot_floor_tokens"] == 1_000_000
 
 
-def test_card_without_a_cache_write_price_needs_no_floor_flag(m):
-    score = _first_call_score(m, "gpt-5.4", False)
-    assert score["oneshot_usd"] == pytest.approx(m.OPENAI_MODEL_PRICING["gpt-5.4"]["input"])
+def test_card_without_a_cache_write_price_needs_no_floor_flag(m, monkeypatch):
+    monkeypatch.setitem(m.PRICING_TIERS["anthropic"]["claude_models"], "opus_test_nowrite",
+                        {"input": 2.0, "output": 4.0, "cache_read": 0.2})
+    score = _first_call_score(m, "claude-opus-test-nowrite", False)
+    assert score["oneshot_usd"] == pytest.approx(2.0)
     assert score["oneshot_floor_events"] == 0
 
 

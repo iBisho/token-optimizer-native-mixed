@@ -26,7 +26,7 @@ LANE = '5'
 split_tree_only = pytest.mark.skipif(bool(os.environ.get('MEASURE_SPLIT_SOURCE')),
                                      reason='structure of the split tree; BASE has no providers')
 
-_HOST_ENV = ('CLAUDE_CODE_DISABLE_1M_CONTEXT', 'TOKEN_OPTIMIZER_CONTEXT_SIZE', 'CODEX_MODEL', 'OPENAI_MODEL',
+_HOST_ENV = ('CLAUDE_CODE_DISABLE_1M_CONTEXT', 'TOKEN_OPTIMIZER_CONTEXT_SIZE',
              'CLAUDE_MODEL', 'ANTHROPIC_MODEL', 'CLAUDE_CODE_AUTO_COMPACT_WINDOW',
              'CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', 'TOKEN_OPTIMIZER_RUNTIME')
 
@@ -151,7 +151,7 @@ def test_exports_are_the_provider_functions_under_their_original_identity(m):
         assert exported.__module__ == m.__name__, row['name']
         assert exported.__qualname__ == row['name'], row['name']
         assert not hasattr(exported, '__wrapped__'), row['name']
-        assert Path(exported.__code__.co_filename) == PROVIDER or row['name'] == '_read_codex_config', row['name']
+        assert Path(exported.__code__.co_filename) == PROVIDER, row['name']
 
 
 def test_signatures_and_literal_defaults_match_the_frozen_source(m):
@@ -200,8 +200,7 @@ def test_pure_audit_results_equal_the_unsplit_values(m):
     assert m._model_settings_window('claude-opus-5-5[1m]', {'claude-opus-5-5': {'autoCompactWindow': 250000}}) == (
         250000, 'claude-opus-5-5')
     assert m.sanitize_label('My-Label_1') == 'My-Label_1'
-    assert [m._quality_curve_for_model(x)[0] for x in ('gpt-5.5', 'gemini-3', 'claude-x')] == [
-        'openai-gpt-5.5', 'google-gemini', 'anthropic-default']
+    assert m._quality_curve_for_model('claude-x')[0] == 'anthropic-default'
     assert m._estimate_quality_with_curve(0.5, model='claude-opus-5-5') == (88, 'anthropic-default')
     assert m._estimate_messages_until_compact(200000, 10000, avg_msg_tokens=2000, model='claude-sonnet-4-5') == 95
 
@@ -239,15 +238,6 @@ def test_same_domain_calls_follow_a_patched_sibling_and_revert(m, monkeypatch):
         assert window.call_count == 1
     assert m._estimate_quality_from_fill(0.5, model='claude-opus-5-5') == 88
     assert m.effective_compact_window('claude-opus-5-5', env={}, settings={})[0] == 967000
-
-
-def test_codex_config_helpers_read_the_patched_reader(m, monkeypatch):
-    reader = Mock(return_value={'model': ' gpt-sentinel ', 'limit': '77', 'bad': float('inf')})
-    monkeypatch.setattr(m, '_read_codex_config', reader)
-    assert m._codex_config_model() == 'gpt-sentinel'
-    assert m._codex_config_int('limit') == 77
-    assert m._codex_config_int('bad') is None
-    assert reader.call_count == 3
 
 
 def test_cross_domain_helpers_are_consulted_at_call_time(m, monkeypatch):
@@ -296,18 +286,6 @@ def test_context_window_cache_is_written_and_read_on_the_facade(m, monkeypatch):
     if not os.environ.get('MEASURE_SPLIT_SOURCE'):
         provider = sys.modules['_measure.audit']
         assert not [n for n in vars(provider) if 'cache' in n.lower() and not n.startswith('__')], 'the provider holds no cache'
-
-
-def test_codex_config_cache_stays_on_the_facade_for_audit_readers(m, monkeypatch, tmp_path):
-    (tmp_path / 'config.toml').write_text('model = "from-disk"\nlimit = 9\n', encoding='utf-8')
-    monkeypatch.setattr(m, 'RUNTIME_DIR', tmp_path)
-    monkeypatch.setattr(m, '_codex_config_cache', None)
-    assert m._codex_config_model() == 'from-disk'
-    assert m._codex_config_int('limit') == 9
-    cached = m._codex_config_cache
-    assert cached is not None and cached[1]['model'] == 'from-disk'
-    monkeypatch.setattr(m, '_codex_config_cache', (cached[0], {'model': 'facade-sentinel'}))
-    assert m._codex_config_model() == 'facade-sentinel'
 
 
 def test_fixture_a_b_a_keeps_each_facades_audit_functions_and_cache(tmp_path, monkeypatch):
@@ -481,8 +459,8 @@ def test_lane5_mutation_fragments_plant_inside_the_audit_provider():
 @split_tree_only
 def test_a_stale_unqualified_fragment_is_refused_not_skipped():
     module = guards()
-    stale = {'old': '    if detect_runtime() == "codex":\n        # Codex: the Claude table',
-             'new': '    if False:\n        # Codex: the Claude table', 'symbol': '_resolve_compact_window'}
+    stale = {'old': '    if detect_runtime() == "fixture-stale":\n        # unqualified fixture',
+             'new': '    if False:\n        # unqualified fixture', 'symbol': '_resolve_compact_window'}
     with pytest.raises(module.MutationError):
         module.resolve_targets(REPO, module.MEASURE, [stale])
 

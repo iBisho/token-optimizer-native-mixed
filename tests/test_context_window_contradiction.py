@@ -8,7 +8,7 @@ genuinely full session. The reporter's case fit exactly: ~178k observed against
 a 200k window while the host reported a 1M session.
 
 The contradiction is pure arithmetic, so it needs no cooperation from the host
-and holds for runtimes with legitimately smaller windows (Codex, Hermes) too.
+and holds for models with legitimately smaller windows (200K) too.
 
 Run: python3 -m pytest tests/test_context_window_contradiction.py -v
 """
@@ -96,7 +96,7 @@ def test_the_reporters_case_is_caught():
 
 
 def test_a_legitimately_small_window_is_unaffected():
-    """Codex/Hermes run at 200k for real; proportionate tokens must not trip it."""
+    """200K models run at 200k for real; proportionate tokens must not trip it."""
     contradicted, fill = _ratio_flag(50_000, 200_000)
     assert contradicted is False
     assert 0.24 < fill < 0.26

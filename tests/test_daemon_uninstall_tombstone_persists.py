@@ -270,8 +270,8 @@ def test_generated_daemon_empty_thrash_tombstone_still_self_heals(measure, tmp_p
 def test_uninstall_reclaims_the_daemon_port(measure, tmp_path, monkeypatch):
     """Unregistering must be followed by an actual process kill.
 
-    A sweep-all uninstall reclaims EVERY runtime's port, not
-    just the resolved runtime's, or a sibling daemon + live CSRF token survives.
+    A sweep-all uninstall reclaims the dashboard port, or the daemon and its
+    live CSRF token survive.
     """
     active = tmp_path / "active" / "data"
     _seed_identity(active)
@@ -301,7 +301,7 @@ def test_uninstall_reclaims_the_daemon_port(measure, tmp_path, monkeypatch):
 
     measure._uninstall_launchd_daemon()  # default = sweep all identities
 
-    assert set(ports) == {24842, 24843, 24844, 24845, 24846, 24847, 24848}, (
-        "uninstall did not reclaim every runtime's daemon port -- a sibling "
-        "runtime's daemon keeps serving its CSRF token"
+    assert set(ports) == {24842}, (
+        "uninstall did not reclaim the dashboard daemon port -- the daemon "
+        "keeps serving its CSRF token"
     )

@@ -155,20 +155,3 @@ def status_telemetry(path, previous=None):
             return state
     except OSError:
         return {**state, 'agents': [], 'read_from': 0}
-
-
-def restore_codex(handle, checkpoint):
-    """Restore Codex state only while the underlying file prefix still matches."""
-    try:
-        stat = os.fstat(handle.fileno())
-        offset = int(checkpoint['offset'])
-        if (checkpoint.get('kind') != 'codex' or offset < 0 or offset > stat.st_size
-                or stat.st_dev != checkpoint['device'] or stat.st_ino != checkpoint['inode']
-                or _anchor(handle, offset) != checkpoint['anchor']):
-            handle.seek(0)
-            return None
-        handle.seek(offset)
-        return checkpoint['rec']
-    except (KeyError, TypeError, ValueError, OSError):
-        handle.seek(0)
-        return None

@@ -54,9 +54,9 @@ except ImportError:
 # ---------------------------------------------------------------------------
 # TOML parser fallback (Python 3.9 and 3.10 have no tomllib)
 # ---------------------------------------------------------------------------
-# The vendored flat Tomli parser ships as the _tomli payload module so the
-# Devin closed set can serve it without importing _measure. It is imported
-# lazily on first use so hooks that never read a filters file pay nothing.
+# The vendored flat Tomli parser ships as the _tomli payload module so it
+# can be served without importing _measure. It is imported lazily on first
+# use so hooks that never read a filters file pay nothing.
 
 _MISSING = object()
 _tomli_module = _MISSING
@@ -371,10 +371,8 @@ def is_destructive_command(command_str: str) -> bool:
     Fails closed: an unparseable command counts as destructive, and unknown
     git subcommands (possible aliases) count as writes.
 
-    Bounded by design: this module ships inside the Devin payload closed
-    set, so it cannot depend on the hook's read-only classifier
-    (pipeline_analyzer); the closed-set policy test forbids that import.
-    The checks are self-contained denylists, not a full shell parser;
+    Bounded by design: this module does not depend on the hook's read-only
+    classifier (pipeline_analyzer). The checks are self-contained denylists, not a full shell parser;
     commands they do not recognize stay eligible for user ``add`` entries,
     as before.
     """

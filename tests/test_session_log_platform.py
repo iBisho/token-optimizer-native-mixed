@@ -1,14 +1,10 @@
 """session_log.platform must be populated for every ingested session.
 
-The platform column was added by a migration but only one of the three
-INSERT paths (Copilot) referenced it, and even that one wrote the wrong
-value (token_source instead of the platform name). The main Claude/Codex
-collector and the Hermes collector omitted the column entirely, so every
-row landed with platform = NULL.
+The platform column was added by a migration, but the main collector once
+omitted it, so every row landed with platform = NULL.
 
-These tests exercise the real collection path end-to-end (Claude JSONL)
-and source-inspect the Hermes and Copilot INSERTs so all three paths are
-covered.
+These tests exercise the real collection path end-to-end (Claude JSONL),
+source-inspect the collector INSERT and check the backfill of old rows.
 """
 from helpers.measure_split import measure_source as _split_measure_source
 
@@ -92,90 +88,10 @@ def test_claude_collect_records_platform(tmp_path, monkeypatch):
     )
 
 
-def test_hermes_insert_includes_platform():
-    """Source inspection: the Hermes INSERT must include the platform column."""
-    src = _split_measure_source(Path(SCRIPTS, "measure.py"))
-    insert_start = src.index("def _collect_hermes_sessions")
-    insert_end = src.index("\ndef ", insert_start + 1)
-    hermes_section = src[insert_start:insert_end]
-
-    # The INSERT must list platform as a column
-    assert "platform" in hermes_section, (
-        "Hermes collector INSERT must include the platform column"
-    )
-    # And must write a hermes literal, not a token_source or other field
-    assert '"hermes"' in hermes_section or "'hermes'" in hermes_section, (
-        "Hermes collector must write platform='hermes'"
-    )
-
-
-def test_copilot_insert_writes_platform_not_token_source():
-    """Source inspection: the Copilot INSERT must write the platform name, not token_source."""
-    src = _split_measure_source(Path(SCRIPTS, "measure.py"))
-    insert_start = src.index("def _collect_copilot_sessions")
-    insert_end = src.index("\ndef ", insert_start + 1)
-    copilot_section = src[insert_start:insert_end]
-
-    # Must NOT write token_source into the platform column
-    assert "token_source" not in copilot_section, (
-        "Copilot collector must not write token_source into the platform column; "
-        "token_source is a sub-source label (e.g. 'copilot_cli_events'), not a platform name"
-    )
-    # Must write the copilot platform name
-    assert '"copilot"' in copilot_section or "'copilot'" in copilot_section, (
-        "Copilot collector must write platform='copilot'"
-    )
-
-
-def test_cursor_collector_writes_platform_and_cursor_dedup_key():
-    """Source inspection: the Cursor path must write the platform column and a
-    cursor: dedup-key prefix, never a token_source into the platform column."""
-    src = _split_measure_source(Path(SCRIPTS, "measure.py"))
-
-    # _insert_normalized_session owns the shared INSERT and must list platform.
-    insert_start = src.index("def _insert_normalized_session")
-    insert_end = src.index("\ndef ", insert_start + 1)
-    insert_section = src[insert_start:insert_end]
-    assert "platform" in insert_section, (
-        "shared normalized INSERT must include the platform column"
-    )
-
-    # _collect_cursor_sessions must build `cursor:<conversation_id>` dedup keys
-    # and pass the cursor platform literal into that INSERT helper.
-    coll_start = src.index("def _collect_cursor_sessions")
-    coll_end = src.index("\ndef ", coll_start + 1)
-    cursor_section = src[coll_start:coll_end]
-    assert '"cursor"' in cursor_section or "'cursor'" in cursor_section, (
-        "Cursor collector must pass platform='cursor' to the normalized INSERT"
-    )
-    assert "cursor:" in cursor_section, (
-        "Cursor collector must prefix dedup keys with 'cursor:' so backfill "
-        "can infer the platform from jsonl_path"
-    )
-    assert "token_source" not in cursor_section, (
-        "Cursor collector must not write token_source into the platform column"
-    )
-
-
-def test_grok_insert_writes_platform_not_token_source():
-    """Source inspection: the Grok INSERT must write the platform name, not token_source."""
-    src = _split_measure_source(Path(SCRIPTS, "measure.py"))
-    insert_start = src.index("def _collect_grok_sessions")
-    insert_end = src.index("\ndef ", insert_start + 1)
-    grok_section = src[insert_start:insert_end]
-
-    assert "token_source" not in grok_section, (
-        "Grok collector must not write token_source into the platform column"
-    )
-    assert '"grok"' in grok_section or "'grok'" in grok_section, (
-        "Grok collector must write platform='grok'"
-    )
-
-
 def test_main_claude_insert_includes_platform():
-    """Source inspection: the main Claude/Codex INSERT must include the platform column."""
+    """Source inspection: the main collector INSERT must include the platform column."""
     src = _split_measure_source(Path(SCRIPTS, "measure.py"))
-    # The main collector INSERT is inside collect_sessions, after the hermes/copilot dispatch
+    # The main collector INSERT is inside collect_sessions
     collect_start = src.index("def collect_sessions(")
     collect_end = src.index("\ndef ", collect_start + 1)
     collect_section = src[collect_start:collect_end]
@@ -194,8 +110,7 @@ def test_backfill_infers_platform_from_jsonl_path(tmp_path, monkeypatch):
     """_init_trends_db backfills platform from jsonl_path for pre-fix rows.
 
     Existing rows with platform IS NULL and a Claude projects path get
-    'claude'; Codex paths get 'codex'; Hermes/Copilot dedup keys get their
-    platform. Rows with ambiguous paths stay NULL. Idempotent.
+    'claude'. Rows with any other path or dedup key stay NULL. Idempotent.
     """
     monkeypatch.setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", str(tmp_path / "snap"))
     monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "claude")
@@ -255,11 +170,7 @@ def test_backfill_infers_platform_from_jsonl_path(tmp_path, monkeypatch):
     test_rows = [
         ("/home/user/.claude/projects/myproj/abc.jsonl", None),
         ("/home/user/.claude/projects/other/def.jsonl", None),
-        ("/home/user/.codex/sessions/rollout-123.jsonl", None),
-        ("/home/user/.codex/archived_sessions/rollout-456.jsonl", None),
-        ("hermes:my-slug", None),
-        ("copilot:vscode-abcd-1234", None),
-        ("cursor:composer-abc-1234", None),
+        ("prefix:my-slug", None),
         ("/some/ambiguous/path.jsonl", None),
     ]
     for jpath, _ in test_rows:
@@ -282,10 +193,6 @@ def test_backfill_infers_platform_from_jsonl_path(tmp_path, monkeypatch):
     results = {row[0]: row[1] for row in rows}
     assert results["/home/user/.claude/projects/myproj/abc.jsonl"] == "claude"
     assert results["/home/user/.claude/projects/other/def.jsonl"] == "claude"
-    assert results["/home/user/.codex/sessions/rollout-123.jsonl"] == "codex"
-    assert results["/home/user/.codex/archived_sessions/rollout-456.jsonl"] == "codex"
-    assert results["hermes:my-slug"] == "hermes"
-    assert results["copilot:vscode-abcd-1234"] == "copilot"
-    assert results["cursor:composer-abc-1234"] == "cursor"
-    # Ambiguous path stays NULL
+    # Anything that is not a Claude projects path stays NULL
+    assert results["prefix:my-slug"] is None
     assert results["/some/ambiguous/path.jsonl"] is None

@@ -3,7 +3,7 @@
 Scope (provenance, standalone recomposition on base 2c3412ca): K2 =
 `pr-k2-nb` (read-cache reset-epoch guard: `reset_epoch.py`, `session_store.py`,
 `read_cache.py` x3 mirrors + race/integration/closure tests), K3 = `pr-k3-nb`
-(antigravity bridge) on K2, K1 = `pr-k1-nb` (keep-warm arm dedup,
+(a non-Claude runtime bridge, since removed) on K2, K1 = `pr-k1-nb` (keep-warm arm dedup,
 `_measure/cache_policy.py` x3 mirrors + `tests/test_keepwarm_arm_dedup.py`) on
 K3. K1 is code-reviewed (rounds in the K1 section); its doc wording is
 implemented-in-this-change but not released until merge. Each round is a distinct adversarial
@@ -73,78 +73,8 @@ perspective with the check actually run and its evidence. Verdicts: PASS / PASS-
     byte-identical per `scripts/check-mirror-sync.sh` (run after every commit,
     last run green at the recomposed PR heads).
 
-
-## K3 (Antigravity rollup-lease fail-closed) — delta rounds
-
-11. **Failure modes / fail-closed direction** — PASS. Any OSError from the lease
-    touch skips the spawn pair. Evidence: real permission repro
-    (`test_stop_fails_closed_when_lease_touch_fails`, 0o500 dir — 4 spawns from 2
-    stops pre-fix, 0 after) plus a portable seam test
-    (`test_stop_fails_closed_when_lease_touch_raises`, Path.touch patched to
-    raise) for platforms where directory permissions do not block file creation.
-    `_to_dir` never returns None (unconditional `home / "token-optimizer"`), so
-    no TypeError path exists between the held-check and the touch.
-12. **API / caller contract** — PASS. `_touch_rollup_lease` return None -> bool;
-    sole caller is `handle_stop` (grep-verified across all three mirror trees and
-    tests). Pre-existing tests monkeypatch `_rollup_lease_held`, not the touch,
-    and stay green.
-13. **Concurrency honesty** — PASS-NOTE. No lock serializes check+touch: two
-    concurrent stops can both observe a free lease and both spawn. Impact is one
-    duplicate idempotent rollup+dashboard spawn (atomic os.replace dashboard
-    publish, WAL trends.db), not a storm; the Cursor bridge closed this same
-    class with a lease lock. Recorded as a documented residual in the K3 finding
-    and G3 draft; deliberately not fixed in this minimal change.
-14. **Healthy-path parity + self-healing** — PASS. Free-lease spawn and
-    lease-held skip pinned by pre-existing tests plus
-    `test_stop_still_spawns_when_lease_writeable`; 21/21 bridge tests green. When
-    the data dir recovers, the next stop's touch succeeds and normal throttled
-    behavior resumes (30s lease TTL) — the fail-closed state is not sticky.
-15. **Blast radius / scope discipline** — PASS. Behavior changes only on the
-    write-failure path (previously a spawn storm); healthy installs are
-    byte-identical in behavior. No `_measure` changes (lane-4 ownership
-    untouched); mirrors byte-identical (`check-mirror-sync.sh` green after each
-    commit). Zero-token local spawns only; no paid inference anywhere in the
-    repro (spawn_detached stubbed capture).
-
-
-## K3 artifact torture rounds (10 distinct perspectives on the final PR-3 artifact)
-
-Rounds 11-15 above were preliminary (pre-artifact). The rounds below are the
-countable set, executed against the final `pr-k3-antigravity-lease` head.
-
-16. **Adversarial storm variants** — PASS. Data path as a regular FILE (mkdir
-    FileExistsError) → 0 spawns; parent-dir writable but lease create denied
-    (0o500) → 0 spawns from 2 stops (pre-fix: 4). Executable probes, this run.
-17. **TTL boundary** — PASS. Lease at 29.9s → held (skip); at 30.1s → free
-    (spawn). `_ROLLUP_LEASE_SECONDS = 30` honored exactly.
-18. **Clock skew** — PASS. Lease mtime 10min in the future → negative age →
-    held → 0 spawns, no crash; throttling resumes as real time passes.
-19. **Concurrent stops (residual verification)** — PASS-NOTE, corrected after
-    independent review. Two threads barrier-synced at the held-check produced a
-    single winner in my run, but the reviewer's 10-concurrent-stop run observed
-    6 spawns (3 duplicate pairs): the check→touch window is NOT atomic, so
-    concurrent stops CAN duplicate-spawn — there is no single-winner guarantee.
-    Bounded by stop-event count, spawns are idempotent, documented in the
-    finding and G3 as a candidate lease-lock follow-up, deliberately out of
-    this minimal fix.
-20. **Full-suite regression at PR-3 head** — PASS. 63 passed across bridge,
-    install, install-atomicity, state, and session antigravity suites.
-21. **Mirror parity at PR-3 head** — PASS. `check-mirror-sync.sh` green
-    (plugins + cowork byte-identical).
-22. **Caller contract on final artifact** — PASS. `_touch_rollup_lease` has
-    exactly one caller per mirror tree (`handle_stop`); no test or module
-    consumes the old None return.
-23. **Doc coherence on final artifact** — PASS. K3 finding states the
-    fail-closed rule, the 30s TTL, the red-repro numbers (4 spawns from 2
-    stops pre-fix), and the residual; G3 marked HELD for trusted-channel
-    review; no filing language.
-24. **Consent semantics parity** — PASS. `_consent_ok` gates only the
-    pre-invocation/preToolUse rewrite path (line 495); `handle_stop` rollups
-    were never consent-gated and are unchanged — the fix alters behavior only
-    on the lease-write-failure path.
-25. **Self-healing / non-stickiness** — PASS. After a degraded-dir window (0
-    spawns), restoring writability makes the very next stop spawn the pair
-    again (2 spawns) — fail-closed is not a latched outage.
+Rounds 11-25 reviewed the K3 bridge, which was removed with the non-Claude
+runtimes; they are omitted here.
 
 ## Known gaps handed to the independent judge
 
@@ -154,8 +84,6 @@ countable set, executed against the final `pr-k3-antigravity-lease` head.
   inside the judge->write window; the write is dropped (row absent, epoch 1)
   and the read decision stays fail-open. Healthy-path recording pinned by the
   companion test.
-- Per-harness (non-Claude) event-delivery ordering for K2 remains unproven from
-  this repo; the fix's value there is inferred, not demonstrated.
 - Consent-test environment sensitivity (U0) is unresolved but out of scope.
 
 ## K2 F3/F4 v2 artifact torture rounds (after judge NOT-CLEAR on v1)
@@ -198,7 +126,7 @@ Rounds below run against the final v2 artifact.
     (plugins + cowork byte-identical).
 33. **Full stack regression** — PASS (historical artifact evidence, NOT re-executed
     as a K1+K2+K3 stack on the standalone branches). 63 passed across K1 keepwarm,
-    K2 race+integration, K3 antigravity suites at the old stacked PR-3 head
+    K2 race+integration, K3 suites at the old stacked PR-3 head
     `0c705b8f` (K1 code present there). The standalone branches contain no K1
     code; their own executed suites are recorded in rounds 36-45 below.
 34. **Escape-hatch reachability (execution)** — CONFIRMED COLD, repro
@@ -250,14 +178,11 @@ so rounds 38-41 re-test it fresh.
 39. **Install closure** — PASS for what is enforced. New
     `tests/test_reset_epoch_module_closure.py` (3 tests): `reset_epoch.py` byte-identical
     in skills/, plugins/ and cowork/ trees; only `read_cache.py` and `session_store.py`
-    import it; Devin's closed-set loader lists it in `REPO_MODULES` (Devin PAYLOAD does
-    not ship read_cache/session_store, so the module is correctly not added there).
-    Hermes runs `read_cache.py` from the checkout (not copied). Mirror sync green;
-    `tests/test_devin_closedset.py` 226 passed.
+    import it. Mirror sync green.
 40. **Adjacent suites at the K2 refactor** — PASS. 53 passed (race, integration,
     clear-compacted, first-read-retarget, marker-key-redaction); 140 passed / 5 skipped
     across release-installable, measure-split-packaging, desktop packaging,
-    no-window, session-store FTS, double-fire, hook budgets, antigravity.
+    no-window, session-store FTS, double-fire, hook budgets.
 41. **Legacy-write parity** — PASS. `expected_reset_epoch=None` still takes the
     unconditional insert + commit; the moved `_insert_file_entry` body is verbatim
     (the K2 doc/code diff vs the cleared tree is the move only).
@@ -278,7 +203,7 @@ so rounds 38-41 re-test it fresh.
     UNVERIFIED, left for CI.
 45. **Provenance / identity** — PASS. K1 `_measure/cache_policy.py` (x3) and
     `tests/test_keepwarm_arm_dedup.py` byte-identical to the cleared K1 branch
-    `93e78486`; K3 antigravity bridge + tests byte-identical to `955fa4aa`'s;
+    `93e78486`; K3 bridge + tests byte-identical to `955fa4aa`'s;
     docs pending/implemented wording flips only at the K1 head.
 
 ## K2 extraction (`reset_epoch.py`) fresh torture rounds, executed

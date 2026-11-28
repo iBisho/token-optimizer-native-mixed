@@ -135,30 +135,6 @@ def test_three_growing_collects_credit_each_append(m, tmp_path, monkeypatch):
             assert summary['events'] >= 2 * (run + 1)
 
 
-def test_codex_append_during_partial_index_preserves_offset(tmp_path, monkeypatch):
-    import codex_log_index as index
-    from test_codex_full_features import log_records
-    monkeypatch.setattr(index, 'resolve_snapshot_dir', lambda: tmp_path / 'index')
-    monkeypatch.setattr(index, 'PASS_BYTES', 200)
-    path = tmp_path / 'rollout.jsonl'
-    path.write_text(''.join(json.dumps(r) + '\n' for r in log_records()))
-    offsets = []
-    for run in range(3):
-        with path.open('a') as handle:
-            handle.write(json.dumps(log_records(200 + run * 100)[-1]) + '\n')
-        values, info = index.records(path)
-        list(values)
-        offsets.append(info['indexed_bytes'])
-    assert offsets[0] < offsets[1] < offsets[2]
-    for _ in range(30):
-        values, info = index.records(path)
-        result = list(values)
-        if not info['incomplete']:
-            break
-    assert not info['incomplete']
-    assert result[-1]['payload']['info']['total_token_usage']['input_tokens'] == 400
-
-
 def test_collect_refreshes_one_growing_file_three_times(m, tmp_path, monkeypatch):
     import sqlite3
     from test_transcript_backfill import _session, CLOUD
@@ -213,25 +189,6 @@ def test_locked_index_is_disclosed_and_retried(m, tmp_path, monkeypatch):
         from large_transcripts import count
         assert count(tmp_path / 'claude', limit=10)['unscanned_large_sessions'] == 1
     assert m._parse_session_jsonl(path)['total_input_tokens'] == 30
-
-
-def test_codex_coverage_uses_its_own_index(tmp_path, monkeypatch):
-    import codex_log_index as index
-    import codex_session
-    import runtime_env
-    from large_transcripts import count
-    from test_codex_full_features import log_records
-    monkeypatch.setattr(runtime_env, 'detect_runtime', lambda: 'codex')
-    monkeypatch.setattr(codex_session, 'session_roots', lambda: (tmp_path / 'sessions',))
-    monkeypatch.setattr(index, 'resolve_snapshot_dir', lambda: tmp_path / 'index')
-    path = tmp_path / 'sessions/session.jsonl'
-    path.parent.mkdir()
-    path.write_text(''.join(json.dumps(r) + '\n' for r in log_records()))
-    assert count(tmp_path, limit=10)['unscanned_large_sessions'] == 1
-    values, info = index.records(path)
-    list(values)
-    assert not info['incomplete']
-    assert count(tmp_path, limit=10)['unscanned_large_sessions'] == 0
 
 
 def test_slow_index_connect_does_not_starve_scan_budget(tmp_path, monkeypatch):

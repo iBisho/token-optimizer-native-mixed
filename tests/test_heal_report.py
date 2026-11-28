@@ -33,7 +33,6 @@ def m(monkeypatch, tmp_path):
     monkeypatch.setattr(measure, "SETTINGS_PATH", settings)
     monkeypatch.setattr(measure, "_SETTINGS_LOCK_PATH", claude / ".settings.lock")
     monkeypatch.setattr(measure, "_find_plugin_hooks_json", lambda: REPO / "hooks" / "hooks.json")
-    monkeypatch.setattr(measure, "_is_foreign_runtime", lambda: False)
     yield measure
     sys.modules.pop("measure", None)
 

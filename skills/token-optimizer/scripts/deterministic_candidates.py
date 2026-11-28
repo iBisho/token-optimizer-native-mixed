@@ -17,9 +17,9 @@ Four detectors, all measured from the transcripts:
   check_only_turn    a turn whose only tool call was a passing test/build/lint run
                      and whose reply was short: the exit code already answered
 
-Transcript readers exist for Claude Code (also used by Cowork) and Codex, the two
-runtimes whose transcripts carry ordered tool calls with their inputs. Every other
-runtime gets an explicit "not measurable on <runtime>" entry (see RUNTIME_SUPPORT).
+The transcript reader is for Claude Code (also used by Cowork), whose transcripts
+carry ordered tool calls with their inputs. Any other runtime name gets an explicit
+"not measurable on <runtime>" entry (see RUNTIME_SUPPORT).
 
 Reading the numbers: ``tokens`` and ``cost_usd`` are what the turns that ran
 those calls used (whole-turn input including cache reads, plus output), priced at
@@ -78,19 +78,11 @@ _BIG_LINE_CHARS = 20000
 
 WITHHELD = "[example withheld: credential redactor unavailable]"
 
-# Which runtimes can be measured. Only Claude Code (and Cowork, which writes the
-# same transcripts) and Codex keep ordered tool calls WITH their inputs in a
-# transcript Token Optimizer can read. The others keep counts or names only.
+# Which runtimes can be measured: Claude Code (and Cowork, which writes the
+# same transcripts) keeps ordered tool calls WITH their inputs in a transcript
+# Token Optimizer can read.
 RUNTIME_SUPPORT: dict[str, dict[str, Any]] = {
     "claude": {"measurable": True, "reader": "claude_jsonl"},
-    "codex": {"measurable": True, "reader": "codex_jsonl"},
-    "opencode": {"measurable": False, "reason": "OpenCode runs Token Optimizer as a native TypeScript plugin; measure.py has no reader for its session store"},
-    "copilot": {"measurable": False, "reason": "Copilot adapters keep tool-call counts and names, not ordered tool inputs"},
-    "hermes": {"measurable": False, "reason": "Hermes sessions are read from state.db, which keeps a tool-call count, not ordered tool inputs"},
-    "cursor": {"measurable": False, "reason": "Cursor sessions are read from a hook tally of tool counts, not ordered tool inputs"},
-    "antigravity": {"measurable": False, "reason": "Antigravity sessions are read from a conversation store that keeps a tool-call count, not ordered tool inputs"},
-    "grok": {"measurable": False, "reason": "Grok Build sessions keep a tool-call count, not ordered tool inputs"},
-    "pi": {"measurable": False, "reason": "Pi runs Token Optimizer as a native TypeScript extension; measure.py has no reader for its session store"},
 }
 
 
@@ -515,12 +507,12 @@ def default_redactor() -> Redactor:
 _BOOKKEEPING = frozenset({
     "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "TaskOutput", "TaskStop",
     "ExitPlanMode", "EnterPlanMode", "AskUserQuestion", "ToolSearch", "SendMessage",
-    "update_plan", "wait_agent", "close_agent", "ListAgents", "ReadNotifications",
+    "ListAgents", "ReadNotifications",
 })
-_EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"})
-_READ_TOOLS = frozenset({"Read", "NotebookRead", "view_image"})
-_AGENT_TOOLS = frozenset({"Agent", "Task", "spawn_agent"})
-_BASH_TOOLS = frozenset({"Bash", "exec_command", "shell", "shell_command", "container.exec", "local_shell", "write_stdin"})
+_EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
+_READ_TOOLS = frozenset({"Read", "NotebookRead"})
+_AGENT_TOOLS = frozenset({"Agent", "Task"})
+_BASH_TOOLS = frozenset({"Bash"})
 
 
 def _ext_of(path: Any) -> str:
@@ -583,13 +575,7 @@ class _KeyMaker:
     def build(self, name: str, inp: dict) -> tuple[str, str, str, str | None, bool, str | None]:
         """Return (key, shape, kind, prompt_key, is_check, lit)."""
         if name in _BASH_TOOLS:
-            cmd = inp.get("command") if "command" in inp else inp.get("cmd")
-            if isinstance(cmd, list):
-                cmd = cmd[-1] if cmd and isinstance(cmd[-1], str) and len(cmd) >= 3 and cmd[1] in ("-c", "-lc") else " ".join(str(c) for c in cmd)
-            if name == "write_stdin":
-                polling = not inp.get("chars")
-                label = "write_stdin <poll>" if polling else "write_stdin <input>"
-                return "B:" + label, "Bash: " + label, "bash", None, False, label
+            cmd = inp.get("command")
             if not isinstance(cmd, str) or not cmd.strip():
                 return "B:?", "Bash: ?", "bash", None, False, "?"
             key, shape, chk, lit = self.command(cmd)
@@ -598,10 +584,7 @@ class _KeyMaker:
             ext = _ext_of(inp.get("file_path") or inp.get("path") or inp.get("notebook_path"))
             return f"R:{ext}", f"Read *{ext}", "read", None, False, None
         if name in _EDIT_TOOLS:
-            if name == "apply_patch":
-                ext = _ext_of(inp.get("_patch_path"))
-            else:
-                ext = _ext_of(inp.get("file_path") or inp.get("path") or inp.get("notebook_path"))
+            ext = _ext_of(inp.get("file_path") or inp.get("path") or inp.get("notebook_path"))
             return f"E:{name}:{ext}", f"{name} *{ext}", "edit", None, False, None
         if name == "Grep":
             pat = normalise_command(self.redact(str(inp.get("pattern") or "")[:200]), max_chars=80)
@@ -774,212 +757,7 @@ def extract_claude(path: Path | str, keys: _KeyMaker, seen_ids: set,
     return trace
 
 
-# ---------------------------------------------------------------------------
-# Codex transcript reader
-# ---------------------------------------------------------------------------
-
-_CODEX_EXIT_RE = re.compile(r"(?:exited with code|exit code:?)\s*(-?\d+)", re.I)
-_CODEX_PATCH_FILE_RE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$", re.M)
-_CODEX_ENV_PREFIXES = ("<environment_context>", "<user_instructions>", "<user_action>", "# AGENTS.md", "<permissions")
-
-
-def _codex_args(payload: dict) -> dict:
-    raw = payload.get("arguments")
-    if isinstance(raw, dict):
-        return raw
-    if isinstance(raw, str) and raw.strip():
-        try:
-            parsed = json.loads(raw)
-        except (json.JSONDecodeError, ValueError):
-            return {}
-        return parsed if isinstance(parsed, dict) else {}
-    return {}
-
-
-def _codex_text(payload: dict) -> str:
-    if payload.get("type") in ("user_message", "agent_message"):
-        return str(payload.get("message") or "")
-    content = payload.get("content")
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        return "\n".join(str(i.get("text") or "") if isinstance(i, dict) else str(i) for i in content)
-    return ""
-
-
-def _codex_exit_from_output(output: Any) -> int | None:
-    if isinstance(output, str):
-        stripped = output.lstrip()
-        if stripped.startswith("{"):
-            try:
-                obj = json.loads(stripped)
-            except (json.JSONDecodeError, ValueError):
-                obj = None
-            if isinstance(obj, dict):
-                meta = obj.get("metadata")
-                if isinstance(meta, dict) and isinstance(meta.get("exit_code"), int):
-                    return meta["exit_code"]
-        m = _CODEX_EXIT_RE.search(output[:4000])
-        if m:
-            return int(m.group(1))
-    return None
-
-
-def extract_codex(path: Path | str, keys: _KeyMaker, seen_ids: set,
-                  deadline: float | None = None) -> Trace | None:
-    path = Path(path)
-    trace = Trace(path.stem, str(path))
-    call_by_id: dict[str, Call] = {}
-    local_ids: set[str] = set()
-    open_turn: int | None = None
-    agent_msg_chars = 0
-    message_chars = 0
-    model = "unknown"
-    prev_total: dict[str, int] | None = None
-    uturn_reply: dict[int, list[int]] = {}
-
-    def ensure_turn() -> int:
-        nonlocal open_turn
-        if open_turn is None:
-            open_turn = trace.new_turn()
-            trace.turns[open_turn].model = model
-        return open_turn
-
-    def add_reply(n_agent: int, n_msg: int) -> None:
-        ut = trace.current_uturn()
-        acc = uturn_reply.setdefault(ut, [0, 0])
-        acc[0] += n_agent
-        acc[1] += n_msg
-
-    for line in _iter_lines(path, deadline):
-        try:
-            rec = json.loads(line)
-        except (json.JSONDecodeError, ValueError):
-            continue
-        if not isinstance(rec, dict):
-            continue
-        payload = rec.get("payload")
-        if not isinstance(payload, dict):
-            continue
-        ptype = payload.get("type")
-        rtype = rec.get("type")
-        m = payload.get("model")
-        if isinstance(m, str) and m.strip():
-            model = m.strip()
-            if open_turn is not None:
-                trace.turns[open_turn].model = model
-
-        if rtype == "session_meta":
-            sid = payload.get("id")
-            if isinstance(sid, str) and sid:
-                trace.session = sid
-            continue
-
-        if ptype == "user_message" or (rtype == "response_item" and ptype == "message" and payload.get("role") == "user"):
-            text = _codex_text(payload).lstrip()
-            if ptype == "message" and (not text or text.startswith(_CODEX_ENV_PREFIXES)):
-                continue
-            if not trace.uturns or trace.uturns[-1]["turns"] or trace.uturns[-1]["calls"]:
-                trace.new_uturn()
-            open_turn = None
-        elif ptype == "agent_message":
-            ensure_turn()
-            add_reply(len(_codex_text(payload)), 0)
-        elif ptype == "message" and payload.get("role") == "assistant":
-            ensure_turn()
-            add_reply(0, len(_codex_text(payload)))
-        elif ptype in ("function_call", "custom_tool_call", "local_shell_call"):
-            raw_name = str(payload.get("name") or ("local_shell" if ptype == "local_shell_call" else "unknown"))
-            cid = payload.get("call_id") or payload.get("id")
-            if raw_name in _BOOKKEEPING:
-                continue
-            if isinstance(cid, str) and (cid in seen_ids or cid in call_by_id):
-                continue
-            if len(trace.calls) >= MAX_CALLS_PER_SESSION:
-                continue
-            args = _codex_args(payload)
-            if ptype == "local_shell_call":
-                action = payload.get("action")
-                if isinstance(action, dict):
-                    args = {"command": action.get("command")}
-            if raw_name == "apply_patch":
-                patch = payload.get("input") if isinstance(payload.get("input"), str) else str(args.get("input") or "")
-                pm = _CODEX_PATCH_FILE_RE.search(patch or "")
-                args = {"_patch_path": pm.group(1) if pm else ""}
-            tidx = ensure_turn()
-            key, shape, kind, pkey, chk, lit = keys.build(raw_name, args)
-            call = Call(key, shape, kind, tidx, trace.turns[tidx].ut, pkey, chk, lit)
-            trace.add_call(call)
-            if isinstance(cid, str):
-                call_by_id[cid] = call
-                local_ids.add(cid)
-        elif ptype == "collab_agent_spawn_end":
-            cid = payload.get("call_id")
-            if isinstance(cid, str) and (cid in call_by_id or cid in seen_ids):
-                continue
-            prompt = payload.get("prompt")
-            if isinstance(prompt, str) and prompt.strip():
-                tidx = ensure_turn()
-                key, shape, kind, pkey, chk, lit = keys.build("spawn_agent", {"prompt": prompt})
-                call = Call(key, shape, kind, tidx, trace.turns[tidx].ut, pkey, chk, lit)
-                call.ok = True
-                trace.add_call(call)
-                if isinstance(cid, str):
-                    call_by_id[cid] = call
-                    local_ids.add(cid)
-        elif ptype in ("function_call_output", "custom_tool_call_output"):
-            call = call_by_id.get(payload.get("call_id"))
-            if call is not None and call.ok is None:
-                code = _codex_exit_from_output(payload.get("output"))
-                if code is not None:
-                    call.ok = code == 0
-        elif ptype == "exec_command_end":
-            call = call_by_id.get(payload.get("call_id"))
-            code = payload.get("exit_code")
-            if call is not None and isinstance(code, int):
-                call.ok = code == 0
-        elif ptype == "token_count":
-            info = payload.get("info")
-            if not isinstance(info, dict):
-                continue
-            total = info.get("total_token_usage")
-            last = info.get("last_token_usage")
-            use = None
-            if isinstance(total, dict):
-                cur = {k: _safe_int(total.get(k)) for k in ("input_tokens", "cached_input_tokens", "output_tokens")}
-                if prev_total is not None and cur["input_tokens"] >= prev_total["input_tokens"]:
-                    use = {k: max(0, cur[k] - prev_total[k]) for k in cur}
-                    prev_total = cur
-                elif prev_total is not None:
-                    # Cumulative went backwards (compaction/resume): the per-call figure is the only safe one.
-                    if isinstance(last, dict):
-                        use = {k: _safe_int(last.get(k)) for k in cur}
-                else:
-                    use = {k: _safe_int(last.get(k)) for k in cur} if isinstance(last, dict) else cur
-                    prev_total = cur
-            elif isinstance(last, dict):
-                use = {k: _safe_int(last.get(k)) for k in ("input_tokens", "cached_input_tokens", "output_tokens")}
-            if not use or not (use["input_tokens"] or use["output_tokens"]):
-                continue
-            tidx = ensure_turn()
-            t = trace.turns[tidx]
-            cached = min(use["cached_input_tokens"], use["input_tokens"])
-            t.fresh += use["input_tokens"] - cached
-            t.cr += cached
-            t.out += use["output_tokens"]
-            open_turn = None
-
-    if not trace.turns:
-        return None
-    for ut, (agent_chars, msg_chars) in uturn_reply.items():
-        # response_item messages repeat the event_msg text; take the larger, never the sum.
-        if ut < len(trace.uturns) and trace.uturns[ut]["turns"]:
-            trace.turns[trace.uturns[ut]["turns"][-1]].reply_chars += max(agent_chars, msg_chars)
-    seen_ids.update(local_ids)
-    return trace
-
-
-EXTRACTORS = {"claude": extract_claude, "codex": extract_codex}
+EXTRACTORS = {"claude": extract_claude}
 
 
 # ---------------------------------------------------------------------------

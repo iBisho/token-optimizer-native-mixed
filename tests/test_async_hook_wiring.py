@@ -56,9 +56,8 @@ EXPECTED_ASYNC = {
     ("PreCompact", None, "read_cache.py --clear"): False,
     # The five SessionStart subcommands are consolidated into a single
     # dispatcher (hooks/sessionstart_runner.py) that imports measure.py once
-    # and runs all five in-process under one shared deadline. Codex enforces a
-    # hard 25s SessionStart ceiling and killed the five-entry group (declared
-    # 15 + 20 + 20 + 10 + 20 = 85s).
+    # and runs all five in-process under one shared deadline (the five-entry
+    # group declared 15 + 20 + 20 + 10 + 20 = 85s).
     #
     # It is sync (not async): SessionStart injects additionalContext via stdout,
     # which an async hook would discard entirely -- compact-restore's recovery
@@ -71,8 +70,7 @@ EXPECTED_ASYNC = {
     # subcommands must stay sync, so ensure-health is now synchronous too. Its
     # cost is bounded by the runner's shared 18s deadline (vs. the 70s the four
     # sync entries declared between them), and its stdout -- previously
-    # discarded on Claude Code, emitted on Codex where the mirror strips async
-    # -- is now emitted on both.
+    # discarded on Claude Code -- is now emitted.
     ("SessionStart", None, "sessionstart_runner.py"): False,
     # The three Stop subcommands (compact-capture --trigger stop, session-end-flush
     # --trigger stop --defer, keepwarm-arm) are consolidated into a single
@@ -121,10 +119,9 @@ EXPECTED_ASYNC = {
     #   - archive_result's mcp__.* registration prints updatedMCPToolOutput to
     #     replace an oversized MCP result with a preview plus an archive pointer.
     #     As an ASYNC hook that stdout was DISCARDED on Claude Code, so the
-    #     replacement never happened there -- while it already happened on Codex,
-    #     whose mirror strips every async flag. Going sync makes Claude Code match
-    #     the Codex mirror and the code's documented intent. That is a real,
-    #     user-visible behaviour change and it is deliberate.
+    #     replacement never happened there. Going sync makes Claude Code match
+    #     the code's documented intent. That is a real, user-visible behaviour
+    #     change and it is deliberate.
     #   - What could NOT be preserved: fire-and-forget. A stalled archive/intel
     #     write can now delay the turn, bounded by the runner's shared deadline
     #     (2.5s, under hook_runtime's silent 4.5s BUDGET_POSTTOOL_RUNNER backstop).

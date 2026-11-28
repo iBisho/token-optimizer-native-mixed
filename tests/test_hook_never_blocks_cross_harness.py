@@ -1,24 +1,17 @@
 #!/usr/bin/env python3
-"""Cross-harness invariant: a Token Optimizer hook must NEVER return a blocking result.
+"""Invariant: a Token Optimizer hook must NEVER return a blocking result.
 
-Origin: a user's Codex shell runner froze because `hooks/python-launcher.sh` did
-`exit 127` when no Python was found. Codex (and any harness that treats a non-zero
-PreToolUse hook as a tool-blocking failure) then blocked every Read/Bash -> the
-session looked dead ("shell runner unavailable").
+Origin: a user's shell runner froze because `hooks/python-launcher.sh` did
+`exit 127` when no Python was found. A host that treats a non-zero PreToolUse
+hook as a tool-blocking failure then blocked every Read/Bash -> the session
+looked dead ("shell runner unavailable").
 
-Token Optimizer supports many harnesses (Claude Code, Codex, Copilot, Hermes,
-OpenClaw, OpenCode). They fall into two hook-contract classes:
+On Claude Code (and Cowork) a hooks.json command runs
+`python-launcher.sh run.py <script>`. The COMMAND'S EXIT CODE is the contract.
+It must be 0 no matter what (missing Python, broken override, script crash).
 
-  * SHELL-HOOK harnesses (Claude Code, Codex, cowork): a hooks.json command runs
-    `python-launcher.sh run.py <script>`. The COMMAND'S EXIT CODE is the contract.
-    It must be 0 no matter what (missing Python, broken override, script crash).
-
-  * BRIDGE harnesses (Hermes, Copilot, Grok Build): a Python bridge shells to
-    our scripts and decides its own exit / permission decision. On any internal
-    failure it must swallow the error, never propagate a non-zero exit or a deny.
-
-These tests assert both invariants at the source and behavioral level so the bug
-cannot regress into ANY supported harness.
+These tests assert the invariant at the source and behavioral level so the bug
+cannot regress.
 
 Run:  python3 tests/test_hook_never_blocks_cross_harness.py   (or via pytest)
 """
@@ -38,7 +31,7 @@ RUN_PY = REPO / "hooks" / "run.py"
 SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
 
 # EVERY launcher copy in the repo (the canonical hooks/ one; this edition ships
-# no mirrors). A user's Codex froze because ONE copy exited 127, so the
+# no mirrors). A user's session froze because ONE copy exited 127, so the
 # non-blocking invariant is asserted on any copy the scan finds.
 #
 # scratchpad/ is excluded: it holds throwaway repro fixtures (fake home dirs,
@@ -221,27 +214,6 @@ def test_every_hooks_json_command_routes_through_launcher_and_exits_zero(hooks_p
         # the no-interpreter degradation applies. (Pure-bash probes are exempt.)
         if "run.py" in cmd:
             assert "python-launcher.sh" in cmd, f"python hook bypasses launcher: {cmd[:80]}"
-
-
-# ---- Bridge harnesses (Hermes, Copilot): source-level non-propagation guard ------
-
-@pytest.mark.parametrize("bridge", ["hermes_hook_bridge.py", "copilot_hook_bridge.py",
-                                     "cursor_hook_bridge.py", "grok_hook_bridge.py"])
-def test_bridge_swallows_subprocess_failure(bridge):
-    path = SCRIPTS / bridge
-    if not path.exists():
-        pytest.skip(f"{bridge} not present")
-    src = path.read_text()
-    # Exclude the `if __name__ == "__main__"` block: that is a direct-invocation
-    # smoke test (a human running the bridge by hand), NOT the hook-serving path
-    # the harness calls. A non-zero exit there cannot wedge a tool call.
-    hook_src = re.split(r"\nif __name__ ==", src)[0]
-    # In the hook-serving code a bridge must run our scripts and swallow failures,
-    # never re-raise or sys.exit(non-zero) on a child error.
-    assert "subprocess" in src, f"{bridge} should invoke scripts via subprocess"
-    assert not re.search(r"sys\.exit\(\s*[1-9]", hook_src), (
-        f"{bridge} must not exit non-zero in its hook path (would block the tool)"
-    )
 
 
 if __name__ == "__main__":

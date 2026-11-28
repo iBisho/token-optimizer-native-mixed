@@ -3,8 +3,8 @@
 
 Cowork does NOT read ~/.claude — plugins reach Cowork sessions (cloud AND
 local VM) only via the Anthropic org admin plugin console, which
-account-syncs a pushed plugin into every org user's sessions. So unlike
-codex_install.py this "installer" never edits local config: it builds a
+account-syncs a pushed plugin into every org user's sessions. So this
+"installer" never edits local config: it builds a
 clean plugin payload (dir + zip) under dist/cowork/ for the admin to push,
 plus the to-hook-probe diagnostic plugin, and prints the console steps.
 
@@ -90,15 +90,10 @@ _IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", "benchmark
 def _repo_root() -> Path:
     """Walk up to the plugin root -- the dir that holds .claude-plugin/plugin.json.
 
-    From the canonical tree (skills/token-optimizer/scripts/) that is parents[3];
-    but from the Codex-marketplace MIRROR
-    (plugins/token-optimizer/skills/token-optimizer/scripts/) parents[3] is
-    plugins/token-optimizer, which has no .claude-plugin/ -- so the old hardcoded
-    index made _plugin_version() traceback with FileNotFoundError even on
-    --dry-run for any Codex-marketplace user. Walking up for the
-    marker resolves to the real repo root in both trees, and falls back to the
-    legacy parents[3] (bounded) if no marker is found so a stripped/relocated
-    checkout degrades instead of crashing.
+    From the canonical tree (skills/token-optimizer/scripts/) that is parents[3].
+    Walking up for the marker resolves to the real repo root even from a
+    copied tree, and falls back to the legacy parents[3] (bounded) if no marker
+    is found so a stripped/relocated checkout degrades instead of crashing.
     """
     here = Path(__file__).resolve()
     for parent in here.parents:

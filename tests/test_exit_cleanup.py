@@ -1,18 +1,9 @@
 """Exit-cleanup regression probes.
 
 This file is written by the **defeat-validator**.  It does NOT test happy paths
-(those are covered by ``test_rollup_deadline.py``, ``test_locks_orphan_sweep.py``,
-and ``test_reclaim_sweep_serialization.py``).  Instead it tries to *break* each
+(those are covered by ``test_locks_orphan_sweep.py`` and
+``test_reclaim_sweep_serialization.py``).  Instead it tries to *break* each
 fix along axes the regression tests do not cover:
-
-  Bug A
-    * the deadline actually *fires* (the blocked path emits the
-      "hook budget exceeded" diagnostic on stderr and bounded-exits with
-      returncode 0), proving the ``os._exit`` path ran -- not that the collect
-      returned fast for some other reason.
-    * normal completion is not spuriously killed (re-probed).
-    * the budget is literally ``60`` (not 0 / negative / a typo) by source
-      inspection of all three rollup branches.
 
   Bug B
     * a young/live candidate is never reaped while a sweep runs concurrently
@@ -47,13 +38,12 @@ Run: python3 -m pytest tests/test_exit_cleanup.py -q
 """
 
 from __future__ import annotations
-from helpers.measure_split import exec_source_module as _split_exec_module, measure_source as _split_measure_source
+from helpers.measure_split import exec_source_module as _split_exec_module
 
 import hashlib
 import importlib.util
 import json
 import os
-import subprocess
 import sys
 import threading
 import time
@@ -64,7 +54,6 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
-MEASURE = SCRIPTS / "measure.py"
 sys.path.insert(0, str(SCRIPTS))
 
 import hook_runtime  # noqa: E402
@@ -135,180 +124,6 @@ def _age_old(path: Path) -> None:
                  if ".lease.reclaim-" in path.name else MAX_LEASE_SECONDS)
     old = time.time() - (threshold + 5)
     os.utime(path, (old, old))
-
-
-# ---------------------------------------------------------------------------
-# Bug A probes
-# ---------------------------------------------------------------------------
-
-
-def _rollup_dispatch_code(
-    subcommand: str,
-    collect_name: str,
-    tmp_path: Path,
-    *,
-    collect_block_seconds: float,
-    budget_seconds: float,
-) -> str:
-    return (
-        "import os, sys, time\n"
-        "sys.path.insert(0, {scripts!r})\n"
-        "sys.argv = ['measure.py', {sub!r}]\n"
-        "os.environ.setdefault('PYTHONUTF8', '1')\n"
-        "os.environ.setdefault('TOKEN_OPTIMIZER_SNAPSHOT_DIR', {snap!r})\n"
-        "src = open({measure!r}).read()\n"
-        "patch = (\n"
-        "    'import time as _t\\n'\n"
-        "    'from hook_runtime import HookDeadline as _HD\\n'\n"
-        "    'def _test_install(seconds=8):\\n'\n"
-        "    '    return _HD({budget!r}).start()\\n'\n"
-        "    'def _test_collect(days=90, quiet=False):\\n'\n"
-        "    '    _t.sleep({block!r})\\n'\n"
-        "    '_install_hook_budget = _test_install\\n'\n"
-        "    '{collect} = _test_collect\\n'\n"
-        ")\n"
-        "marker = 'if __name__ == \"__main__\":'\n"
-        "src = src.replace(marker, patch + marker, 1)\n"
-        "ns = {{'__name__': '__main__', '__file__': {measure!r}}}\n"
-        "sys.path.insert(0, {tests!r})\n"
-        "from helpers.measure_split import exec_facade_source\n"
-        "exec_facade_source(src, ns['__file__'], ns)\n"
-    ).format(
-        scripts=str(SCRIPTS),
-        tests=str(REPO / 'tests'),
-        sub=subcommand,
-        snap=str(tmp_path),
-        measure=str(MEASURE),
-        budget=budget_seconds,
-        block=collect_block_seconds,
-        collect=collect_name,
-    )
-
-
-def _run_rollup_subprocess(subcommand, collect_name, tmp_path, *, block, budget):
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(SCRIPTS)
-    env["PYTHONUTF8"] = "1"
-    env["TOKEN_OPTIMIZER_SNAPSHOT_DIR"] = str(tmp_path)
-    if subcommand.startswith("cursor-"):
-        # cursor-rollup refuses unless the cursor runtime is pinned, exactly as
-        # the real cursor_hook_bridge does when it spawns the rollup.
-        env["TOKEN_OPTIMIZER_RUNTIME"] = "cursor"
-    code = _rollup_dispatch_code(
-        subcommand, collect_name, tmp_path,
-        collect_block_seconds=block, budget_seconds=budget,
-    )
-    started = time.monotonic()
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True, text=True, env=env, timeout=60,
-    )
-    return proc, time.monotonic() - started
-
-
-@pytest.mark.parametrize("subcommand,collect_name", [
-    ("copilot-rollup", "_collect_copilot_sessions"),
-    ("hermes-rollup", "_collect_hermes_sessions"),
-    ("cursor-rollup", "_collect_cursor_sessions"),
-    ("grok-rollup", "_collect_grok_sessions"),
-])
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="wall-clock assertion includes POSIX-fast interpreter startup",
-)
-def test_defeat_bug_a_deadline_fires_emits_diagnostic(subcommand, collect_name, tmp_path):
-    """ADVERSARIAL: prove the deadline actually *fires* (the os._exit(0) path
-    runs), not merely that the subprocess bounded-exits for some other reason.
-    A blocking collect + a 0.3s budget must (a) bounded-exit, (b) returncode 0,
-    AND (c) emit the 'hook budget exceeded' diagnostic on stderr -- the
-    watchdog's emitter thread wrote it before os._exit.  If the diagnostic is
-    absent the deadline did NOT fire and the bounded exit is suspect."""
-    # The same subprocess with a fast collect, min of 2: how long this runner
-    # takes for interpreter startup + measure.py exec alone (no deadline wait).
-    baseline = float("inf")
-    for _ in range(2):
-        base_proc, sample = _run_rollup_subprocess(
-            subcommand, collect_name, tmp_path,
-            block=0, budget=5.0,
-        )
-        assert base_proc.returncode == 0, (
-            f"{subcommand} baseline run exit code {base_proc.returncode}; "
-            f"stderr={base_proc.stderr!r}"
-        )
-        baseline = min(baseline, sample)
-    try:
-        proc, elapsed = _run_rollup_subprocess(
-            subcommand, collect_name, tmp_path,
-            block=30, budget=0.3,
-        )
-    except subprocess.TimeoutExpired:
-        pytest.fail(
-            f"{subcommand} hung past 60s -- deadline did NOT fire (defeat: the "
-            f"rollup branch is not bounded by the armed HookDeadline)"
-        )
-    assert proc.returncode == 0, (
-        f"{subcommand} exit code {proc.returncode}; stderr={proc.stderr!r}"
-    )
-    # The 0.3s watchdog adds ~0.3s over the baseline run; a missed deadline
-    # waits out the 30s block (or the 60s timeout), however slow the runner.
-    # +10s sits midway between the ~0.3s healthy wait and the 30s broken one.
-    assert elapsed < baseline + 10.0, (
-        f"{subcommand} did not bounded-exit: took {elapsed:.2f}s against a "
-        f"{baseline:.2f}s startup baseline "
-        f"(deadline should have fired at ~0.3s)"
-    )
-    assert "hook budget exceeded" in proc.stderr, (
-        f"{subcommand} bounded-exited in {elapsed:.2f}s but the 'hook budget "
-        f"exceeded' diagnostic was NOT emitted on stderr -- the deadline's "
-        f"os._exit path did not run; the bounded exit is not evidence the "
-        f"fix fired. stderr={proc.stderr!r}"
-    )
-
-
-@pytest.mark.parametrize("subcommand,collect_name", [
-    ("copilot-rollup", "_collect_copilot_sessions"),
-    ("hermes-rollup", "_collect_hermes_sessions"),
-    ("cursor-rollup", "_collect_cursor_sessions"),
-    ("grok-rollup", "_collect_grok_sessions"),
-])
-def test_defeat_bug_a_normal_completion_spared(subcommand, collect_name, tmp_path):
-    """ADVERSARIAL: a fast collect must NOT be spuriously killed.  A 5s budget
-    with a 0s-block collect exits 0 with NO 'hook budget exceeded' diagnostic
-    -- the finally clears the budget and the watchdog never fires."""
-    proc, elapsed = _run_rollup_subprocess(
-        subcommand, collect_name, tmp_path,
-        block=0, budget=5.0,
-    )
-    assert proc.returncode == 0, (
-        f"{subcommand} exit code {proc.returncode}; stderr={proc.stderr!r}"
-    )
-    assert "hook budget exceeded" not in proc.stderr, (
-        f"{subcommand} emitted a spurious timeout diagnostic on normal "
-        f"completion (normal path was killed): stderr={proc.stderr!r}"
-    )
-
-
-def test_defeat_bug_a_budget_value_is_60_source():
-    """ADVERSARIAL: source-inspect that all three rollup branches arm
-    ``_install_hook_budget(60)`` -- not 0, not negative, not a typo.  A budget
-    of 0 would fire instantly (kill normal completion); a missing/negative
-    budget would be a regression.  The literal 60 is the contract."""
-    source = _split_measure_source(MEASURE)
-    for name in ("copilot-rollup", "hermes-rollup", "cursor-rollup", "grok-rollup"):
-        start = source.index(f'elif args[0] == "{name}":')
-        nxt = source.find('elif args[0] ==', start + 1)
-        end = nxt if nxt != -1 else len(source)
-        block = source[start:end]
-        assert "_install_hook_budget(60)" in block, (
-            f"{name} does not arm _install_hook_budget(60) -- the budget value "
-            f"is wrong/missing; block head={block[:200]!r}"
-        )
-        # Guard against a negative / zero budget sneaking in elsewhere.
-        for bad in ("_install_hook_budget(0)", "_install_hook_budget(-",
-                    "_install_hook_budget(0.0)"):
-            assert bad not in block, (
-                f"{name} contains a degenerate budget call {bad!r}"
-            )
 
 
 # ---------------------------------------------------------------------------

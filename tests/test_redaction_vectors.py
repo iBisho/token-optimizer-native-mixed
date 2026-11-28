@@ -1,9 +1,8 @@
 """Shared redaction vectors, Python half.
 
-The same table (tests/fixtures/redaction_vectors.json) runs against the three
-TypeScript redactors (pi, opencode, openclaw), so the four stay equivalent: a
-secret shape one stack masks and another leaves behind is the exact drift that
-let the PEM key body leak through the Python redactor.
+The table (tests/fixtures/redaction_vectors.json) pins the secret shapes the
+redactor must mask: a shape left behind is the exact drift that let the PEM key
+body leak through the Python redactor.
 
 Run: python3 -m pytest tests/test_redaction_vectors.py -q
 """

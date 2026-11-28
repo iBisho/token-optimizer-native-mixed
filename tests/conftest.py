@@ -54,14 +54,12 @@ import pytest
 
 REPO = Path(__file__).resolve().parent.parent
 
-# Run as CI does, even inside an agent session. A Claude Code, Codex or
-# Copilot session exports its own identity (CLAUDE_CODE_REMOTE, CLAUDECODE,
-# CLAUDE_PLUGIN_ROOT, CODEX_THREAD_ID, ...). Product code reads those to pick a
-# runtime or a lean cloud path, so with them set some guards stopped testing
-# anything: the #117 process-budget guard passed with the bug planted back.
-# Set TO_TEST_KEEP_HOST_ENV=1 to keep them on purpose.
-_HOST_AGENT_ENV_PREFIXES = ("CLAUDE", "CODEX_", "COPILOT_", "CURSOR_", "AI_AGENT",
-                            "OPENCODE", "HERMES_", "GROK_", "ANTIGRAVITY_", "DEVIN_")
+# Run as CI does, even inside an agent session. A Claude Code session exports
+# its own identity (CLAUDE_CODE_REMOTE, CLAUDECODE, CLAUDE_PLUGIN_ROOT, ...).
+# Product code reads those to pick a lean cloud path, so with them set some
+# guards stopped testing anything: the #117 process-budget guard passed with
+# the bug planted back. Set TO_TEST_KEEP_HOST_ENV=1 to keep them on purpose.
+_HOST_AGENT_ENV_PREFIXES = ("CLAUDE", "AI_AGENT")
 if os.environ.get("TO_TEST_KEEP_HOST_ENV", "") not in ("1", "true", "yes"):
     for _key in [k for k in os.environ if k.upper().startswith(_HOST_AGENT_ENV_PREFIXES)]:
         os.environ.pop(_key, None)
@@ -320,19 +318,10 @@ def _tree_guard_per_test(request):
         PER_TEST_MUTATIONS.append((request.node.nodeid, changed))
 
 
-# Env vars that decide which runtime Token Optimizer thinks it is in. Hook
-# bridges set these on purpose (os.environ.setdefault in cursor_hook_bridge.main,
-# for example, because in production that process IS Cursor), so a test that
-# drives a bridge's main() leaks them into every later test: the whole savings
-# suite then ran as "cursor" and reported unsupported_billing. Restore them after
+# Env vars that steer the runtime override or the data dir. Restore them after
 # every test so no test can change the runtime or data dir of the ones after it.
 _RUNTIME_ENV_KEYS = (
     "TOKEN_OPTIMIZER_RUNTIME",
-    "TOKEN_OPTIMIZER_COPILOT_HOME",
-    "TOKEN_OPTIMIZER_CURSOR_HOME",
-    "COPILOT_HOME",
-    "CODEX_HOME",
-    "HERMES_HOME",
     # Data-dir override: a leaked temp dir silently redirects later tests'
     # settings and snapshot reads (test_parity_5138_behavioral leaked it).
     "TOKEN_OPTIMIZER_SNAPSHOT_DIR",
@@ -363,8 +352,8 @@ def _scrub_user_session_env(monkeypatch):
 
 def _clear_runtime_cache():
     """detect_runtime() is cached for the life of the process. Restoring the env
-    vars is not enough: a test that forced "codex" leaves the cached answer
-    behind, and every later test in that process runs as Codex."""
+    vars is not enough: a test that set a bad override leaves the cached answer
+    (and its one-time warning) behind for every later test in that process."""
     mod = sys.modules.get("runtime_env")
     if mod is not None and hasattr(getattr(mod, "detect_runtime", None), "cache_clear"):
         mod.detect_runtime.cache_clear()
@@ -487,8 +476,7 @@ def trusted_python(tmp_path_factory, monkeypatch):
 
     Hosted-CI tool caches ship the real interpreter world-writable, which the
     shared trust gate (correctly) rejects as a swap vector. Installer tests
-    pin TOKEN_OPTIMIZER_PYTHON to a trusted scratch interpreter instead,
-    exactly as the cursor/copilot suites do."""
+    pin TOKEN_OPTIMIZER_PYTHON to a trusted scratch interpreter instead."""
     import os as _os
     d = tmp_path_factory.mktemp("trusted-bin")
     f = d / "python3"
@@ -498,70 +486,3 @@ def trusted_python(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("TOKEN_OPTIMIZER_PYTHON", str(f))
     return Path(f)
 
-
-_DEVIN_TEST_FILES = {
-    'test_devin_closedset.py', 'test_devin_compress.py', 'test_devin_install.py',
-    'test_devin_lifecycle_matrix.py', 'test_devin_review_regressions.py',
-    'test_devin_state.py', 'test_devin_hooks.py', 'test_devin_integration_payload.py',
-}
-
-
-def _devin_isolated_env(env, home):
-    """Keep inherited host configuration out of a synthetic Devin home."""
-    result = dict(env)
-    for key in ('XDG_CONFIG_HOME', 'TOKEN_OPTIMIZER_DEVIN_HOME',
-                'TOKEN_OPTIMIZER_RUNTIME', 'DEVIN_CONFIG_DIR'):
-        result.pop(key, None)
-    result.update({'HOME': str(home), 'USERPROFILE': str(home),
-                   'CLAUDE_CONFIG_DIR': str(home)})
-    return result
-
-
-@pytest.fixture(scope='session')
-def devin_real_python(tmp_path_factory):
-    """Copy executable bytes, never mock or bypass the production trust gate."""
-    import shutil
-    import sys
-    folder = tmp_path_factory.mktemp('devin-real-python')
-    folder.chmod(0o700)
-    import subprocess
-    subprocess.run([sys.executable, '-m', 'venv', '--copies', '--without-pip',
-                    str(folder)], check=True, capture_output=True)
-    binary = folder / 'bin' / 'python3'
-    assert not binary.is_symlink()
-    binary.chmod(0o700)
-    binary.parent.chmod(0o700)
-    # TOKEN_OPTIMIZER_DEVIN_SCRIPTS_ROOT points the suite at a scratch copy of
-    # the product scripts; mutation runs use it, the default stays the tree.
-    override = os.environ.get('TOKEN_OPTIMIZER_DEVIN_SCRIPTS_ROOT')
-    scripts = Path(override).resolve() if override else REPO / 'skills/token-optimizer/scripts'
-    sys.path.insert(0, str(scripts))
-    from py_trust import py_trust_reason
-    reason = py_trust_reason(str(binary))
-    assert reason is None, f'copied real interpreter refused: {reason}'
-    return binary, sys.base_prefix
-
-
-@pytest.fixture(autouse=True)
-def devin_isolation(request, monkeypatch):
-    """Scoped to Devin tests; other runtime suites keep their own fixtures."""
-    if request.node.path.name not in _DEVIN_TEST_FILES:
-        return
-    import sys
-    if os.name != 'posix':
-        pytest.skip('Devin adapter explicitly requires a POSIX environment')
-    tmp_path = request.getfixturevalue('tmp_path')
-    binary, prefix = request.getfixturevalue('devin_real_python')
-    tmp_path.chmod(0o700)
-    env = _devin_isolated_env(os.environ, tmp_path)
-    for key in ('XDG_CONFIG_HOME', 'TOKEN_OPTIMIZER_DEVIN_HOME',
-                'TOKEN_OPTIMIZER_RUNTIME', 'DEVIN_CONFIG_DIR'):
-        monkeypatch.delenv(key, raising=False)
-    for key in ('HOME', 'USERPROFILE', 'CLAUDE_CONFIG_DIR'):
-        monkeypatch.setenv(key, env[key])
-    # A copied binary still needs its real stdlib and shared-library prefix.
-    monkeypatch.setenv('PYTHONHOME', prefix)
-    monkeypatch.setenv('LD_LIBRARY_PATH', str(Path(prefix) / 'lib'))
-    monkeypatch.setenv('PATH', str(binary.parent) + os.pathsep + os.environ.get('PATH', ''))
-    monkeypatch.setattr(sys, 'executable', str(binary))
-    return env

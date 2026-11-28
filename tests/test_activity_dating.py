@@ -298,18 +298,6 @@ def test_migration_archives_derived_state_and_does_not_rewrite_events(m):
     conn.close()
 
 
-def test_codex_cumulative_usage_is_split_by_activity_day(m):
-    def record(ago, total, latest):
-        usage = lambda n: {"input_tokens": n, "cached_input_tokens": 0, "output_tokens": n // 10, "reasoning_output_tokens": 0}
-        return {"type": "event_msg", "timestamp": _noon(ago).isoformat(), "payload": {
-            "type": "token_count", "info": {"total_token_usage": usage(total), "last_token_usage": usage(latest)}}}
-    result = m.codex_session._parse_session_records([
-        {"type": "turn_context", "payload": {"model": "gpt-5.4"}},
-        record(70, 9000, 9000), record(1, 10000, 1000), record(1, 10000, 1000)])
-    assert result["daily_usage"][_noon(70).date().isoformat()]["gpt-5.4"]["fresh_input"] == 9000
-    assert result["daily_usage"][_noon(1).date().isoformat()]["gpt-5.4"]["fresh_input"] == 1000
-
-
 def test_multi_day_session_does_not_manufacture_baseline_population(m):
     _write(transcript(m), [_chunk(_noon(ago), req=f"request-{ago}", inp=1000, out=100)
                             for ago in range(70, 30, -1)])
@@ -359,8 +347,8 @@ def test_jsonl_fallback_preserves_session_metadata_and_call_units(m, monkeypatch
 
 
 def test_jsonl_fallback_keeps_adapter_daily_calls(m, monkeypatch):
-    """Adapters with dated call counts but no request map keep daily_calls and
-    the activity bounds in the DB-free fallback."""
+    """Parsed sessions with dated call counts but no request map keep
+    daily_calls and the activity bounds in the DB-free fallback."""
     day = _noon(5).date().isoformat()
     parsed = {
         "version": "test", "slug": "s", "topic": None,
@@ -370,11 +358,11 @@ def test_jsonl_fallback_keeps_adapter_daily_calls(m, monkeypatch):
         "total_cache_create_5m": 0, "cache_hit_rate": 0.0,
         "avg_call_gap_seconds": 30.0, "max_call_gap_seconds": 60.0,
         "p95_call_gap_seconds": 60.0,
-        "model_usage": {"gpt-5.4": 5500},
-        "model_usage_breakdown": {"gpt-5.4": {"fresh_input": 5000, "cache_read": 0,
-                                               "cache_create": 0, "output": 500}},
-        "daily_usage": {day: {"gpt-5.4": {"fresh_input": 5000, "cache_read": 0,
-                                          "cache_create": 0, "output": 500}}},
+        "model_usage": {"sonnet": 5500},
+        "model_usage_breakdown": {"sonnet": {"fresh_input": 5000, "cache_read": 0,
+                                              "cache_create": 0, "output": 500}},
+        "daily_usage": {day: {"sonnet": {"fresh_input": 5000, "cache_read": 0,
+                                         "cache_create": 0, "output": 500}}},
         "daily_calls": {day: 4},
         "daily_metrics": {day: {"message_count": 9, "duration_minutes": 12.0}},
         "skills_used": {}, "subagents_used": {}, "tool_calls": {},

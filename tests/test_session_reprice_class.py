@@ -126,15 +126,6 @@ def test_unpriced_share_of_a_mixed_session_is_priced_at_zero(m):
     assert out["tokens"] == pytest.approx(500_000)
 
 
-def test_codex_model_with_its_own_card_is_priced_not_dropped(m):
-    rate = m._routing_class_rates("gpt-5.4")["fresh_input"]
-    conn = _conn({"gpt-5.4": 1_000_000}, [("tool_archive", 1_000_000, rate)])
-    out = {}
-    deltas, _, _ = m._session_model_reprice(conn, CUTOFF, unpriced_out=out)
-    assert deltas.get("tool_archive", 0.0) == pytest.approx(0.0)
-    assert out.get("tokens", 0) == 0
-
-
 def test_summary_discloses_unpriced_session_tokens(m, monkeypatch, tmp_path):
     db = tmp_path / "trends.db"
     monkeypatch.setattr(m, "TRENDS_DB", db)
@@ -170,7 +161,7 @@ def _unjoined(rows):
 
 
 def test_unjoined_row_naming_an_unpriced_model_is_priced_at_zero_and_disclosed(m):
-    conn = _unjoined([("gpt-9-unknown", 1_000_000, 3.0)])
+    conn = _unjoined([("future-model-unknown", 1_000_000, 3.0)])
     out = {}
     deltas, repriced, unmeasured = m._session_model_reprice(conn, CUTOFF, unpriced_out=out)
     assert deltas["tool_archive"] == pytest.approx(-3.0)
@@ -179,7 +170,7 @@ def test_unjoined_row_naming_an_unpriced_model_is_priced_at_zero_and_disclosed(m
     assert conn.execute("SELECT cost_saved_usd FROM savings_events").fetchone()[0] == 3.0
 
 
-@pytest.mark.parametrize("model", ["opus", "opus_5_5", "sonnet", "claude-opus-5-5", "gpt-5.4", None, ""])
+@pytest.mark.parametrize("model", ["opus", "opus_5_5", "sonnet", "claude-opus-5-5", None, ""])
 def test_unjoined_row_with_a_known_or_missing_model_keeps_its_stored_price(m, model):
     conn = _unjoined([(model, 1_000_000, 3.0)])
     out = {}

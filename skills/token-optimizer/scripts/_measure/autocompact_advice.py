@@ -299,8 +299,6 @@ def _median_compaction_cost(facade):
 
 def recommend(facade):
     """Recommend only when observed history and exact pricing support a net gain."""
-    if getattr(facade, '_is_foreign_runtime', lambda: False)():
-        return None
     if os.environ.get('CLAUDE_CODE_AUTO_COMPACT_WINDOW') is not None:
         return {'blocked': 'env', 'text': 'The environment override controls the compact window.'}
     if os.environ.get('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE') is not None:
@@ -381,8 +379,6 @@ def plan_item(facade, advice=None):
 
 def apply_item(facade, item, before_write=None):
     """Write the approved window at the setting that currently takes precedence."""
-    if getattr(facade, '_is_foreign_runtime', lambda: False)():
-        return {'ok': False}
     target, model = item.get('target'), item.get('model')
     if target not in (400000, 450000, 500000) or not isinstance(model, str) or not model:
         return {'ok': False}
@@ -411,8 +407,6 @@ def apply_item(facade, item, before_write=None):
 
 def undo_item(facade, receipt):
     """Restore only this setting, refusing to overwrite a later edit."""
-    if getattr(facade, '_is_foreign_runtime', lambda: False)():
-        return False
     with facade._settings_lock(user_initiated=True) as acquired:
         if not acquired:
             return False

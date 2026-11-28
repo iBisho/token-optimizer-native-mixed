@@ -201,22 +201,10 @@ COWORK_SIGNAL_CANDIDATES = (
     "cowork_active",
 )
 
-# Other-runtime / override env that must be neutralized for deterministic
-# detection, plus the cowork marker itself (reset before each subtest sets it).
+# Override env that must be neutralized for deterministic detection, plus the
+# cowork markers themselves (reset before each subtest sets them).
 _RUNTIME_ENV_TO_CLEAR = (
     "TOKEN_OPTIMIZER_RUNTIME",
-    "CODEX_HOME",
-    "HERMES_HOME",
-    "COPILOT_HOME",
-    "TOKEN_OPTIMIZER_COPILOT_HOME",
-    "TOKEN_OPTIMIZER_CURSOR_HOME",
-    "CURSOR_PROJECT_DIR",
-    "CURSOR_VERSION",
-    "OPENCODE_BIN",
-    "OPENCODE_CONFIG_DIR",
-    "OPENCODE_DATA_DIR",
-    "OPENCODE_CONFIG",
-    "OPENCODE_CLIENT",
     "CLAUDE_PLUGIN_ROOT",
     "CLAUDE_PLUGIN_DATA",
     "CLAUDE_CODE_CONTAINER_ID",
@@ -237,8 +225,6 @@ def _cache_clear(fn):
 def _reset_runtime_env(monkeypatch, runtime_env):
     for var in _RUNTIME_ENV_TO_CLEAR:
         monkeypatch.delenv(var, raising=False)
-    # Disable the best-effort ps ancestor scan so detection is deterministic in CI.
-    monkeypatch.setenv("TOKEN_OPTIMIZER_NO_PROC_SCAN", "1")
     _cache_clear(runtime_env.detect_runtime)
 
 

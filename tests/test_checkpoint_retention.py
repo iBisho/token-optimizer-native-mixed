@@ -156,7 +156,6 @@ def test_session_ids_parse_from_every_name_shape(m):
     assert m._checkpoint_session(f"{BUSY}-20261004-091307-quality-80.md") == BUSY
     assert m._checkpoint_session(f"{BUSY}-20261004-091307.md") == BUSY
     assert m._checkpoint_session("unknown-20260713-195912-stop.md") == "unknown"
-    assert m._checkpoint_session("codex_thread-abc123-20261004-091307-progressive-50.md") == "codex_thread-abc123"
 
 
 def test_concurrent_cleanups_racing_new_saves_keep_every_session(m):

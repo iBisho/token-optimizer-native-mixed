@@ -164,7 +164,7 @@ class Bench:
         self.log = tmp_path / "procs.jsonl"
         self._spawn_count = 0
         self.env = {k: v for k, v in os.environ.items()
-                    if not k.startswith(("CLAUDE", "CODEX", "TOKEN_OPTIMIZER", "TO_COLD_"))
+                    if not k.startswith(("CLAUDE", "TOKEN_OPTIMIZER", "TO_COLD_"))
                     and k not in ("PYTHONPYCACHEPREFIX", "PYTHONDONTWRITEBYTECODE")}
         self.env.update({
             "HOME": str(self.home), "USERPROFILE": str(self.home),
@@ -530,10 +530,9 @@ def test_live_lock_defers_to_the_running_compile_and_stale_lock_is_taken_over(be
 # --------------------------------------------------------------------------- #
 
 # Interpreter start-up, run.py, loading the fresh .pyc and the hook's own work
-# (1.0-1.5 s warm on the #264 machine), with room to spare. The Codex subagent
-# bridge has a 6 s host timeout and a 2.5 s budget of its own.
+# (1.0-1.5 s warm on the #264 machine), with room to spare.
 _RESERVE_S = 8.0
-_RESERVE_OVERRIDES_S = {"codex_hook_bridge": 4.5}
+_RESERVE_OVERRIDES_S: dict = {}
 
 
 def _module_runner():
@@ -561,24 +560,10 @@ def _manifest_entries():
             for group in groups:
                 for hook in group.get("hooks", []):
                     out.append((rel, event, hook.get("command", ""), hook.get("timeout")))
-    code = (
-        "import json, sys\n"
-        f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
-        "import codex_install as ci\n"
-        "print(json.dumps(ci._managed_hooks(enable_bash_compression=True,"
-        " enable_hot_path_hooks=True, enable_prompt_hooks=True, enable_subagent_hooks=True)))\n")
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
-    for event, groups in json.loads(proc.stdout).items():
-        for group in groups:
-            for hook in group.get("hooks", []):
-                out.append(("codex-install", event, hook.get("command", ""), hook.get("timeout")))
     return out
 
 
 # Manifest entries a host is known to kill before the gate's wait can finish.
-# The only one was the Codex plugin mirror's SessionEnd (clamped to 3 s), which
-# this Claude Code-only edition no longer ships.
 _HOST_KILL_EXPECTED: set = set()
 
 

@@ -117,15 +117,9 @@ def count_fixture_categories() -> int:
 # Add a row here when a doc starts quoting a new number.
 # --------------------------------------------------------------------------
 
-# Some claims are scoped to a platform. OpenClaw ships its OWN native TypeScript
-# detector set (openclaw/src/waste-detectors.ts, three tiers) which is a different
-# population from the Python detectors under skills/token-optimizer/scripts/detectors/.
-# Comparing the two is apples to oranges, and the first version of this checker did
-# exactly that and reported a correct doc as broken. A gate that cries wolf gets
-# muted, so scope beats cleverness here.
-EXCLUDE = {
-    "detectors": ("openclaw/",),
-}
+# Claims scoped away from some paths: key -> path prefixes to skip. A gate that
+# cries wolf gets muted, so scope beats cleverness here.
+EXCLUDE: dict[str, tuple[str, ...]] = {}
 
 CLAIMS = [
     ("detectors", "behavioral detectors", count_detectors, [
@@ -217,8 +211,8 @@ _FLEET = "skills/fleet-auditor/scripts/fleet.py"
 # Fleet Auditor carries its OWN confidence floor (fleet.py min_confidence = 0.4),
 # a different population from the session-detector floor in registry.py (0.3).
 # The same "Confidence floor | N |" table row appears on both pages, so each
-# claim is scoped to its page -- the same apples-to-oranges lesson as the
-# OpenClaw detector EXCLUDE above.
+# claim is scoped to its page: comparing the two populations is apples to
+# oranges.
 _FLEET_PAGE = "docs-site/src/content/docs/features/fleet-auditor"
 THRESHOLD_EXCLUDE = {
     "detector_floor": (_FLEET_PAGE,),
@@ -280,8 +274,8 @@ THRESHOLDS = [
 
 
 def docs() -> list[Path]:
-    """Every surface that quotes numbers at a reader: the docs site and all
-    seven READMEs (root plus the six per-platform ones)."""
+    """Every surface that quotes numbers at a reader: the docs site and every
+    README."""
     out = list((REPO / "docs-site" / "src" / "content" / "docs").rglob("*.mdx"))
     out += [p for p in REPO.rglob("README*.md") if not _is_scratch(p)]
     out += [REPO / "PRIVACY.md", REPO / "SECURITY.md"]

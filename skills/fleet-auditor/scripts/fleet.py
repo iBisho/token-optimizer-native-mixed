@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""Fleet Auditor: Cross-Platform Agent Token Waste Auditor.
+"""Fleet Auditor: Claude Code Agent Token Waste Auditor.
 
-Detects agent systems (Claude Code, Codex, OpenClaw, NanoClaw, Hermes, OpenCode, IronClaw,
-Cursor), collects token usage data, identifies waste patterns, and recommends fixes with
-dollar savings estimates.
-
-Cursor runs carry no dollar figures: Cursor exposes no local billing data, so the
-Cursor adapter reports tokens only and every cost surface says "no cost data"
-instead of a fabricated $0.00.
+Detects Claude Code, collects token usage data, identifies waste patterns, and
+recommends fixes with dollar savings estimates.
 
 Zero external dependencies. Python 3.10+.
 
@@ -66,33 +61,13 @@ from shared import (  # noqa: E402 — must follow sys.path.insert above
 from fleet_base import AgentRun, BaseAdapter, TokenBreakdown, _is_run_collected  # noqa: E402,F401
 
 try:  # noqa: E402
-    import codex_session  # type: ignore
-    from runtime_env import codex_home, detect_runtime, runtime_home  # type: ignore
-except Exception:  # pragma: no cover - optional Codex adapter dependency
-    codex_session = None
-
+    from runtime_env import detect_runtime, runtime_home  # type: ignore
+except Exception:  # pragma: no cover - standalone fleet-auditor install
     def detect_runtime() -> str:
         return "claude"
 
     def runtime_home() -> Path:
         return CLAUDE_DIR
-
-    def codex_home() -> Path:
-        return HOME / ".codex"
-
-try:  # noqa: E402
-    import cursor_session as _cursor_session  # type: ignore
-    import cursor_state as _cursor_state  # type: ignore
-except Exception:  # pragma: no cover - optional Cursor adapter dependency
-    # Standalone copies of fleet.py (no token-optimizer/scripts beside it) still
-    # collect Cursor tallies through the adapter's native fallback reader.
-    _cursor_session = None
-    _cursor_state = None
-
-try:  # noqa: E402
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python <3.11
-    tomllib = None
 
 
 # Measurements show wrapper overhead is negligible (synced with measure.py)
@@ -153,43 +128,6 @@ DEFAULT_PRICING: dict[str, dict[str, float]] = {
     "opus-5-5":       {"input": 4.0/1e6,  "output": 20.0/1e6, "cache_read": 0.2/1e6,  "cache_write": 5.0/1e6,  "cache_write_1h": 8.0/1e6},
     "sonnet":         {"input": 3.0/1e6,  "output": 15.0/1e6, "cache_read": 0.3/1e6,  "cache_write": 3.75/1e6, "cache_write_1h": 6.0/1e6},
     "haiku":          {"input": 1.0/1e6,  "output": 5.0/1e6,  "cache_read": 0.1/1e6,  "cache_write": 1.25/1e6, "cache_write_1h": 2.0/1e6},
-    "gpt-5-codex":    {"input": 1.25/1e6, "output": 10.0/1e6, "cache_read": 0.125/1e6, "cache_write": 0},
-    "gpt-5.1-codex":  {"input": 1.25/1e6, "output": 10.0/1e6, "cache_read": 0.125/1e6, "cache_write": 0},
-    "gpt-5.1-codex-mini": {"input": 0.25/1e6, "output": 2.0/1e6, "cache_read": 0.025/1e6, "cache_write": 0},
-    "gpt-5.1":        {"input": 1.25/1e6, "output": 10.0/1e6, "cache_read": 0.125/1e6, "cache_write": 0},
-    "gpt-5.2":        {"input": 1.75/1e6, "output": 14.0/1e6, "cache_read": 0.175/1e6, "cache_write": 0},
-    "gpt-5.2-codex":  {"input": 1.75/1e6, "output": 14.0/1e6, "cache_read": 0.175/1e6, "cache_write": 0},
-    "gpt-5.3-codex":  {"input": 1.75/1e6, "output": 14.0/1e6, "cache_read": 0.175/1e6, "cache_write": 0},
-    "gpt-5":          {"input": 1.25/1e6, "output": 10.0/1e6, "cache_read": 0.125/1e6, "cache_write": 0},
-    "gpt-5-mini":     {"input": 0.25/1e6, "output": 2.0/1e6, "cache_read": 0.025/1e6, "cache_write": 0},
-    "gpt-5-nano":     {"input": 0.05/1e6, "output": 0.40/1e6, "cache_read": 0.005/1e6, "cache_write": 0},
-    "gpt-5.4":        {"input": 2.5/1e6,  "output": 15.0/1e6, "cache_read": 0.25/1e6, "cache_write": 0},
-    "gpt-5.4-mini":   {"input": 0.75/1e6, "output": 4.5/1e6,  "cache_read": 0.075/1e6, "cache_write": 0},
-    "gpt-5.4-nano":   {"input": 0.20/1e6, "output": 1.25/1e6, "cache_read": 0.02/1e6, "cache_write": 0},
-    "gpt-5.5":        {"input": 5.0/1e6,  "output": 30.0/1e6, "cache_read": 0.50/1e6, "cache_write": 0},
-    "gpt-5.5-pro":    {"input": 30.0/1e6, "output": 180.0/1e6, "cache_read": 30.0/1e6, "cache_write": 0},
-    "gpt-6-astra":    {"input": 10.0/1e6, "output": 50.0/1e6, "cache_read": 1.0/1e6, "cache_write": 12.50/1e6},
-    "gpt-5.6-sol":    {"input": 5.0/1e6,  "output": 30.0/1e6, "cache_read": 0.50/1e6, "cache_write": 6.25/1e6},
-    "gpt-5.6-terra":  {"input": 2.0/1e6,  "output": 12.0/1e6, "cache_read": 0.20/1e6, "cache_write": 2.50/1e6},
-    "gpt-5.6-luna":   {"input": 0.20/1e6, "output": 1.20/1e6, "cache_read": 0.02/1e6, "cache_write": 0.25/1e6},
-    "gpt-4.1":        {"input": 2.0/1e6,  "output": 8.0/1e6,  "cache_read": 0.50/1e6, "cache_write": 0},
-    "gpt-4.1-mini":   {"input": 0.40/1e6, "output": 1.60/1e6, "cache_read": 0.10/1e6, "cache_write": 0},
-    "gpt-4.1-nano":   {"input": 0.10/1e6, "output": 0.40/1e6, "cache_read": 0.025/1e6, "cache_write": 0},
-    "gpt-4o":         {"input": 2.5/1e6,  "output": 10.0/1e6, "cache_read": 1.25/1e6, "cache_write": 0},
-    "gpt-4o-mini":    {"input": 0.15/1e6, "output": 0.6/1e6,  "cache_read": 0.075/1e6, "cache_write": 0},
-    "o3-pro":         {"input": 20.0/1e6, "output": 80.0/1e6, "cache_read": 5.0/1e6, "cache_write": 0},
-    "o3-mini":        {"input": 1.10/1e6, "output": 4.40/1e6, "cache_read": 0.55/1e6, "cache_write": 0},
-    "o3":             {"input": 2.0/1e6,  "output": 8.0/1e6,  "cache_read": 0.50/1e6, "cache_write": 0},
-    "o4-mini":        {"input": 1.10/1e6, "output": 4.40/1e6, "cache_read": 0.275/1e6, "cache_write": 0},
-    "gemini-3.5-flash": {"input": 1.50/1e6, "output": 9.0/1e6, "cache_read": 0.15/1e6, "cache_write": 0},
-    "gemini-3.1-pro-preview": {"input": 2.0/1e6, "output": 12.0/1e6, "cache_read": 0.20/1e6, "cache_write": 0},
-    "gemini-3.1-flash-lite": {"input": 0.25/1e6, "output": 1.50/1e6, "cache_read": 0.025/1e6, "cache_write": 0},
-    "gemini-3.1-pro": {"input": 2.0/1e6, "output": 12.0/1e6, "cache_read": 0.20/1e6, "cache_write": 0},
-    "gemini-3-pro": {"input": 2.0/1e6, "output": 12.0/1e6, "cache_read": 0.20/1e6, "cache_write": 0},
-    "gemini-3-flash": {"input": 0.50/1e6, "output": 3.0/1e6, "cache_read": 0.05/1e6, "cache_write": 0},
-    "gemini-2.5-pro": {"input": 1.25/1e6, "output": 10.0/1e6, "cache_read": 0.125/1e6, "cache_write": 0},
-    "gemini-2.5-flash": {"input": 0.30/1e6, "output": 2.50/1e6, "cache_read": 0.03/1e6, "cache_write": 0},
-    "gemini-2.5-flash-lite": {"input": 0.10/1e6, "output": 0.40/1e6, "cache_read": 0.01/1e6, "cache_write": 0},
 }
 
 # Sonnet 5 introductory pricing ($2/$10; cache_read 0.2, cache_write 2.5[5m]/4.0[1h]) is in
@@ -222,36 +160,6 @@ def _apply_sonnet_intro_pricing(as_of=None):
 
 
 _apply_sonnet_intro_pricing()
-
-# gpt-5.6-sol promotional pricing (date-gated). OpenAI documents the $4/$20 rate
-# as "available at least through November 21, 2026." DEFAULT_PRICING holds the
-# STANDARD card ($5/$30); while the promo window is open we swap the promo card
-# in so fleet cost/waste dollars stay accurate today AND flip back automatically
-# after 2026-11-21. Mirrors measure.py _apply_gpt56_sol_promo_pricing.
-_GPT56_SOL_STANDARD_RATES = {"input": 5.0/1e6, "output": 30.0/1e6, "cache_read": 0.50/1e6, "cache_write": 6.25/1e6}
-_GPT56_SOL_PROMO_RATES = {"input": 4.0/1e6, "output": 20.0/1e6, "cache_read": 0.40/1e6, "cache_write": 5.0/1e6}
-_GPT56_SOL_PROMO_UNTIL = datetime(2026, 11, 21, tzinfo=timezone.utc)
-
-
-def _apply_gpt56_sol_promo_pricing(as_of=None):
-    """Swap the gpt-5.6-sol card to the promotional rate while it is in effect (idempotent)."""
-    override = os.environ.get("TOKEN_OPTIMIZER_PRICING_AS_OF")
-    if as_of is None and override:
-        try:
-            as_of = datetime.strptime(override, "%Y-%m-%d")
-        except ValueError:
-            as_of = None
-    d = as_of or datetime.now(timezone.utc)
-    if d.tzinfo is None:
-        d = d.replace(tzinfo=timezone.utc)
-    if d < _GPT56_SOL_PROMO_UNTIL:
-        DEFAULT_PRICING["gpt-5.6-sol"] = dict(_GPT56_SOL_PROMO_RATES)
-        return True
-    DEFAULT_PRICING["gpt-5.6-sol"] = dict(_GPT56_SOL_STANDARD_RATES)
-    return False
-
-
-_apply_gpt56_sol_promo_pricing()
 
 _pricing_override: dict | None = None
 # Models the user priced themselves in pricing.json: their flat card wins over
@@ -320,29 +228,27 @@ def _bundled_prices() -> dict[str, dict[str, float]]:
     if not isinstance(doc, dict) or doc.get("schema") != 1:
         return {}
     out: dict[str, dict[str, float]] = {}
-    for section in ("anthropic", "openai", "gemini"):
-        cards = doc.get(section)
-        if not isinstance(cards, dict):
+    cards = doc.get("anthropic")
+    if not isinstance(cards, dict):
+        return out
+    for key, card in cards.items():
+        if not isinstance(key, str) or not _PRICE_KEY_RE.match(key) or not isinstance(card, dict):
             continue
-        for key, card in cards.items():
-            if not isinstance(key, str) or not _PRICE_KEY_RE.match(key) or not isinstance(card, dict):
+        rates = {}
+        for field in ("input", "output", "cache_read", "cache_write", "cache_write_1h"):
+            v = card.get(field)
+            if v is None:
                 continue
-            rates = {}
-            for field in ("input", "output", "cache_read", "cache_write", "cache_write_1h"):
-                v = card.get(field)
-                if v is None:
-                    continue
-                if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1000:
-                    rates = {}
-                    break
-                rates[field] = float(v) / 1e6
-            if "input" not in rates or "output" not in rates:
-                continue
-            rates.setdefault("cache_read", rates["input"] if section != "anthropic" else rates["input"] * 0.1)
-            rates.setdefault("cache_write", rates["input"] * 1.25 if section == "anthropic" else 0.0)
-            if section == "anthropic":
-                rates.setdefault("cache_write_1h", rates["input"] * 2)
-            out[key.replace("_", "-") if section == "anthropic" else key] = rates
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1000:
+                rates = {}
+                break
+            rates[field] = float(v) / 1e6
+        if "input" not in rates or "output" not in rates:
+            continue
+        rates.setdefault("cache_read", rates["input"] * 0.1)
+        rates.setdefault("cache_write", rates["input"] * 1.25)
+        rates.setdefault("cache_write_1h", rates["input"] * 2)
+        out[key.replace("_", "-")] = rates
     return out
 
 
@@ -410,10 +316,6 @@ def _override_key(model_id: str) -> str:
     return _claude_generation_key(model_id) or normalize_model_name(model_id) or model_id.lower()
 
 
-# Same families the TS engines prefix-match: any GPT, any o-series, any Gemini.
-_PREFIX_PRICED_RE = re.compile(r"^(gpt-|o\d|gemini-)")
-
-
 def _pricing_key(model_id: str) -> str:
     """Rate-card key for a raw model id, finer than the family label.
 
@@ -443,11 +345,6 @@ def _pricing_key(model_id: str) -> str:
                     return key
         if family == "mythos":
             return "fable"
-    else:
-        bare = m.rsplit("/", 1)[-1].rsplit(":", 1)[-1]
-        for key in sorted(pricing, key=len, reverse=True):
-            if _PREFIX_PRICED_RE.match(key) and (bare == key or bare.startswith(key + "-")):
-                return key
     return normalize_model_name(model_id) or model_id
 
 
@@ -500,28 +397,6 @@ def model_is_priced(model: str) -> bool:
     return _load_pricing().get(model) is not None
 
 
-def _recorded_cost(*values) -> float | None:
-    """Return the first value that is a REAL recorded cost, else None.
-
-    A source DB (e.g. Hermes) records its own cost for gateway models our
-    pricing table can't price. "Recorded" means present, numeric, finite, and
-    >= 0 — a recorded $0 is authoritative (free/comped), NOT an excuse to
-    re-price it. Empty strings, None, NaN, inf, negatives, and garbage
-    all fall through so the caller can price or flag instead of fabricating or
-    crashing on a bad cell.
-    """
-    for v in values:
-        if v is None or v == "":
-            continue
-        try:
-            f = float(v)
-        except (TypeError, ValueError):
-            continue
-        if f >= 0 and math.isfinite(f):
-            return f
-    return None
-
-
 def unpriced_summary(runs) -> dict[str, int]:
     """{model: session_count} for runs whose $0 cost is unknown, not free.
 
@@ -536,11 +411,6 @@ def unpriced_summary(runs) -> dict[str, int]:
     """
     out: dict[str, int] = {}
     for r in runs:
-        if r.system == "cursor":
-            # Cursor exposes no local billing data: its $0 is structural, not a
-            # missing pricing row (KD3/R15). Nudging Cursor users to "add rates"
-            # would fabricate a cost surface the host does not have.
-            continue
         # Require a real model name: an empty/blank model can't be priced OR named
         # in the warning, and the dashboard SQL excludes it (model != '') — skip it
         # here too so all three surfaces agree.
@@ -566,17 +436,10 @@ def _with_measure_cli(text: str) -> str:
     if not script.is_file():
         return text
     try:
-        from refetch_fingerprint import hint_python, shell_path, _windows_hints
+        from refetch_fingerprint import hint_python, shell_path
         quoted, python = shell_path(str(script)), hint_python()
-        windows = _windows_hints()
     except ImportError:
-        quoted, python, windows = shlex.quote(str(script)), "python3", False
-    # `VAR=x cmd` is Bash only: on Windows the runtime is a leading --runtime flag.
-    text = re.sub(
-        r"TOKEN_OPTIMIZER_RUNTIME=(\w+) python3 measure\.py",
-        (lambda m: f"{python} {quoted} --runtime {m.group(1)}") if windows
-        else (lambda m: f"TOKEN_OPTIMIZER_RUNTIME={m.group(1)} {python} {quoted}"),
-        text)
+        quoted, python = shlex.quote(str(script)), "python3"
     return text.replace("python3 measure.py", f"{python} {quoted}")
 
 
@@ -674,8 +537,8 @@ def _init_fleet_db() -> sqlite3.Connection:
             ("schema_version", SCHEMA_VERSION),
         )
         conn.commit()
-    # Migration: token_source provenance column (Cursor honesty work). CREATE
-    # TABLE IF NOT EXISTS leaves pre-existing databases on the old shape.
+    # Migration: token_source provenance column. CREATE TABLE IF NOT EXISTS
+    # leaves pre-existing databases on the old shape.
     cols = {r[1] for r in conn.execute("PRAGMA table_info(fleet_runs)").fetchall()}
     if "token_source" not in cols:
         conn.execute("ALTER TABLE fleet_runs ADD COLUMN token_source TEXT")
@@ -1096,399 +959,9 @@ class ClaudeCodeAdapter(BaseAdapter):
         return config
 
 
-class CodexAdapter(BaseAdapter):
-    """Adapter for Codex (~/.codex/sessions/ and ~/.codex/archived_sessions/)."""
-
-    name = "codex"
-    display_name = "Codex"
-
-    def detect(self) -> tuple[bool, float, str]:
-        if codex_session is None:
-            return False, 0.0, "Codex parser unavailable"
-        home = codex_home()
-        roots = [home / "sessions", home / "archived_sessions"]
-        if not home.exists():
-            return False, 0.0, "~/.codex/ not found"
-        jsonl_count = 0
-        for root in roots:
-            if root.exists():
-                for _ in root.rglob("*.jsonl"):
-                    jsonl_count += 1
-                    if jsonl_count > 5:
-                        break
-            if jsonl_count > 5:
-                break
-        if jsonl_count == 0:
-            return True, 0.3, "~/.codex/ exists but no session logs found"
-        return True, 1.0, f"Found {jsonl_count}+ session logs in ~/.codex/sessions/"
-
-    def scan(self, since: datetime, conn: sqlite3.Connection | None = None) -> tuple[list[AgentRun], list[str]]:
-        if codex_session is None:
-            return [], ["Codex parser unavailable"]
-        days = max(1, int((datetime.now(timezone.utc) - since).total_seconds() / 86400) + 1)
-        files = codex_session.find_all_jsonl_files(days=days)
-        runs: list[AgentRun] = []
-        errors: list[str] = []
-
-        for filepath, _mtime, project_name in files:
-            session_id = filepath.stem
-            if conn and _is_run_collected(conn, "codex", str(filepath), session_id):
-                continue
-            try:
-                parsed = codex_session.parse_session_jsonl(filepath)
-            except Exception as exc:
-                errors.append(f"{filepath}: {exc}")
-                continue
-            if not parsed:
-                continue
-            run = self._parsed_to_run(filepath, project_name, parsed)
-            if run:
-                runs.append(run)
-        return runs, errors
-
-    def _parsed_to_run(self, filepath: Path, project_name: str, parsed: dict[str, Any]) -> AgentRun | None:
-        input_total = int(parsed.get("total_input_tokens") or 0)
-        cache_read = int(parsed.get("total_cache_read") or 0)
-        output = int(parsed.get("total_output_tokens") or 0)
-        if input_total <= 0 and output <= 0 and int(parsed.get("message_count") or 0) == 0:
-            return None
-
-        model_usage = parsed.get("model_usage") or {}
-        dominant_model_raw = max(model_usage, key=model_usage.get) if model_usage else "codex"
-        model = normalize_model_name(str(dominant_model_raw)) or str(dominant_model_raw)
-        tokens = TokenBreakdown(
-            input=max(0, input_total - cache_read),
-            output=output,
-            cache_read=cache_read,
-            cache_write=int(parsed.get("total_cache_create") or 0),
-        )
-        message_count = int(parsed.get("message_count") or 0)
-        outcome = "success"
-        if message_count <= 2 and output < 200:
-            outcome = "abandoned"
-        elif output < 100 and input_total > 50_000:
-            outcome = "empty"
-
-        first_ts = parse_timestamp(parsed.get("first_ts"))
-        return AgentRun(
-            system="codex",
-            session_id=str(parsed.get("slug") or filepath.stem),
-            agent_name="main",
-            project=project_name or filepath.parent.name,
-            timestamp=first_ts or datetime.fromtimestamp(filepath.stat().st_mtime, timezone.utc),
-            duration_seconds=float(parsed.get("duration_minutes") or 0) * 60,
-            tokens=tokens,
-            cost_usd=calculate_cost(tokens, _pricing_key(str(dominant_model_raw))),
-            model=model,
-            context_window_size=int(parsed.get("model_context_window") or 200_000),
-            run_type="manual",
-            outcome=outcome,
-            message_count=message_count,
-            tools_used=sorted((parsed.get("tool_calls") or {}).keys()),
-            source_path=str(filepath),
-        )
-
-    def parse_config(self) -> dict:
-        config: dict[str, Any] = {
-            "skills": [],
-            "mcp_servers": [],
-            "claude_md_tokens": 0,
-            "instruction_file_label": "AGENTS.md",
-            "memory_md_tokens": 0,
-            "commands": [],
-            "hooks": {},
-        }
-        home = codex_home()
-
-        for base in (home / "skills", home / "plugins" / "cache"):
-            if not base.exists():
-                continue
-            for skill_md in base.rglob("SKILL.md"):
-                config["skills"].append({
-                    "name": skill_md.parent.name,
-                    "tokens": _estimate_skill_frontmatter_tokens(skill_md),
-                })
-
-        agents_tokens = 0
-        for agents_name in ("AGENTS.override.md", "AGENTS.md"):
-            agents_path = home / agents_name
-            if agents_path.exists():
-                agents_tokens += estimate_tokens_from_file(agents_path)
-        config["claude_md_tokens"] = agents_tokens
-
-        memories_dir = home / "memories"
-        if memories_dir.exists():
-            for mem_file in memories_dir.rglob("*.md"):
-                config["memory_md_tokens"] = max(
-                    config["memory_md_tokens"],
-                    estimate_tokens_from_file(mem_file),
-                )
-
-        config_path = home / "config.toml"
-        if config_path.exists() and tomllib is not None:
-            try:
-                with config_path.open("rb") as handle:
-                    cfg = tomllib.load(handle)
-                mcp = cfg.get("mcp_servers", {})
-                if isinstance(mcp, dict):
-                    config["mcp_servers"] = list(mcp.keys())
-            except (OSError, tomllib.TOMLDecodeError):
-                pass
-
-        hooks_path = Path.cwd() / ".codex" / "hooks.json"
-        if hooks_path.exists():
-            try:
-                hooks_data = json.loads(hooks_path.read_text(encoding="utf-8"))
-                hooks = hooks_data.get("hooks", {})
-                config["hooks"] = hooks if isinstance(hooks, dict) else {}
-            except (json.JSONDecodeError, OSError):
-                pass
-
-        return config
-
-
-# Stubs for Phase 1.5+ adapters
-class OpenClawAdapter(BaseAdapter):
-    name = "openclaw"
-    display_name = "OpenClaw"
-
-    def detect(self) -> tuple[bool, float, str]:
-        for p in [HOME / ".openclaw", HOME / ".clawdbot", HOME / ".moltbot"]:
-            if p.exists():
-                sessions_json = p / "agents" if (p / "agents").is_dir() else None
-                if sessions_json:
-                    return True, 0.8, f"Found {p.name} directory with agents/"
-                return True, 0.4, f"Found {p.name} directory (no agents/ yet)"
-        return False, 0.0, "No OpenClaw directories found"
-
-    def scan(self, since: datetime, conn: sqlite3.Connection | None = None) -> tuple[list[AgentRun], list[str]]:
-        return [], ["OpenClaw fleet collection is not implemented in this Python adapter; use the OpenClaw dashboard for OpenClaw runs."]
-
-
-class NanoClawAdapter(BaseAdapter):
-    name = "nanoclaw"
-    display_name = "NanoClaw"
-
-    def detect(self) -> tuple[bool, float, str]:
-        nc_dir = HOME / ".nanoclaw"
-        if nc_dir.exists():
-            return True, 0.6, "Found ~/.nanoclaw/"
-        return False, 0.0, "~/.nanoclaw/ not found"
-
-
-class HermesAdapter(BaseAdapter):
-    name = "hermes"
-    display_name = "Hermes"
-
-    # Columns we read if present. state.db schema drifts across Hermes versions,
-    # so scan() intersects this with the live table and never assumes a column.
-    _WANT_COLUMNS = (
-        "id", "model", "started_at", "ended_at", "end_reason",
-        "message_count", "tool_call_count", "input_tokens", "output_tokens",
-        "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
-        "estimated_cost_usd", "actual_cost_usd", "cost_status", "cwd", "source",
-    )
-
-    def detect(self) -> tuple[bool, float, str]:
-        state_db = HOME / ".hermes" / "state.db"
-        if state_db.exists():
-            return True, 1.0, "Found ~/.hermes/state.db"
-        hermes_dir = HOME / ".hermes"
-        if hermes_dir.exists():
-            return True, 0.4, "Found ~/.hermes/ (no state.db)"
-        return False, 0.0, "~/.hermes/ not found"
-
-    def scan(self, since: datetime, conn: sqlite3.Connection | None = None) -> tuple[list[AgentRun], list[str]]:
-        """Read runs from ~/.hermes/state.db.
-
-        BaseAdapter.scan() returned ([], []) so Hermes silently reported zero even
-        under heavy use. We open the DB read-only (mode=ro): it can never write to
-        Hermes's own state, and unlike immutable=1 it still reads committed WAL
-        rows, so a scan run against a LIVE Hermes sees its most recent sessions
-        instead of silently dropping everything since the last checkpoint.
-        """
-        state_db = HOME / ".hermes" / "state.db"
-        if not state_db.exists():
-            return [], ["~/.hermes/state.db not found"]
-
-        runs: list[AgentRun] = []
-        errors: list[str] = []
-        db: sqlite3.Connection | None = None
-        try:
-            # as_uri() percent-encodes spaces / reserved chars in the path so a
-            # home dir like "/Users/Alex Green/" doesn't corrupt the URI.
-            db = sqlite3.connect(f"{state_db.as_uri()}?mode=ro", uri=True, timeout=5)
-            db.row_factory = sqlite3.Row
-            available = {r[1] for r in db.execute("PRAGMA table_info(sessions)").fetchall()}
-            if not available:
-                return [], ["~/.hermes/state.db has no 'sessions' table"]
-            cols = [c for c in self._WANT_COLUMNS if c in available]
-            if "id" not in cols or "started_at" not in available:
-                # Without an id / started_at we can't dedup or window; bail loudly
-                # rather than importing every row on every scan.
-                return [], ["~/.hermes/state.db 'sessions' missing id/started_at columns"]
-            since_ts = since.timestamp()
-            rows = db.execute(
-                f"SELECT {', '.join(cols)} FROM sessions WHERE started_at >= ?",
-                (since_ts,),
-            ).fetchall()
-        except sqlite3.Error as exc:
-            return [], [f"~/.hermes/state.db read failed: {exc}"]
-        finally:
-            if db is not None:
-                db.close()
-
-        for row in rows:
-            try:
-                run = self._row_to_run(row, row.keys())
-            except (ValueError, TypeError) as exc:
-                errors.append(f"hermes session {row['id'] if 'id' in row.keys() else '?'}: {exc}")
-                continue
-            if run is None:
-                continue
-            # Re-check the window in Python: a TEXT-stored started_at (older Hermes
-            # schemas) compares lexically against the float bind in the SQL WHERE,
-            # so old rows can leak past it. _row_to_run has already parsed the real
-            # timestamp — trust that, not the storage-class comparison.
-            if run.timestamp and run.timestamp < since:
-                continue
-            if conn and _is_run_collected(conn, "hermes", run.source_path, run.session_id):
-                continue
-            runs.append(run)
-        return runs, errors
-
-    @staticmethod
-    def _to_dt(value) -> datetime | None:
-        """Hermes stores started_at/ended_at as REAL epoch seconds, but older
-        rows or exports may carry an ISO string — accept both."""
-        if value is None or value == "":
-            return None
-        if isinstance(value, (int, float)):
-            try:
-                return datetime.fromtimestamp(float(value), timezone.utc)
-            except (OverflowError, OSError, ValueError):
-                return None
-        return parse_timestamp(str(value))
-
-    def _row_to_run(self, row: sqlite3.Row, keys) -> AgentRun | None:
-        def g(name, default=0):
-            return row[name] if name in keys and row[name] is not None else default
-
-        input_total = int(g("input_tokens"))
-        output = int(g("output_tokens"))
-        cache_read = int(g("cache_read_tokens"))
-        cache_write = int(g("cache_write_tokens"))
-        message_count = int(g("message_count"))
-        if input_total <= 0 and output <= 0 and cache_read <= 0 and message_count == 0:
-            return None
-
-        model_raw = str(g("model", "") or "")
-        model = normalize_model_name(model_raw) or model_raw or "unknown"
-        # Hermes stores input_tokens and cache_read_tokens as SEPARATE columns
-        # (a cache-heavy run has cache_read >> input_tokens), so input_tokens is
-        # already the fresh-input count. Do NOT subtract cache_read — that floored
-        # cache-heavy gateway runs to 0 input, corrupting the very numbers
-        # the pricing guard exists to surface. (Codex's total_input_tokens IS inclusive, hence its
-        # subtraction; Hermes is not.)
-        tokens = TokenBreakdown(
-            input=max(0, input_total),
-            output=output,
-            cache_read=cache_read,
-            cache_write=cache_write,
-        )
-
-        # Prefer Hermes's own recorded cost — it prices gateway models (MiniMax,
-        # Kimi, DeepSeek...) our DEFAULT_PRICING can't, so they don't collapse to a
-        # fake $0. A recorded value (incl. $0) is authoritative; only a
-        # genuinely absent/garbage cost falls back to our table.
-        db_cost = _recorded_cost(g("actual_cost_usd", None), g("estimated_cost_usd", None))
-        cost = db_cost if db_cost is not None else calculate_cost(tokens, _pricing_key(model_raw) if model_raw else model)
-
-        started = self._to_dt(g("started_at", None))
-        ended = self._to_dt(g("ended_at", None))
-        duration = 0.0
-        if started and ended and ended >= started:
-            duration = (ended - started).total_seconds()
-
-        outcome = "success"
-        if message_count <= 2 and output < 200:
-            outcome = "abandoned"
-        elif output < 100 and input_total > 50_000:
-            outcome = "empty"
-
-        cwd = str(g("cwd", "") or "")
-        return AgentRun(
-            system="hermes",
-            session_id=str(g("id", "")),
-            # Keep Hermes's own source label (cli/api/subagent...) instead of
-            # flattening every run to "main" — audit detectors group by agent_name.
-            agent_name=str(g("source", "") or "") or "main",
-            # Full cwd, not just the basename: two projects can share a leaf name
-            # (~/work/foo vs ~/play/foo) and would otherwise merge in the dashboard.
-            project=cwd or "unknown",
-            timestamp=started or datetime.now(timezone.utc),
-            duration_seconds=duration,
-            tokens=tokens,
-            cost_usd=cost,
-            model=model,
-            run_type="manual",
-            outcome=outcome,
-            message_count=message_count,
-            source_path=f"hermes:state.db#{g('id', '')}",
-        )
-
-
-class OpenCodeAdapter(BaseAdapter):
-    name = "opencode"
-    display_name = "OpenCode"
-
-    def detect(self) -> tuple[bool, float, str]:
-        # Check env var first
-        data_dir = os.environ.get("OPENCODE_DATA_DIR")
-        if data_dir and Path(data_dir).exists():
-            return True, 0.9, f"Found $OPENCODE_DATA_DIR at {data_dir}"
-
-        oc_dir = HOME / ".local" / "share" / "opencode"
-        if oc_dir.exists():
-            return True, 0.8, "Found ~/.local/share/opencode/"
-        appdata = os.environ.get("APPDATA", "")
-        if appdata:
-            win_dir = Path(appdata) / "opencode"
-            if win_dir.exists():
-                return True, 0.8, f"Found {win_dir}"
-        return False, 0.0, "No OpenCode data directory found"
-
-
-class IronClawAdapter(BaseAdapter):
-    name = "ironclaw"
-    display_name = "IronClaw"
-
-    def detect(self) -> tuple[bool, float, str]:
-        ic_dir = HOME / ".ironclaw"
-        if ic_dir.exists():
-            return True, 0.3, "Found ~/.ironclaw/ (needs connection config for full scan)"
-        return False, 0.0, "~/.ironclaw/ not found"
-
-
-# CursorAdapter lives in fleet_cursor_adapter (1,000-line file-size ratchet).
-# The HOME resolver is injected, not imported, so tests monkeypatching
-# fleet.HOME keep working and `python3 fleet.py` never double-loads fleet.
-import fleet_cursor_adapter  # noqa: E402
-
-fleet_cursor_adapter._HOME_RESOLVER = lambda: HOME
-from fleet_cursor_adapter import CursorAdapter  # noqa: E402,F401
-
-
 # Adapter registry
 ADAPTER_REGISTRY: list[type[BaseAdapter]] = [
     ClaudeCodeAdapter,
-    CodexAdapter,
-    OpenClawAdapter,
-    NanoClawAdapter,
-    HermesAdapter,
-    OpenCodeAdapter,
-    IronClawAdapter,
-    CursorAdapter,
 ]
 
 
@@ -1591,13 +1064,9 @@ class SkillBloat(BaseDetector):
         monthly_sessions = 30  # rough estimate
         monthly_waste = total_skill_tokens * 20 * monthly_sessions
 
-        if system == "codex":
-            monthly_cost = 0.0
-            fix_snippet = _with_measure_cli("# Disable truly stale user skills with:\n# TOKEN_OPTIMIZER_RUNTIME=codex python3 measure.py codex-skill disable --path <skill-dir>")
-        else:
-            cost_per_token = 3.0 / 1e6  # sonnet input rate as baseline
-            monthly_cost = monthly_waste * cost_per_token
-            fix_snippet = _with_measure_cli("# Move unused skills out of ~/.claude/skills/\n# Check which skills you actually use:\n# python3 measure.py trends --days 30")
+        cost_per_token = 3.0 / 1e6  # sonnet input rate as baseline
+        monthly_cost = monthly_waste * cost_per_token
+        fix_snippet = _with_measure_cli("# Move unused skills out of ~/.claude/skills/\n# Check which skills you actually use:\n# python3 measure.py trends --days 30")
 
         return [WasteFinding(
             system=system,
@@ -1650,7 +1119,6 @@ class ToolDefinitionBloat(BaseDetector):
             recommendation="Disable unused MCP servers. Use ToolSearch (deferred loading) for large tool sets.",
             fix_snippet=(
                 "# Check which MCP servers are actually used:\n"
-                "# Codex: review ~/.codex/config.toml [mcp_servers]\n"
                 "# Claude Code: review ~/.claude/settings.json mcpServers section"
             ),
             evidence={"mcp_count": len(mcp_servers), "servers": mcp_servers[:10]},
@@ -1709,7 +1177,7 @@ class StaleCronConfig(BaseDetector):
 
     def detect(self, runs: list[AgentRun], config: dict, system: str) -> list[WasteFinding]:
         # Claude Code doesn't have native cron, but hooks can serve as cron-like triggers
-        # This detector is more relevant for OpenClaw/Hermes but we check hook paths here
+        # so we check hook paths here
         hooks = config.get("hooks", {})
         if not hooks:
             return []
@@ -1933,13 +1401,9 @@ class SessionHistoryBloat(BaseDetector):
         # Estimate what compacted sessions would have cost (roughly 40% savings)
         savings_tokens = int(total_bloat_tokens * 0.4)
         days = max(1, len({r.timestamp.strftime("%Y-%m-%d") for r in long_sessions}))
-        if system == "codex":
-            recommendation = "Use /compact at phase boundaries and install Codex compact prompt guidance plus balanced hooks."
-            fix_snippet = _with_measure_cli("TOKEN_OPTIMIZER_RUNTIME=codex python3 measure.py codex-install --project .")
-        else:
-            recommendation = ("Compact earlier than the auto-compact line (about 967K tokens on 1M models unless you set /autocompact): run /compact when the conversation is long or changes topic. "
-                              "Set up Smart Compaction for automatic protection.")
-            fix_snippet = _with_measure_cli("# Install Smart Compaction:\npython3 measure.py setup-smart-compact")
+        recommendation = ("Compact earlier than the auto-compact line (about 967K tokens on 1M models unless you set /autocompact): run /compact when the conversation is long or changes topic. "
+                          "Set up Smart Compaction for automatic protection.")
+        fix_snippet = _with_measure_cli("# Install Smart Compaction:\npython3 measure.py setup-smart-compact")
 
         return [WasteFinding(
             system=system,
@@ -2096,7 +1560,7 @@ def cmd_detect(args: list[str]):
             print(f"  {r['display_name']:15s}  [{conf_label}]  {r['detail']}")
     if not found_any:
         print("  No agent systems detected.")
-        print("  Supported: Claude Code, Codex, OpenClaw, NanoClaw, Hermes, OpenCode, IronClaw")
+        print("  Supported: Claude Code")
     print()
 
 
@@ -2426,10 +1890,6 @@ def cmd_report(args: list[str]):
                 "abandoned_runs": row[6] or 0, "avg_duration_s": row[7] or 0,
                 "active_days": row[8] or 0,
             }
-            if row[0] == "cursor":
-                # R15: total_cost 0 for Cursor means "no billing data exists",
-                # never "free". Say it in the machine-readable surface too.
-                system_data["cost_note"] = "Cursor exposes no local billing data; totals are tokens only."
             report["systems"].append(system_data)
             report["total_cost"] += system_data["total_cost"]
         for wr in waste_rows:
@@ -2465,12 +1925,7 @@ def cmd_report(args: list[str]):
         print(f"\n  {adapter_name}")
         print(f"    Runs: {runs} ({active_days or 0} active days)")
         print(f"    Tokens: {(inp or 0):,} input / {(out or 0):,} output")
-        if system == "cursor":
-            # R15: no local billing data exists for Cursor — say so instead of
-            # printing a $0.00 that would read as "free".
-            print("    Cost: no local billing data (tokens only)")
-        else:
-            print(f"    Cost: ${cost:.2f}")
+        print(f"    Cost: ${cost:.2f}")
         if empty:
             print(f"    Empty runs: {empty} ({empty/runs*100:.0f}%)")
         if abandoned:
@@ -2479,11 +1934,7 @@ def cmd_report(args: list[str]):
             print(f"    Avg duration: {avg_dur/60:.1f} min")
 
     print(f"\n  {'=' * 60}")
-    if stats and all(row[0] == "cursor" for row in stats):
-        # A Cursor-only total of $0.00 would read as "free"; it is "no data".
-        print(f"  Total: {total_runs} runs, no local billing data (tokens only)")
-    else:
-        print(f"  Total: {total_runs} runs, ${total_cost:.2f}")
+    print(f"  Total: {total_runs} runs, ${total_cost:.2f}")
 
     if waste_rows:
         total_waste = sum((wr[4] or 0) for wr in waste_rows)
@@ -2661,8 +2112,7 @@ def _generate_dashboard_html(daily_rows, waste_rows, system_stats, model_mix, to
     for s in systems_data:
         name = sys_names.get(s["system"], s["system"])
         pct_empty = (s["empty"] / s["runs"] * 100) if s["runs"] > 0 else 0
-        # Cursor exposes no local billing data: show that, never a fake $0.00.
-        cost_display = "no cost data" if s["system"] == "cursor" else fmt_cost(s["cost"])
+        cost_display = fmt_cost(s["cost"])
         sys_html += f'''
       <div class="card">
         <div class="card-header"><span>{esc(name)}</span><span class="label">{esc(s["system"])}</span></div>
@@ -3578,7 +3028,7 @@ def fleet_cli(args: list[str] | None = None):
   Flags:
     --json          Output as JSON
     --days N        Look back N days (default: 30)
-    --system X      Filter to one system (claude, codex, openclaw, hermes, cursor, etc.)
+    --system X      Filter to one system (claude)
     --serve         Start HTTP server for dashboard
     --quiet, -q     Suppress non-essential output
 """)

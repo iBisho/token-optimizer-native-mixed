@@ -20,10 +20,3 @@ def test_every_tree_that_imports_it_ships_it():
         importers = [p.name for p in tree.glob("*.py") if pat.search(p.read_text(encoding="utf-8"))]
         assert sorted(importers) == ["read_cache.py", "session_store.py"], (tree, importers)
         assert (tree / f"{MODULE}.py").is_file(), tree
-
-
-def test_devin_loader_classifies_it_as_repo_module():
-    # Devin's closed-set loader must refuse (not silently resolve) repo modules
-    # outside its payload; reset_epoch is one, like its importers.
-    src = (TREES[0] / "devin_source.py").read_text(encoding="utf-8")
-    assert f"'{MODULE}'" in src

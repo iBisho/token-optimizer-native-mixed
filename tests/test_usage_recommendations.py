@@ -488,17 +488,6 @@ def test_scan_held_elsewhere_keeps_the_record_incomplete(m, monkeypatch):
     assert mod.usage_recommendations_refresh()["complete"] is False
 
 
-def test_items_not_applicable_on_foreign_runtime(m, monkeypatch):
-    mod, _s, _h = m
-    monkeypatch.setattr(mod, "detect_runtime", lambda: "codex")
-    _stub_compact(m, monkeypatch, _compact_report())
-    rec = mod.usage_recommendations_refresh()
-    items = _rec_items(m, rec)
-    assert items["compact_window"]["state"] == "not_applicable"
-    assert items["subagent_cache"]["state"] == "not_applicable"
-    assert all(i["command"] == "" for i in items.values())
-
-
 def test_items_not_applicable_in_cowork(m, monkeypatch):
     mod, _s, _h = m
     monkeypatch.setattr(mod, "is_cowork", lambda: True)
@@ -693,14 +682,6 @@ def test_ensure_fresh_never_spawns_under_pytest_by_default(m):
     # PYTEST_CURRENT_TEST is set by the harness: the auto path must not
     # launch a real detached child inside a test run.
     assert os.environ.get("PYTEST_CURRENT_TEST")
-    assert mod._recs_ensure_fresh() is False
-    assert mod._spawn_log == []
-
-
-def test_ensure_fresh_never_spawns_on_foreign_runtime(m, monkeypatch):
-    mod, _s, _h = m
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
-    monkeypatch.setattr(mod, "detect_runtime", lambda: "hermes")
     assert mod._recs_ensure_fresh() is False
     assert mod._spawn_log == []
 
@@ -1131,8 +1112,3 @@ def test_dashboard_hides_not_applicable_and_empty_wins():
     src = DASHBOARD.read_text(encoding="utf-8")
     assert "not_applicable" in src
     assert "urWins" in src
-
-
-def test_recommendations_in_claude_target_cmds(m):
-    mod, _s, _h = m
-    assert "recommendations" in mod._CLAUDE_TARGET_CMDS

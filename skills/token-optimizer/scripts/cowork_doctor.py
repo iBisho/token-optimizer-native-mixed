@@ -40,10 +40,9 @@ def _check(status: str, name: str, detail: str) -> dict[str, str]:
 def _repo_root() -> Path:
     """Walk up to the plugin root (holds .claude-plugin/plugin.json).
 
-    Mirrors cowork_install._repo_root: parents[3] is wrong from the
-    Codex-marketplace mirror tree, so walk up for the marker and fall back to the
-    legacy index if none is found. Keeps the doctor from reading payload/version
-    off the wrong root in the mirror.
+    Mirrors cowork_install._repo_root: walk up for the marker and fall back to
+    the legacy index if none is found, so the doctor never reads
+    payload/version off the wrong root.
     """
     here = Path(__file__).resolve()
     for parent in here.parents:

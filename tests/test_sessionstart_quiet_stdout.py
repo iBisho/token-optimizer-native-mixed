@@ -84,14 +84,10 @@ def _run_ensure_health_hook(home: Path) -> subprocess.CompletedProcess:
     """Run ensure-health as a SessionStart hook and capture stdout/stderr."""
     env = dict(os.environ)
     for var in (
-        "CODEX_HOME", "TOKEN_OPTIMIZER_RUNTIME", "CLAUDE_PLUGIN_DATA",
+        "TOKEN_OPTIMIZER_RUNTIME", "CLAUDE_PLUGIN_DATA",
         "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID",
         "AI_AGENT", "CLAUDE_CODE_REMOTE", "CLAUDE_CODE_CONTAINER_ID",
         "TOKEN_OPTIMIZER_INTERACTIVE",
-        "OPENCODE_HOME", "HERMES_HOME", "COPILOT_HOME",
-        "TOKEN_OPTIMIZER_COPILOT_HOME", "TOKEN_OPTIMIZER_CURSOR_HOME",
-        "TOKEN_OPTIMIZER_ANTIGRAVITY_HOME", "GROK_HOME",
-        "TOKEN_OPTIMIZER_GROK_HOME", "CURSOR_PROJECT_DIR", "CURSOR_VERSION",
     ):
         env.pop(var, None)
     env["CLAUDE_CONFIG_DIR"] = str(home)

@@ -30,44 +30,6 @@ def main():
             _measure_facade.i += 1
     _measure_facade.args = _measure_facade._filtered_args
 
-    # Windows Codex: hooks saved by older versions start with a quote, which
-    # cmd.exe mangles, so they fail before reaching this script and cannot
-    # fix themselves (issue #276). Any Token Optimizer run on that machine
-    # repairs them in place. One small JSON read; never raises.
-    if _measure_facade.sys.platform == "win32" and _measure_facade.detect_runtime() == "codex":
-        try:
-            import codex_install as _measure_import_0; _measure_facade._ci = _measure_import_0; del _measure_import_0
-            _measure_facade._healed = _measure_facade._ci.heal_quoted_launcher_commands()
-            if _measure_facade._healed:
-                print(f"[Token Optimizer] Repaired {_measure_facade._healed} Codex hook command(s) that Windows could not run. Restart Codex to load them.", file=_measure_facade.sys.stderr)
-        except Exception:
-            pass
-
-    # --- Foreign-runtime guardrail (cross-platform universality) -
-    # OpenCode loads ~/.claude/skills by default, Copilot and Hermes can be
-    # invoked from their own sessions, so any of them can reach this skill even
-    # though the user is NOT in Claude Code. The Claude audit/fix commands below
-    # scan and (for skill/mcp/plugin-cleanup) MUTATE ~/.claude — the wrong
-    # target in that situation. Redirect those to a safe per-runtime notice
-    # instead of touching ~/.claude. Runtime-data commands are unaffected: they
-    # use RUNTIME_DIR, which resolves to the foreign runtime's own home.
-    #
-    # Per-runtime exemptions (_FOREIGN_RUNTIME_EXEMPTIONS): a foreign runtime
-    # may exempt a _CLAUDE_TARGET_CMDS subcommand when a NATIVE flow invokes it
-    # as a top-level command AND the command is runtime-aware (no ~/.claude
-    # scan). Hermes exempts `dashboard` (hermes_hook_bridge.run_dashboard shells
-    # to `measure.py dashboard`; the dashboard is hermes-aware — see the
-    # exemption table docstring). Exempted commands fall through to their
-    # normal handler; everything else gets the audit notice + exit 0.
-    if _measure_facade._is_foreign_runtime() and (not _measure_facade.args or _measure_facade.args[0] in _measure_facade._CLAUDE_TARGET_CMDS):
-        _measure_facade._runtime = _measure_facade.detect_runtime()
-        _measure_facade._exempt = _measure_facade._FOREIGN_RUNTIME_EXEMPTIONS.get(_measure_facade._runtime, frozenset())
-        if _measure_facade.args and _measure_facade.args[0] in _measure_facade._exempt:
-            pass  # exempt — fall through to the normal command handler
-        else:
-            _measure_facade._foreign_audit_notice()
-            _measure_facade.sys.exit(0)
-
     if not _measure_facade.args or _measure_facade.args[0] == "report":
         _measure_facade.full_report()
     elif _measure_facade.args[0] == "quick":
@@ -83,412 +45,7 @@ def main():
         _measure_facade.sys.exit(_measure_facade.cloud_kit.main_doctor(_measure_facade.args[1:]))
     elif _measure_facade.args[0] == "doctor":
         _measure_facade.output_json = "--json" in _measure_facade.args
-        if _measure_facade.detect_runtime() == "codex":
-            import codex_doctor as _measure_import_3; _measure_facade.codex_doctor = _measure_import_3; del _measure_import_3
-            _measure_facade.sys.exit(_measure_facade.codex_doctor.main(_measure_facade.args[1:]))
         _measure_facade.doctor(as_json=_measure_facade.output_json)
-    elif _measure_facade.args[0] == "codex-doctor":
-        import codex_doctor as _measure_import_4; _measure_facade.codex_doctor = _measure_import_4; del _measure_import_4
-        _measure_facade.sys.exit(_measure_facade.codex_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "codex-compact-prompt":
-        import codex_compact_prompt as _measure_import_5; _measure_facade.codex_compact_prompt = _measure_import_5; del _measure_import_5
-        _measure_facade.sys.exit(_measure_facade.codex_compact_prompt.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "codex-status-line":
-        import codex_statusline as _measure_import_6; _measure_facade.codex_statusline = _measure_import_6; del _measure_import_6
-        _measure_facade.sys.exit(_measure_facade.codex_statusline.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "codex-install":
-        import codex_install as _measure_import_7; _measure_facade.codex_install = _measure_import_7; del _measure_import_7
-        _measure_facade.sys.exit(_measure_facade.codex_install.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "copilot-doctor":
-        import copilot_doctor as _measure_import_8; _measure_facade.copilot_doctor = _measure_import_8; del _measure_import_8
-        _measure_facade.sys.exit(_measure_facade.copilot_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "antigravity-doctor":
-        import antigravity_doctor as _measure_import_9; _measure_facade.antigravity_doctor = _measure_import_9; del _measure_import_9
-        _measure_facade.sys.exit(_measure_facade.antigravity_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "antigravity-install":
-        import antigravity_install as _measure_import_10; _measure_facade.antigravity_install = _measure_import_10; del _measure_import_10
-        _measure_facade.sys.exit(_measure_facade.antigravity_install.main(["install"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "antigravity-uninstall":
-        import antigravity_install as _measure_import_11; _measure_facade.antigravity_install = _measure_import_11; del _measure_import_11
-        _measure_facade.sys.exit(_measure_facade.antigravity_install.main(["uninstall"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "antigravity-home":
-        from runtime_env import antigravity_home as _measure_import_12; _measure_facade.antigravity_home = _measure_import_12; del _measure_import_12  # noqa: PLC0415
-        print(str(_measure_facade.antigravity_home()))
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "antigravity-rollup":
-        # Ingest recent Antigravity sessions into trends.db. Fired by the stop
-        # hook via antigravity_hook_bridge.handle_stop(). Wall-clock backstop:
-        # same 60s rationale as copilot-rollup — the bridge spawns this
-        # fire-and-forget, so cap it and fail open (the next Stop re-collects
-        # idempotently).
-        _measure_facade.quiet = "--quiet" in _measure_facade.args or "-q" in _measure_facade.args
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(60)
-        try:
-            _measure_facade._collect_antigravity_sessions(days=90, quiet=_measure_facade.quiet)
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "antigravity-summary":
-        _measure_facade._antigravity_summary()
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "copilot-install":
-        # Intercept copilot-install to support a --home <path> flag that
-        # overrides the copilot home. copilot_install.main() uses
-        # argparse with a fixed action+dry-run signature, so we parse --home
-        # out here and call copilot_install.install(home=...) directly,
-        # mirroring main()'s output format. Without this, a WSL-root user who
-        # sets COPILOT_HOME=/mnt/c/Users/<you>/.copilot would see the banner
-        # (from copilot-home) show the right path but the actual install
-        # still writes to /root/.copilot (runtime_env._is_safe_home_dir
-        # rejects /mnt/c/... because it's not under $HOME=/root). The --home
-        # flag lets install.sh forward the WSL-aware resolved path so the
-        # install and the banner agree.
-        import copilot_install as _measure_import_13; _measure_facade.copilot_install = _measure_import_13; del _measure_import_13  # noqa: PLC0415
-
-        _measure_facade.rest = list(_measure_facade.args[1:])
-        _measure_facade.override_home: str | None = None
-        _measure_facade.dry_run = False
-        _measure_facade.i = 0
-        while _measure_facade.i < len(_measure_facade.rest):
-            _measure_facade.tok = _measure_facade.rest[_measure_facade.i]
-            if _measure_facade.tok == "--home" and _measure_facade.i + 1 < len(_measure_facade.rest):
-                _measure_facade.override_home = _measure_facade.rest[_measure_facade.i + 1]
-                _measure_facade.i += 2
-                continue
-            if _measure_facade.tok == "--dry-run":
-                _measure_facade.dry_run = True
-            _measure_facade.i += 1
-        if _measure_facade.override_home is not None:
-            try:
-                _measure_facade.result = _measure_facade.copilot_install.install(dry_run=_measure_facade.dry_run, home=_measure_facade.Path(_measure_facade.override_home))
-                _measure_facade.verb = "Would install" if _measure_facade.dry_run else "Installed"
-                print(f"{_measure_facade.verb} Token Optimizer for GitHub Copilot CLI.")
-                print(f"  Hook config: {_measure_facade.result['hook_file']}")
-                print(f"  Modules: {len(_measure_facade.result['copied'])} copied"
-                      + (f", {len(_measure_facade.result['skipped'])} missing: {_measure_facade.result['skipped']}" if _measure_facade.result["skipped"] else ""))
-                print(_measure_facade._hint("  Run `python3 measure.py copilot-doctor` to verify readiness."))
-                _measure_facade.sys.exit(0)
-            except RuntimeError as _measure_exception_14:
-                _measure_facade.exc = _measure_exception_14
-                try:
-                    print(f"[Token Optimizer] {_compat.read_global(_measure_facade, 'exc')}", file=_measure_facade.sys.stderr)
-                    _measure_facade.sys.exit(1)
-                finally:
-                    _measure_facade.exc = None
-                    del _measure_facade.exc
-        _measure_facade.sys.exit(_measure_facade.copilot_install.main(["install"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "copilot-uninstall":
-        import copilot_install as _measure_import_15; _measure_facade.copilot_install = _measure_import_15; del _measure_import_15
-        _measure_facade.sys.exit(_measure_facade.copilot_install.main(["uninstall"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "copilot-home":
-        # Print the resolved Copilot home directory. Honors COPILOT_HOME via
-        # runtime_env.copilot_home → _safe_home_from_env (confined under $HOME
-        # by the safe-home guard, plus the WSL-root /mnt/ opt-in). Used by
-        # install.sh to show the TRUE hook destination in its success banner
-        # instead of a hardcoded ~/.copilot path (WSL-root installs
-        # wrote to /root/.copilot which the Windows Copilot CLI never reads).
-        #
-        # WSL-root /mnt/ opt-in: when running as root
-        # under WSL, $HOME=/root, so the strict _is_safe_home_dir guard
-        # REJECTS a COPILOT_HOME=/mnt/c/Users/<you>/.copilot path (it's not
-        # under /root). runtime_env._safe_home_from_env now accepts such a
-        # value when ALL of: WSL context detected (gated on /proc markers so
-        # native-Linux /mnt stays strict), path absolute, under /mnt/, not a
-        # symlink, exists and is a directory. The opt-in lives in
-        # runtime_env so copilot_home(), codex_home(), hermes_home(), and the
-        # opencode_*_home() resolvers all share it (single source of truth).
-        # This subcommand delegates via _resolve_copilot_home_wsl_aware().
-        from runtime_env import copilot_home as _measure_import_16; _measure_facade._ch = _measure_import_16; del _measure_import_16  # noqa: PLC0415
-
-        _measure_facade.resolved = _measure_facade._resolve_copilot_home_wsl_aware()
-        print(str(_measure_facade.resolved))
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "copilot-rollup":
-        # Ingest recent Copilot sessions (CLI + VS Code planes) into trends.db.
-        # Fired by the sessionEnd hook via copilot_hook_bridge.handle_session_end(); extra
-        # flags are silently consumed (INSERT OR IGNORE keeps this idempotent).
-        # Wall-clock backstop: this dispatch is spawned fire-and-forget by the
-        # Stop hook bridge (start_new_session=True, DEVNULL, no PID tracking),
-        # so the parent hook's 20s ceiling never reaches the detached
-        # grandchild. A stuck SQLite / pathological session dir would otherwise
-        # leave a permanent orphan per Stop event, silently contending for
-        # trends.db. Cap it at 60s and fail open: a skipped rollup on a single
-        # Stop is invisible (the next Stop re-collects idempotently), a frozen
-        # orphan is not. Mirrors the keepwarm-arm / checkpoint budgets above.
-        _measure_facade.quiet = "--quiet" in _measure_facade.args or "-q" in _measure_facade.args
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(60)
-        try:
-            _measure_facade._collect_copilot_sessions(days=90, quiet=_measure_facade.quiet)
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "copilot-summary":
-        _measure_facade._copilot_summary()
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "devin-install":
-        import devin_install as _measure_import_17; _measure_facade.devin_install = _measure_import_17; del _measure_import_17
-        _measure_facade.sys.exit(_measure_facade.devin_install.main(["install"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "devin-uninstall":
-        import devin_install as _measure_import_18; _measure_facade.devin_install = _measure_import_18; del _measure_import_18
-        _measure_facade.sys.exit(_measure_facade.devin_install.main(["uninstall"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "devin-doctor":
-        import devin_doctor as _measure_import_19; _measure_facade.devin_doctor = _measure_import_19; del _measure_import_19
-        _measure_facade.sys.exit(_measure_facade.devin_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "devin-summary":
-        import devin_state as _measure_import_20; _measure_facade.devin_state = _measure_import_20; del _measure_import_20
-        try:
-            print(_measure_facade.json.dumps(_measure_facade.devin_state.summary(), indent=2))
-            _measure_facade.sys.exit(0)
-        except (OSError, ValueError):
-            print("Devin local estimates unavailable; no provider usage inferred.", file=_measure_facade.sys.stderr)
-            _measure_facade.sys.exit(1)
-    elif _measure_facade.args[0] == "devin-filter":
-        import devin_compress as _measure_import_21; _measure_facade.devin_compress = _measure_import_21; del _measure_import_21
-        _measure_facade.sys.exit(_measure_facade.devin_compress.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "cursor-doctor":
-        import cursor_doctor as _measure_import_22; _measure_facade.cursor_doctor = _measure_import_22; del _measure_import_22
-        _measure_facade.sys.exit(_measure_facade.cursor_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "cursor-install":
-        import cursor_install as _measure_import_23; _measure_facade.cursor_install = _measure_import_23; del _measure_import_23
-        _measure_facade.sys.exit(_measure_facade.cursor_install.main(["install"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "cursor-uninstall":
-        import cursor_install as _measure_import_24; _measure_facade.cursor_install = _measure_import_24; del _measure_import_24
-        _measure_facade.sys.exit(_measure_facade.cursor_install.main(["uninstall"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "cursor-home":
-        # Print the resolved Cursor home directory (honors
-        # TOKEN_OPTIMIZER_CURSOR_HOME via runtime_env.cursor_home() → the
-        # safe-home guard plus the WSL-root /mnt opt-in). Used by install.sh
-        # to show the TRUE hook destination in its banner instead of a
-        # hardcoded ~/.cursor path (WSL-root installs wrote to /root/.cursor
-        # which the Windows Cursor never reads).
-        from runtime_env import cursor_home as _measure_import_ch; _measure_facade._clh = _measure_import_ch; del _measure_import_ch  # noqa: PLC0415
-
-        print(str(_measure_facade._clh()))
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "cursor-rollup":
-        # The bridge always pins TOKEN_OPTIMIZER_RUNTIME=cursor. A bare manual
-        # run must refuse (not silently collect under the default runtime).
-        if _measure_facade.detect_runtime() != "cursor":
-            print(
-                "[Token Optimizer] cursor-rollup runs only under the Cursor runtime; "
-                "set TOKEN_OPTIMIZER_RUNTIME=cursor.",
-                file=_measure_facade.sys.stderr,
-            )
-            _measure_facade.sys.exit(0)
-        _measure_facade.quiet = "--quiet" in _measure_facade.args or "-q" in _measure_facade.args
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(60)
-        try:
-            _measure_facade._collect_cursor_sessions(days=90, quiet=_measure_facade.quiet)
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "grok-doctor":
-        import grok_doctor as _measure_import_25; _measure_facade.grok_doctor = _measure_import_25; del _measure_import_25
-        _measure_facade.sys.exit(_measure_facade.grok_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "grok-install":
-        import grok_install as _measure_import_26; _measure_facade.grok_install = _measure_import_26; del _measure_import_26
-        _measure_facade.sys.exit(_measure_facade.grok_install.main(["install"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "grok-uninstall":
-        import grok_install as _measure_import_27; _measure_facade.grok_install = _measure_import_27; del _measure_import_27
-        _measure_facade.sys.exit(_measure_facade.grok_install.main(["uninstall"] + _measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "grok-home":
-        # Print the resolved Grok home directory (honors GROK_HOME via
-        # runtime_env.grok_home() → TOKEN_OPTIMIZER_GROK_HOME → GROK_HOME →
-        # ~/.grok). Used by install.sh to show the TRUE hook destination.
-        from runtime_env import grok_home as _measure_import_28; _measure_facade._gh = _measure_import_28; del _measure_import_28  # noqa: PLC0415
-
-        print(str(_measure_facade._gh()))
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "grok-rollup":
-        # Ingest recent Grok Build sessions into trends.db. Fired by the stop
-        # hook via grok_hook_bridge.handle_stop(). Mirrors copilot-rollup:
-        # idempotent (INSERT OR IGNORE), 60s wall-clock cap, fail open.
-        _measure_facade.quiet = "--quiet" in _measure_facade.args or "-q" in _measure_facade.args
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(60)
-        try:
-            _measure_facade._collect_grok_sessions(days=90, quiet=_measure_facade.quiet)
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "cursor-summary":
-        if _measure_facade.detect_runtime() != "cursor":
-            print(
-                "[Token Optimizer] cursor-summary reads only the Cursor runtime; "
-                "set TOKEN_OPTIMIZER_RUNTIME=cursor.",
-                file=_measure_facade.sys.stderr,
-            )
-            _measure_facade.sys.exit(0)
-        _measure_facade._cursor_summary()
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "cursor-coach":
-        # Native coach data for the Cursor runtime (Slice D): tallies,
-        # per-signal quality, and rollup trends - never a ~/.claude scan.
-        if _measure_facade.detect_runtime() != "cursor":
-            print(
-                "[Token Optimizer] cursor-coach reads only the Cursor runtime; "
-                "set TOKEN_OPTIMIZER_RUNTIME=cursor.",
-                file=_measure_facade.sys.stderr,
-            )
-            _measure_facade.sys.exit(0)
-        import cursor_coach as _measure_import_cc
-        _measure_facade.cursor_coach = _measure_import_cc
-        del _measure_import_cc
-        # Forward --days/--focus like `coach` does; the generator accepts both
-        # (window_days / focus_area in the snapshot).
-        _measure_facade._cc_days = 30
-        _measure_facade._cc_focus = None
-        _measure_facade._i = 1
-        while _measure_facade._i < len(_measure_facade.args):
-            _measure_facade._a = _measure_facade.args[_measure_facade._i]
-            if _measure_facade._a == "--days" and _measure_facade._i + 1 < len(_measure_facade.args):
-                try:
-                    _measure_facade._cc_days = int(_measure_facade.args[_measure_facade._i + 1])
-                except ValueError:
-                    pass
-                _measure_facade._i += 2
-            elif _measure_facade._a == "--focus" and _measure_facade._i + 1 < len(_measure_facade.args):
-                _measure_facade._cc_focus = _measure_facade.args[_measure_facade._i + 1]
-                _measure_facade._i += 2
-            else:
-                _measure_facade._i += 1
-        _measure_facade._cc_data = _measure_facade.cursor_coach.generate_cursor_coach_data(
-            days=_measure_facade._cc_days, focus=_measure_facade._cc_focus
-        )
-        if "--json" in _measure_facade.args:
-            print(_measure_facade.json.dumps(_measure_facade._cc_data, indent=2))
-        else:
-            _measure_facade._csnap = _measure_facade._cc_data["snapshot"]
-            print("Token Optimizer - Cursor coach data")
-            _measure_facade._chs = _measure_facade._cc_data["health_score"]
-            print(f"  Health score: {_measure_facade._chs if _measure_facade._chs is not None else 'no scored sessions'}")
-            print(f"  Sessions analyzed: {_measure_facade._csnap['sessions_analyzed']} "
-                  f"({_measure_facade._csnap['total_turns']} turns, "
-                  f"{_measure_facade._csnap['total_tool_calls']} tool calls, "
-                  f"{_measure_facade._csnap['total_compactions']} compactions)")
-            print(f"  Cost: {_measure_facade._csnap['cost']['detail']}")
-            if _measure_facade._cc_data["patterns_bad"]:
-                print("  Issues detected:")
-                for _measure_facade._p in _measure_facade._cc_data["patterns_bad"]:
-                    _measure_facade._sev = {"high": "!!!", "medium": "!!", "low": "!"}.get(_measure_facade._p["severity"], "!")
-                    print(f"    [{_measure_facade._sev}] {_measure_facade._p['name']}: {_measure_facade._p['detail']}")
-            if _measure_facade._cc_data["patterns_good"]:
-                print("  Good practices:")
-                for _measure_facade._p in _measure_facade._cc_data["patterns_good"]:
-                    print(f"    [OK] {_measure_facade._p['name']}: {_measure_facade._p['detail']}")
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "grok-summary":
-        _measure_facade._grok_summary()
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "hermes-doctor":
-        import hermes_doctor as _measure_import_29; _measure_facade.hermes_doctor = _measure_import_29; del _measure_import_29
-        _measure_facade.sys.exit(_measure_facade.hermes_doctor.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] == "hermes-install":
-        import hermes_install as _measure_import_30; _measure_facade.hermes_install = _measure_import_30; del _measure_import_30
-        _measure_facade.sys.exit(_measure_facade.hermes_install.main(_measure_facade.args[1:]))
-    elif _measure_facade.args[0] in _measure_facade._HERMES_SUBCOMMAND_HELP and ("--help" in _measure_facade.args[1:] or "-h" in _measure_facade.args[1:]):
-        # Print usage, never run: `hermes-rollup --help` used to start a rollup.
-        print(_measure_facade._HERMES_SUBCOMMAND_HELP[_measure_facade.args[0]])
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "hermes-rollup":
-        # Ingest recent Hermes sessions into trends.db.  Called by the Hermes
-        # plugin's on_session_end hook via hermes_hook_bridge.run_rollup().
-        # --session <id> and --platform / --reason are accepted and silently
-        # consumed so the bridge's exact call signature never causes an error;
-        # a full recent collect is always run (idempotent: rows are keyed per
-        # session and only refreshed when state.db has moved further along).
-        # Wall-clock backstop: same rationale as copilot-rollup above -- the
-        # Hermes bridge spawns this fire-and-forget with start_new_session=True
-        # and no PID tracking, so the parent hook deadline never propagates.
-        # Cap at 60s and fail open; a skipped rollup is invisible (the next
-        # session re-collects idempotently), a frozen orphan is not.
-        _measure_facade.quiet = "--quiet" in _measure_facade.args or "-q" in _measure_facade.args
-        _measure_facade._HERMES_ROLLUP_CONTEXT = _measure_facade._parse_hermes_rollup_context(_measure_facade.args[1:])
-        _measure_facade._HERMES_ROLLUP_SKILLS = _measure_facade._parse_hermes_rollup_skills(_measure_facade.args[1:])
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(60)
-        try:
-            _measure_facade._collect_hermes_sessions(days=90, quiet=_measure_facade.quiet)
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "hermes-checkpoint":
-        # Session checkpoint for a Hermes session, built from Hermes's own
-        # state.db messages (read-only). Spawned detached by the Hermes plugin
-        # at fill bands, before compaction, before subagent fan-out, after edit
-        # batches, at turn end and at session end. Same 60s backstop as
-        # hermes-rollup: a skipped checkpoint is invisible, a frozen orphan is not.
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(60)
-        try:
-            _measure_facade._hermes_checkpoint_cli(_measure_facade.args[1:])
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "hermes-turn-context":
-        # One child process per Hermes turn for continuity + lean-output (see
-        # hermes_turn_context). Reads a JSON payload on stdin, prints one JSON
-        # object. Same 8s budget as the Claude Code prompt hooks.
-        _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(8)
-        try:
-            print(_measure_facade.json.dumps(_measure_facade.hermes_turn_context(_measure_facade._read_stdin_hook_input())))
-        except _measure_facade._HookTimeout:
-            pass
-        except Exception:
-            pass
-        finally:
-            _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "hermes-summary":
-        # Print a brief usage summary for the most recent Hermes sessions.
-        # Called by hermes_hook_bridge.run_summary() on /token-optimizer command.
-        # --session <id> is accepted but treated as "show recent" (Hermes state.db
-        # does not expose a single-session fast path that avoids a full collect).
-        _measure_facade.quiet = False
-        _measure_facade.days = 7
-        _measure_facade.i = 1
-        while _measure_facade.i < len(_measure_facade.args):
-            if _measure_facade.args[_measure_facade.i] == "--session" and _measure_facade.i + 1 < len(_measure_facade.args):
-                _measure_facade.i += 2  # accept arg, ignore value — we always show recent
-            elif _measure_facade.args[_measure_facade.i] in ("--quiet", "-q"):
-                _measure_facade.quiet = True
-                _measure_facade.i += 1
-            elif _measure_facade.args[_measure_facade.i] == "--days" and _measure_facade.i + 1 < len(_measure_facade.args):
-                try:
-                    _measure_facade.days = int(_measure_facade.args[_measure_facade.i + 1])
-                except ValueError:
-                    pass
-                _measure_facade.i += 2
-            else:
-                _measure_facade.i += 1
-        _measure_facade.new_count = _measure_facade._collect_hermes_sessions(days=_measure_facade.days, quiet=True)
-        if not _measure_facade.quiet:
-            print(f"[Token Optimizer / Hermes] {_measure_facade.new_count} new session(s) ingested.")
-        _measure_facade.usage_trends(days=_measure_facade.days, as_json=False)
-        _measure_facade.sys.exit(0)
-    elif _measure_facade.args[0] == "codex-state":
-        _measure_facade.codex_state_report(as_json="--json" in _measure_facade.args)
     elif _measure_facade.args[0] == "drift":
         _measure_facade.output_json = "--json" in _measure_facade.args
         _measure_facade.drift_check(as_json=_measure_facade.output_json)
@@ -518,11 +75,11 @@ def main():
         # Replay session history against candidate compact windows. Read-only.
         _measure_facade._compact_advice_cli(_measure_facade.args[1:])
     elif _measure_facade.args[0] == "runway-json":
-        # Machine-readable runway snapshot so a non-Python dashboard (the OpenClaw
-        # / OpenCode TypeScript surfaces) can render the "Your plan goes further"
-        # card WITHOUT reimplementing runway_snapshot's multiplier/savings logic --
-        # keeping this the single source of truth. Prints the dict as JSON, or {}
-        # when there is no story. Never raises -> prints {} on any error.
+        # Machine-readable runway snapshot so a non-Python dashboard can render
+        # the "Your plan goes further" card WITHOUT reimplementing
+        # runway_snapshot's multiplier/savings logic -- keeping this the single
+        # source of truth. Prints the dict as JSON, or {} when there is no
+        # story. Never raises -> prints {} on any error.
         try:
             _measure_facade._rj = _measure_facade.runway_snapshot()
             print(_measure_facade.json.dumps(_measure_facade._rj if _measure_facade._rj else {}))
@@ -647,7 +204,7 @@ def main():
                 "generated_at": _measure_facade.datetime.now().isoformat(),
                 "pricing_tier": _measure_facade._load_pricing_tier(),
                 "pricing_tier_label": _measure_facade._pricing_tier_label(_measure_facade._load_pricing_tier()),
-                "pricing_tiers": {} if _measure_facade.detect_runtime() == "codex" else {k: v["label"] for k, v in _measure_facade.PRICING_TIERS.items()},
+                "pricing_tiers": {k: v["label"] for k, v in _measure_facade.PRICING_TIERS.items()},
                 "ttl_period_summary": [],
                 "session_turns": {},
                 "memory_review": None,
@@ -963,8 +520,6 @@ def main():
         def _managed_instruction_candidates() -> list[Path]:
             _measure_facade = _compat.facade()
             cwd = _measure_facade.Path.cwd()
-            if _measure_facade.detect_runtime() == "codex":
-                return [cwd / "AGENTS.md", cwd / "AGENTS.override.md", _measure_facade.runtime_home() / "AGENTS.md"]
             return [cwd / "CLAUDE.md", cwd / ".claude" / "CLAUDE.md", _measure_facade.CLAUDE_DIR / "CLAUDE.md"]
         _measure_facade._managed_instruction_candidates = _compat.bind(_managed_instruction_candidates, _measure_facade.__name__)
         _measure_facade._managed_instruction_candidates.__qualname__ = '_managed_instruction_candidates'
@@ -1037,10 +592,7 @@ def main():
         from injection import check_staleness as _measure_import_38; _measure_facade.check_staleness = _measure_import_38; del _measure_import_38; from injection import remove_managed_block as _measure_import_39; _measure_facade.remove_managed_block = _measure_import_39; del _measure_import_39
         _measure_facade.section = _measure_facade.args[1] if len(_measure_facade.args) > 1 else "COACH"
         _measure_facade.cwd = _measure_facade.Path.cwd()
-        if _measure_facade.detect_runtime() == "codex":
-            _measure_facade.candidates = [_measure_facade.cwd / "AGENTS.md", _measure_facade.cwd / "AGENTS.override.md", _measure_facade.runtime_home() / "AGENTS.md"]
-        else:
-            _measure_facade.candidates = [_measure_facade.cwd / "CLAUDE.md", _measure_facade.cwd / ".claude" / "CLAUDE.md", _measure_facade.CLAUDE_DIR / "CLAUDE.md"]
+        _measure_facade.candidates = [_measure_facade.cwd / "CLAUDE.md", _measure_facade.cwd / ".claude" / "CLAUDE.md", _measure_facade.CLAUDE_DIR / "CLAUDE.md"]
         for _measure_facade.candidate in _measure_facade.candidates:
             if _measure_facade.candidate.exists():
                 _measure_facade.s = _measure_facade.check_staleness(str(_measure_facade.candidate), _measure_facade.section)
@@ -1563,18 +1115,8 @@ def main():
         _measure_facade._tok_hook_deadline = _measure_facade._install_hook_budget(
             _measure_facade._int_env("TOKEN_OPTIMIZER_COMPACT_RESTORE_BUDGET", 8))
         try:
-            # Codex requires SessionStart stdout to be empty or ONE valid JSON
-            # object; a raw "[Token Optimizer] ..." line reads to it as the start
-            # of a JSON array and fails the whole hook ("hook returned invalid
-            # session start JSON output"). Under the Codex marketplace
-            # plugin the shared hooks.json calls this directly, NOT via
-            # codex_hook_bridge -- and Codex sets neither CODEX_HOME nor
-            # TOKEN_OPTIMIZER_RUNTIME in the hook subprocess (it only sets
-            # CLAUDE_PLUGIN_ROOT/CLAUDE_PLUGIN_DATA), so detect_runtime() returns
-            # "claude" there and the old `detect_runtime() == "codex"` gate was
-            # dead code on the exact host it existed to protect. The envelope is
-            # the DOCUMENTED SessionStart contract on Claude Code too, so it is now
-            # emitted unconditionally rather than guessing the host.
+            # The JSON envelope is the documented SessionStart contract on
+            # Claude Code.
             #
             # The envelope event comes from the firing hook's stdin payload so the
             # emitted hookEventName always matches the hook that actually fired
@@ -1588,22 +1130,10 @@ def main():
             pass
         finally:
             _measure_facade._clear_hook_budget(_measure_facade._tok_hook_deadline)
-    elif _measure_facade.args[0] in ("continue-last", "codex-continue-last"):
-        _measure_facade.topic = ""
-        for _measure_facade.i, _measure_facade.a in enumerate(_measure_facade.args):
-            if _measure_facade.a == "--topic" and _measure_facade.i + 1 < len(_measure_facade.args):
-                _measure_facade.topic = " ".join(_measure_facade.args[_measure_facade.i + 1:])
-                break
-        if not _measure_facade.topic:
-            _measure_facade.topic = "continue where we left off"
-        _measure_facade.hint = _measure_facade.codex_prompt_hints(prompt_text=_measure_facade.topic, cwd=str(_measure_facade.Path.cwd()))
-        if _measure_facade.hint:
-            print(_measure_facade.hint)
-        else:
-            _measure_facade.compact_restore(new_session_only=True)
+    elif _measure_facade.args[0] == "continue-last":
+        _measure_facade.compact_restore(new_session_only=True)
     elif _measure_facade.args[0] == "prompt-continuity":
         # Claude Code UserPromptSubmit: inject a topic-matched prior-session hint.
-        # Mirrors the Codex bridge but runs the runtime-agnostic matcher directly.
         # Wall-clock guarded so a slow scan never delays the user's prompt; emits
         # the hint (fenced as DATA) via hookSpecificOutput.additionalContext.
         _measure_facade._tok_hook_old_sig = _measure_facade._install_hook_budget(8)
@@ -1805,8 +1335,8 @@ def main():
             _measure_facade._qc_run.__qualname__ = '_qc_run'
             del _qc_run
 
-            # SessionStart is the one wiring where Codex parses this hook's stdout
-            # against the strict session-start schema, so collapse whatever was
+            # SessionStart parses this hook's stdout against the strict
+            # session-start schema, so collapse whatever was
             # printed (systemMessage JSON, plus any stray "[Token Optimizer]" line
             # from the self-heal / advisory paths) into ONE valid object. Other
             # events (UserPromptSubmit, PostToolUse, PostCompact) keep their
@@ -2220,9 +1750,8 @@ def main():
         elif "--once-per-session" in _measure_facade.args:
             if _measure_facade._ran_once_this_session("ensure-health", _measure_facade._eh_sid):
                 _measure_facade.sys.exit(0)
-        # Hook context -> stdout MUST be empty or one valid JSON object. Codex
-        # rejects the whole SessionStart hook when stdout starts with "[" and is
-        # not valid JSON, and every ensure-health line (the v5 welcome banner, the
+        # Hook context -> stdout MUST be empty or one valid JSON object, and
+        # every ensure-health line (the v5 welcome banner, the
         # baseline/daemon/cleanupPeriodDays notices) starts with "[Token
         # Optimizer]". --once-mark / --once-per-session are hook-only flags, so
         # they also imply hook context on a host that omits hook_event_name.
@@ -2402,34 +1931,11 @@ def main():
         else:
             print(f"  Unknown mcp action: {_measure_facade.action}. Use 'disable' or 'enable'.")
             _measure_facade.sys.exit(1)
-    elif _measure_facade.args[0] == "codex-skill" and len(_measure_facade.args) >= 3:
-        _measure_facade.action = _measure_facade.args[1]  # disable or enable
-        _measure_facade.raw_path = None
-        _measure_facade.name = None
-        if "--path" in _measure_facade.args:
-            _measure_facade.idx = _measure_facade.args.index("--path")
-            if _measure_facade.idx + 1 < len(_measure_facade.args):
-                _measure_facade.raw_path = _measure_facade.args[_measure_facade.idx + 1]
-        else:
-            _measure_facade.name = _measure_facade.args[2]
-        if _measure_facade.action in ("disable", "enable"):
-            _measure_facade.ok = _measure_facade._manage_codex_skill(_measure_facade.action, raw_path=_measure_facade.raw_path, name=_measure_facade.name)
-            _measure_facade.sys.exit(0 if _measure_facade.ok else 1)
-        print(f"  Unknown codex-skill action: {_measure_facade.action}. Use 'disable' or 'enable'.")
-        _measure_facade.sys.exit(1)
-    elif _measure_facade.args[0] == "codex-mcp" and len(_measure_facade.args) >= 3:
-        _measure_facade.action = _measure_facade.args[1]  # disable or enable
-        _measure_facade.name = _measure_facade.args[2]
-        if _measure_facade.action in ("disable", "enable"):
-            _measure_facade.ok = _measure_facade._manage_codex_mcp(_measure_facade.action, _measure_facade.name)
-            _measure_facade.sys.exit(0 if _measure_facade.ok else 1)
-        print(f"  Unknown codex-mcp action: {_measure_facade.action}. Use 'disable' or 'enable'.")
-        _measure_facade.sys.exit(1)
     elif _measure_facade.args[0] == "api-manage" and len(_measure_facade.args) >= 3:
         # Headless skill/MCP management for the dashboard DAEMON to proxy to.
         # The daemon is a standalone generated script and cannot call the
         # in-process managers that `dashboard --serve` uses, so it shells out
-        # here. Mirrors that handler's runtime-aware logic and prints exactly
+        # here. Mirrors that handler's logic and prints exactly
         # the JSON the dashboard expects ({ok, message, manage}). Always emits
         # one JSON object and exits 0; the daemon keys off JSON `ok`, not the
         # exit code. Fixes the daemon-only bug where skill/MCP toggles 403'd
@@ -2437,12 +1943,9 @@ def main():
         import json as _measure_import_51; _measure_facade._json = _measure_import_51; del _measure_import_51; import io as _measure_import_52; _measure_facade._io = _measure_import_52; del _measure_import_52; import contextlib as _measure_import_53; _measure_facade._ctx = _measure_import_53; del _measure_import_53
         _measure_facade.endpoint = _measure_facade.args[1]   # skill/archive | skill/restore | mcp/disable | mcp/enable
         _measure_facade.op_name = _measure_facade.args[2]
-        _measure_facade.is_codex = _measure_facade.detect_runtime() == "codex"
-        # Path-traversal guard. Codex skill ops resolve op_name as a filesystem
-        # PATH (raw_path -> Path(...).resolve()), and the daemon's name regex
-        # permits '/' and '.', so reject any '..' segment or NUL before dispatch.
-        # Claude managers have their own guard; this closes the codex vector that
-        # the daemon would otherwise widen. Legitimate skill names/paths never
+        # Path-traversal guard: the daemon's name regex permits '/' and '.', so
+        # reject any '..' segment or NUL before dispatch (defense in depth; the
+        # managers have their own guard). Legitimate skill names never
         # contain '..'.
         _measure_facade._parts = str(_measure_facade.op_name).replace("\\", "/").split("/")
         if "\0" in str(_measure_facade.op_name) or ".." in _measure_facade._parts:
@@ -2459,18 +1962,18 @@ def main():
         try:
             with _measure_facade._ctx.redirect_stdout(_measure_facade._buf):
                 if _measure_facade.endpoint == "skill/archive":
-                    _measure_facade.ok = _measure_facade._manage_codex_skill("disable", raw_path=_measure_facade.op_name) if _measure_facade.is_codex else _measure_facade._manage_skill("archive", _measure_facade.op_name)
-                    _measure_facade.msg = ((f"Disabled Codex skill: {_measure_facade.op_name}" if _measure_facade.is_codex else f"Archived skill: {_measure_facade.op_name}")
+                    _measure_facade.ok = _measure_facade._manage_skill("archive", _measure_facade.op_name)
+                    _measure_facade.msg = (f"Archived skill: {_measure_facade.op_name}"
                            if _measure_facade.ok else f"Failed to archive: {_measure_facade.op_name}")
                 elif _measure_facade.endpoint == "skill/restore":
-                    _measure_facade.ok = _measure_facade._manage_codex_skill("enable", raw_path=_measure_facade.op_name) if _measure_facade.is_codex else _measure_facade._manage_skill("restore", _measure_facade.op_name)
-                    _measure_facade.msg = ((f"Enabled Codex skill: {_measure_facade.op_name}" if _measure_facade.is_codex else f"Restored skill: {_measure_facade.op_name}")
+                    _measure_facade.ok = _measure_facade._manage_skill("restore", _measure_facade.op_name)
+                    _measure_facade.msg = (f"Restored skill: {_measure_facade.op_name}"
                            if _measure_facade.ok else f"Failed to restore: {_measure_facade.op_name}")
                 elif _measure_facade.endpoint == "mcp/disable":
-                    _measure_facade.ok = _measure_facade._manage_codex_mcp("disable", _measure_facade.op_name) if _measure_facade.is_codex else _measure_facade._manage_mcp("disable", _measure_facade.op_name)
+                    _measure_facade.ok = _measure_facade._manage_mcp("disable", _measure_facade.op_name)
                     _measure_facade.msg = f"Disabled MCP server: {_measure_facade.op_name}" if _measure_facade.ok else f"Failed to disable: {_measure_facade.op_name}"
                 elif _measure_facade.endpoint == "mcp/enable":
-                    _measure_facade.ok = _measure_facade._manage_codex_mcp("enable", _measure_facade.op_name) if _measure_facade.is_codex else _measure_facade._manage_mcp("enable", _measure_facade.op_name)
+                    _measure_facade.ok = _measure_facade._manage_mcp("enable", _measure_facade.op_name)
                     _measure_facade.msg = f"Enabled MCP server: {_measure_facade.op_name}" if _measure_facade.ok else f"Failed to enable: {_measure_facade.op_name}"
                 else:
                     _measure_facade.known = False
@@ -2560,23 +2063,6 @@ def main():
                 _measure_facade.proj_dir = _measure_facade.args[_measure_facade.i + 1]
         _measure_facade.result = _measure_facade.memory_review(as_json=_measure_facade.output_json, apply=_measure_facade.do_apply,
                                stale_days=_measure_facade.stale_d, project_dir=_measure_facade.proj_dir)
-        if _measure_facade.output_json and _measure_facade.result:
-            print(_measure_facade.json.dumps(_measure_facade.result, indent=2, default=str))
-    elif _measure_facade.args[0] == "cursor-audit":
-        # Read-only audit of Cursor rules + hooks; deliberately NOT gated on
-        # detect_runtime() == "cursor": beyond the Cursor runtime itself it
-        # reads only 4 Claude settings files for hook-import coexistence
-        # detection (never other ~/.claude state), so a Claude-runtime user
-        # auditing their Cursor setup is legitimate.
-        _measure_facade.output_json = "--json" in _measure_facade.args
-        _measure_facade.proj_dir = None
-        for _measure_facade.i, _measure_facade.a in enumerate(_measure_facade.args):
-            if _measure_facade.a == "--project-dir" and _measure_facade.i + 1 < len(_measure_facade.args):
-                _measure_facade.proj_dir = _measure_facade.args[_measure_facade.i + 1]
-        import cursor_audit as _measure_import_ca
-        _measure_facade.cursor_audit_mod = _measure_import_ca
-        del _measure_import_ca
-        _measure_facade.result = _measure_facade.cursor_audit_mod.cursor_audit(project_dir=_measure_facade.proj_dir, as_json=_measure_facade.output_json)
         if _measure_facade.output_json and _measure_facade.result:
             print(_measure_facade.json.dumps(_measure_facade.result, indent=2, default=str))
     elif _measure_facade.args[0] == "archive-result":
@@ -2684,34 +2170,7 @@ def main():
         print("  python3 measure.py route --task \"...\" --json  # Machine-readable recommendation")
         print("  python3 measure.py doctor               # Health check: verify all components installed")
         print("  python3 measure.py doctor --json        # Machine-readable doctor output")
-        print("  python3 measure.py codex-doctor         # Codex adapter readiness check")
-        print("  python3 measure.py codex-install        # Install Codex hooks into a project")
-        print("  python3 measure.py hermes-doctor         # Hermes adapter readiness check")
-        print("  python3 measure.py hermes-install        # Install Hermes plugin into ~/.hermes/plugins/")
-        print("  python3 measure.py copilot-doctor        # GitHub Copilot readiness + hook capability check")
-        print("  python3 measure.py copilot-install       # Install Copilot hooks into ~/.copilot/hooks/")
-        print("  python3 measure.py copilot-home          # Print resolved Copilot home (honors COPILOT_HOME)")
-        print("  python3 measure.py copilot-summary       # Credits-led Copilot session summary")
-        print("  python3 measure.py copilot-rollup        # Ingest Copilot sessions into trends DB")
-        print("  python3 measure.py cursor-doctor         # Cursor adapter readiness check")
-        print("  python3 measure.py cursor-install        # Install Cursor hooks (merged into ~/.cursor/hooks.json)")
-        print("  python3 measure.py cursor-summary        # Token/quality Cursor session summary")
-        print("  python3 measure.py cursor-coach          # Cursor coach data (sessions, quality, patterns; --json --days N --focus X)")
-        print("  python3 measure.py cursor-rollup         # Ingest Cursor sessions into trends DB")
-        print("  python3 measure.py cursor-audit          # Audit Cursor rules (.cursor/rules, AGENTS.md) + hooks.json health")
-        print("  python3 measure.py antigravity-doctor    # Google Antigravity adapter readiness check")
-        print("  python3 measure.py antigravity-install   # Install Antigravity hooks (consent-gated)")
-        print("  python3 measure.py antigravity-uninstall # Remove Antigravity hooks + trend rows")
-        print("  python3 measure.py antigravity-home      # Print resolved Antigravity home")
-        print("  python3 measure.py antigravity-rollup    # Ingest Antigravity sessions into trends DB")
-        print("  python3 measure.py antigravity-summary   # Antigravity session cost/quality summary")
-        print("  python3 measure.py grok-doctor           # Grok Build readiness + hook probe")
-        print("  python3 measure.py grok-install         # Install Grok hooks into $GROK_HOME/hooks/")
-        print("  python3 measure.py grok-home            # Print resolved Grok home (honors GROK_HOME)")
-        print("  python3 measure.py grok-summary         # Grok Build session token/cost summary")
-        print("  python3 measure.py grok-rollup           # Ingest Grok sessions into trends DB")
-        print("  python3 measure.py codex-compact-prompt # Render/install Codex compact prompt")
-        print("  python3 measure.py drift                # Drift report: compare against last snapshot")
+        print("  python3 measure.py drift              # Drift report: compare against last snapshot")
         print("  python3 measure.py drift --json          # Machine-readable drift output")
         print("  python3 measure.py report              # Full report")
         print("  python3 measure.py snapshot before      # Save pre-optimization snapshot")
@@ -2752,7 +2211,7 @@ def main():
         print("  python3 measure.py compact-capture --budget-seconds N  # Allow up to N s (default 14, max 60)")
         print("  python3 measure.py checkpoint-trigger --milestone pre-fanout  # Milestone checkpoint with guards")
         print("  python3 measure.py compact-restore          # Restore context from checkpoint")
-        print("  python3 measure.py continue-last --topic TEXT  # Show Codex continuity hint for a topic")
+        print("  python3 measure.py continue-last            # Restore context from the last session's checkpoint")
         print("  TOKEN_OPTIMIZER_CHECKPOINT_TELEMETRY=1 python3 measure.py checkpoint-stats --days 7  # Local checkpoint telemetry summary")
         print("  python3 measure.py compact-instructions      # Generate project-specific Compact Instructions")
         print("  python3 measure.py git-context              # Suggest files based on git state")

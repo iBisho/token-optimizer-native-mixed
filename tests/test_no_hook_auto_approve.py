@@ -8,8 +8,8 @@ which includes `find -delete`, cloud CLIs and `git branch -D`.
 
 Two rules are pinned here:
   1. On Claude Code the PreToolUse Bash hook prints nothing, for any command.
-  2. Every host bridge whose rewrite also approves the call is limited to
-     commands that cannot write, delete or run other programs.
+  2. The shared auto-approval gate is limited to commands that cannot write,
+     delete or run other programs.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import json
 import os
 import subprocess
 import sys
-import types
 from pathlib import Path
 
 import pytest
@@ -121,100 +120,3 @@ def test_destructive_whitelisted_commands_are_not_auto_approvable(command):
 @pytest.mark.parametrize("command", INSPECTION_ONLY)
 def test_inspection_commands_are_auto_approvable(command):
     assert bash_whitelist.is_auto_approvable(command) is True
-
-
-def _fresh(module_name):
-    for mod in (module_name, "bash_hook"):
-        sys.modules.pop(mod, None)
-    return __import__(module_name)
-
-
-@pytest.mark.parametrize("command", DESTRUCTIVE_WHITELISTED)
-def test_cursor_bridge_does_not_approve_destructive_commands(command, monkeypatch, tmp_path, capsys):
-    bridge = _fresh("cursor_hook_bridge")
-    cur = tmp_path / ".cursor"
-    cur.mkdir()
-    monkeypatch.setattr(bridge, "cursor_home", lambda: cur)
-    monkeypatch.setattr(bridge, "_compression_enabled", lambda: True)
-    bridge.handle_pre_tool_use({
-        "hook_event_name": "preToolUse",
-        "tool_name": "Shell",
-        "tool_input": {"command": command, "working_directory": str(tmp_path)},
-        "conversation_id": "composer-test",
-        "cursor_version": "3.18.9",
-    })
-    assert capsys.readouterr().out == ""
-
-
-@pytest.mark.parametrize("command", DESTRUCTIVE_WHITELISTED)
-def test_grok_bridge_does_not_approve_destructive_commands(command, monkeypatch, capsys):
-    bridge = _fresh("grok_hook_bridge")
-    monkeypatch.setattr(bridge, "_to_dir", lambda: None)
-    monkeypatch.setattr(bridge, "_compression_enabled", lambda: True)
-    monkeypatch.setattr(bridge, "load_capabilities", lambda: {bridge.CAP_UPDATED_INPUT: True})
-    bridge.handle_pre_tool_use({
-        "hookEventName": "pre_tool_use",
-        "sessionId": "session-test",
-        "cwd": "/work/example",
-        "toolName": "run_terminal_command",
-        "toolInput": {"command": command},
-    })
-    assert capsys.readouterr().out == ""
-
-
-def _copilot_pre_tool_use(command, monkeypatch, capsys):
-    bridge = _fresh("copilot_hook_bridge")
-    monkeypatch.delenv("TOKEN_OPTIMIZER_BASH_COMPRESS", raising=False)
-    monkeypatch.setattr(bridge, "_COMPRESS_AVAILABLE", True)
-    monkeypatch.setattr(bridge, "load_capabilities", lambda refresh=False: {
-        bridge.CAP_UPDATED_INPUT: True, bridge.CAP_ALLOW: True})
-    bridge.handle_pre_tool_use({"toolName": "bash", "toolArgs": {"command": command},
-                                "sessionId": "copilot-test"})
-    out = capsys.readouterr().out.strip()
-    return json.loads(out)["hookSpecificOutput"] if out else None
-
-
-@pytest.mark.parametrize("command", DESTRUCTIVE_WHITELISTED)
-def test_copilot_bridge_does_not_approve_destructive_commands(command, monkeypatch, capsys):
-    hook_out = _copilot_pre_tool_use(command, monkeypatch, capsys)
-    assert hook_out is None or "permissionDecision" not in hook_out
-
-
-@pytest.mark.parametrize("command", INSPECTION_ONLY)
-def test_copilot_bridge_approves_inspection_rewrites(command, monkeypatch, capsys):
-    # Control: proves the destructive test above reaches the approval decision.
-    hook_out = _copilot_pre_tool_use(command, monkeypatch, capsys)
-    assert hook_out["permissionDecision"] == "allow"
-    assert hook_out["updatedInput"]["command"].endswith(command.split()[-1])
-
-
-def test_fake_bash_hook_without_gate_fails_closed(monkeypatch, tmp_path, capsys):
-    """A bridge handed a bash_hook without the strict gate must not approve."""
-    bridge = _fresh("cursor_hook_bridge")
-    cur = tmp_path / ".cursor"
-    cur.mkdir()
-    monkeypatch.setattr(bridge, "cursor_home", lambda: cur)
-    monkeypatch.setattr(bridge, "_compression_enabled", lambda: True)
-    monkeypatch.setattr(bridge, "_bash_hook", types.SimpleNamespace(
-        _is_whitelisted=lambda c: True, _has_dangerous_chars=lambda c: False))
-    with pytest.raises(AttributeError):
-        bridge.handle_pre_tool_use({
-            "hook_event_name": "preToolUse", "tool_name": "Shell",
-            "tool_input": {"command": "git status"}, "conversation_id": "c",
-        })
-    assert capsys.readouterr().out == ""
-
-
-CODEX_WRITE_CAPABLE = [
-    "tree -o out.txt",
-    "tree -no out.txt",
-    "tree -R -H http://x -o index.html",
-]
-
-
-@pytest.mark.parametrize("command", DESTRUCTIVE_WHITELISTED + CODEX_WRITE_CAPABLE)
-def test_codex_rewrite_never_approves_write_capable_commands(command):
-    """Codex's opt-in rewrite answers "allow", so it must pass the shared gate too."""
-    import codex_command_compress
-
-    assert not codex_command_compress.eligible(command), command

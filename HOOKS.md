@@ -32,7 +32,7 @@ Host platform tool call
 | | `read_cache.py --clear` | Clear read cache (context is about to compact) | None | Session store (cleared) |
 | **SessionStart** (x1) | `sessionstart_runner.py` | Consolidated dispatcher: ensure-health, forced quality-cache warm, and (on a `compact` start) compact-restore, and (on a `compact` or `clear` start) a reset of the session's already-in-context records, then the new-session checkpoint pointer | Session transcript, checkpoint files, settings.json, config.json, session store | settings.json (cleanupPeriodDays; subagentPromptCacheTtl only under the `TOKEN_OPTIMIZER_SUBAGENT_CACHE_1H=1` opt-in, when the cached verdict says it pays), config.json (consent backfill), quality-cache-*.json, session store (read ledger, delta baselines, command outputs and streaks cleared), stdout injection |
 | **StopFailure** | `measure.py compact-capture --trigger stop-failure` | Checkpoint on failure | Session transcript | Checkpoint markdown |
-| **UserPromptSubmit** (x1) | `userpromptsubmit_runner.py` | Consolidated dispatcher: prompt-continuity, verbosity steer, quality-cache warn, and (gated to remote/container/Cowork or Codex sessions) ensure-health, forced cache warm, compact-restore | quality-cache-*.json, checkpoint files, config.json, settings.json | None (stdout injection) |
+| **UserPromptSubmit** (x1) | `userpromptsubmit_runner.py` | Consolidated dispatcher: prompt-continuity, verbosity steer, quality-cache warn, and (gated to remote/container/Cowork sessions) ensure-health, forced cache warm, compact-restore | quality-cache-*.json, checkpoint files, config.json, settings.json | None (stdout injection) |
 | **PostToolUse** (x1, consolidated) | `posttooluse_runner.py` | Consolidated dispatcher, one process per tool call: bash output compression (Bash), result archiving (Bash, Read, Glob, Grep, Agent, mcp__.*), context-intel scoring (Bash, Read, Grep, Glob, mcp__.*), read-cache invalidation (Edit, Write, MultiEdit, NotebookEdit), throttled quality-cache update | Tool output (stdin), session transcript | Session store (activity log, invalidated entries), tool-archive JSON (credential-redacted), quality-cache-*.json |
 | **PostToolUseFailure[Bash]** | `posttooluse_runner.py` | Same consolidated dispatcher, failure-event branch (failed Bash output archived, not compressed) | Tool output (stdin) | As PostToolUse |
 | **Stop** | `stop_runner.py` | Consolidated dispatcher: compact-capture (checkpoint on stop), session-end-flush (deferred metrics), keepwarm-arm | Session transcript | Checkpoint markdown + events JSONL, trends.db (session metrics) |
@@ -99,33 +99,9 @@ The host platform's `settings.json` is user-writable. An attacker with local fil
 **Can hook output influence the AI assistant?**
 Yes, by design. Several hooks inject content into the conversation via stdout (checkpoint restore, quality warnings, compaction instructions). This content is controlled by Token Optimizer's own code, not by external input. The injected content is derived from locally stored data (checkpoints, quality scores) that was written by previous Token Optimizer hook invocations.
 
-## Antigravity hooks
-
-The Google Antigravity adapter (`agy` CLI, Antigravity 2.0 app, IDE) registers
-a user-level plugin at `~/.gemini/config/plugins/token-optimizer/` with three
-events:
-
-| Event | Handler | Purpose |
-|-------|---------|---------|
-| `PreInvocation` | `antigravity_hook_bridge.py pre-invocation` | Continuity restore (invocation 1) or context nudge |
-| `PreToolUse[run_command]` | `antigravity_hook_bridge.py pre-tool-use` | Bash output compression via `bash_compress.py` (R13a re-validates argv) |
-| `Stop` | `antigravity_hook_bridge.py stop` | Detached, lease-debounced rollup + dashboard regeneration |
-
-Two disclosures specific to this adapter:
-
-- **Consent gate lives in the bridge.** Unlike the Claude `run.py` consent
-  check, the Antigravity bridge reads `~/.gemini/token-optimizer/config.json`
-  itself; every handler no-ops to `{}` until the installer records
-  `antigravity_consent: true` (R20). It fails open and never blocks a turn.
-- **Injected continuity text derives from conversation titles.** The
-  `PreInvocation` restore summarizes the previous session's model, token totals,
-  topic, and workspace; topic/workspace strings originate from Antigravity's
-  `conversation_summaries.db` and are treated as untrusted, filtered to
-  printable characters, and capped at 200 characters per field (R22).
-
 ## Desktop status bar
 
-The plugin's `hooks/hooks.json` also names one hooks module under `modules`: `desktop/token-optimizer-desktop/hooks/register.tsx`. It is not a hook runner: it uses Claude Code's mods feature (2.1.287+) to draw a status bar above the prompt in the Claude desktop app. It adds no entries to the hook inventory above and changes nothing for terminal or VS Code sessions. Older Claude Code versions skip the module and run every hook above as before. The Codex and Cowork builds leave it out.
+The plugin's `hooks/hooks.json` also names one hooks module under `modules`: `desktop/token-optimizer-desktop/hooks/register.tsx`. It is not a hook runner: it uses Claude Code's mods feature (2.1.287+) to draw a status bar above the prompt in the Claude desktop app. It adds no entries to the hook inventory above and changes nothing for terminal or VS Code sessions. Older Claude Code versions skip the module and run every hook above as before. The Cowork build leaves it out.
 
 - **Install**: comes with the main plugin; nothing extra to install.
 - **Reads**: Token Optimizer's local data (its quality cache, the installed-plugins list, and `measure.py status-bar`), the session itself, and the current git branch. No network access of its own.

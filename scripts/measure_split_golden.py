@@ -141,16 +141,12 @@ def fixture(work, variant='synthetic-current'):
     project.mkdir(parents=True)
     claude = home / '.claude'
     claude.mkdir()
-    for relative in ('.codex', '.hermes', '.copilot', '.cursor', '.grok', '.gemini'):
-        (home / relative).mkdir()
     (claude / 'settings.json').write_text(json.dumps({'unrelated_user_key': {'keep': True},
                                                     'mcpServers': {'fixture': {'command': 'fixture-mcp'}}}))
     (claude / 'CLAUDE.md').write_text('# Fixture\nKeep edits small.\n')
-    for runtime in (claude, home / '.codex'):
-        skill = runtime / 'skills/fixture/SKILL.md'
-        skill.parent.mkdir(parents=True)
-        skill.write_text('---\nname: fixture\ndescription: A synthetic test skill.\n---\nKeep fixture edits small.\n')
-    (home / '.codex/config.toml').write_text('model = "gpt-5.6-sol"\n[mcp_servers.fixture]\ncommand = "fixture-mcp"\n')
+    skill = claude / 'skills/fixture/SKILL.md'
+    skill.parent.mkdir(parents=True)
+    skill.write_text('---\nname: fixture\ndescription: A synthetic test skill.\n---\nKeep fixture edits small.\n')
     (project / 'CLAUDE.md').write_text('# Fixture project\nKeep local tests bounded.\n')
     (project / 'example.py').write_text('print("fixture")\n')
     config = claude / 'token-optimizer' / 'config.json'
@@ -173,57 +169,6 @@ def fixture(work, variant='synthetic-current'):
     child.parent.mkdir()
     child_row = dict(rows[-1], uuid='sidechain-a1', requestId='sidechain-r1', isSidechain=True)
     child.write_text(json.dumps(child_row) + '\n')
-    codex = home / '.codex/sessions/2026/11/05/rollout-fixture.jsonl'
-    codex.parent.mkdir(parents=True)
-    codex.write_text(''.join(json.dumps(row) + '\n' for row in (
-        {'type': 'session_meta', 'timestamp': '2026-11-05T00:00:00Z', 'payload': {'id': '00000000-0000-4000-8000-000000000002', 'cwd': str(project), 'originator': 'codex_cli_rs'}},
-        {'type': 'turn_context', 'timestamp': '2026-11-05T00:01:00Z', 'payload': {'model': 'gpt-5.6-sol', 'cwd': str(project)}},
-        {'type': 'event_msg', 'timestamp': '2026-11-05T00:02:00Z', 'payload': {'type': 'token_count', 'info': {
-            'total_token_usage': {'input_tokens': 200, 'cached_input_tokens': 100, 'output_tokens': 50, 'reasoning_output_tokens': 10, 'total_tokens': 250},
-            'last_token_usage': {'input_tokens': 200, 'cached_input_tokens': 100, 'output_tokens': 50, 'reasoning_output_tokens': 10, 'total_tokens': 250},
-            'model_context_window': 258400}}},
-    )))
-    hermes = {'id': 'hermes-fixture', 'model': 'gpt-5.6-sol', 'started_at': 1793869800,
-              'ended_at': 1793870400, 'input_tokens': 1000, 'output_tokens': 100,
-              'cache_read_tokens': 500, 'cache_write_tokens': 0, 'message_count': 4,
-              'api_call_count': 2, 'cost_status': 'unknown'}
-    with closing(sqlite3.connect(home / '.hermes/state.db')) as connection, connection:
-        connection.execute('CREATE TABLE sessions (id TEXT, model TEXT, started_at REAL, ended_at REAL, input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER, cache_write_tokens INTEGER, message_count INTEGER, api_call_count INTEGER, cost_status TEXT)')
-        connection.execute('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?)', tuple(hermes.values()))
-        assert connection.total_changes == 1
-        assert connection.execute('SELECT id FROM sessions').fetchone() == ('hermes-fixture',)
-    cursor = {'conversation_id': 'cursor-fixture', 'first_ts': 1793869800, 'updated_at': 1793870400,
-              'final': True, 'end_reason': 'sessionEnd', 'turns': 2, 'tool_calls': 1,
-              'tool_names': {'Read': 1}, 'cwd': str(project), 'models': {'claude-sonnet-5-5': 2},
-              'bubble_tokens': {'input_tokens': 1000, 'output_tokens': 100, 'model': 'claude-sonnet-5-5'},
-              'cursor_version': '3.18.9'}
-    tally = home / '.cursor/token-optimizer/sessions/cursor-fixture.json'
-    tally.parent.mkdir(parents=True)
-    tally.write_text(json.dumps(cursor))
-    native = {'hermes': hermes, 'cursor': cursor,
-              'copilot': {'session_id': 'copilot-fixture', 'models': {'claude-sonnet-5-5': {'input_tokens': 1000, 'output_tokens': 100, 'cache_read_tokens': 500, 'cache_write_tokens': 0, 'requests': 2}}, 'message_count': 4, 'start_time': 1793869800, 'end_time': 1793870400},
-              'grok': {'session_id': 'grok-fixture', 'usage': {'turns': 2, 'input_tokens': 1000, 'output_tokens': 100, 'cache_read_tokens': 500}, 'start_time': 1793869800, 'end_time': 1793870400},
-              'antigravity': {'conversation_id': 'antigravity-fixture', 'surface': 'antigravity-cli',
-                             'generations': [{'input_tokens': 1000, 'output_tokens': 100, 'cache_read_tokens': 500, 'model_display_name': 'Gemini 3.5 Flash (Medium)'}],
-                             'input_tokens': 1000, 'output_tokens': 100, 'cache_read_tokens': 500, 'user_input_count': 2,
-                             'model_display_name': 'Gemini 3.5 Flash (Medium)', 'start_time': 1793869800, 'end_time': 1793870400, 'workspace': str(project)}}
-    (home / 'native-fixtures.json').write_text(json.dumps(native))
-    copilot = home / '.copilot/session-state/copilot-fixture'
-    copilot.mkdir(parents=True)
-    (copilot / 'events.jsonl').write_text(''.join(json.dumps(event)+'\n' for event in (
-        {'type': 'session.start', 'timestamp': '2026-11-05T00:00:00Z', 'cwd': str(project), 'version': 'fixture'},
-        {'type': 'user.message', 'timestamp': '2026-11-05T00:01:00Z'},
-        {'type': 'assistant.message', 'timestamp': '2026-11-05T00:02:00Z', 'outputTokens': 100},
-        {'type': 'session.shutdown', 'timestamp': '2026-11-05T00:03:00Z', 'modelMetrics': {
-            'claude-sonnet-5-5': {'inputTokens': 1000, 'outputTokens': 100, 'cacheReadTokens': 500, 'apiCalls': 2}}},
-    )))
-    grok = home / '.grok/sessions/fixture-group/grok-fixture'
-    grok.mkdir(parents=True)
-    (grok / 'summary.json').write_text(json.dumps({'info': {'id': 'grok-fixture', 'cwd': str(project)},
-        'sessionSummary': 'A synthetic Grok session', 'createdAt': '2026-11-05T00:00:00Z',
-        'updatedAt': '2026-11-05T00:10:00Z', 'numMessages': 4, 'currentModelId': 'grok-4'}))
-    (grok / 'updates.jsonl').write_text(json.dumps({'update': {'sessionUpdate': 'turn_completed',
-        'usage': {'inputTokens': 1000, 'outputTokens': 100, 'cachedReadTokens': 500, 'modelCalls': 2}}}) + '\n')
     if variant == 'legacy':
         data = home / 'data'
         data.mkdir()
@@ -249,7 +194,7 @@ def environment(home, payload, work):
                 'TO_SPLIT_REAL_HOME': str(Path.home()),
                 'XDG_CONFIG_HOME': str(home / '.config'), 'XDG_CACHE_HOME': str(home / '.cache'),
                 'XDG_DATA_HOME': str(home / '.local/share'), 'XDG_STATE_HOME': str(home / '.local/state'),
-                'LOCALAPPDATA': str(home / 'AppData/Local'), 'CODEX_HOME': str(home / '.codex'),
+                'LOCALAPPDATA': str(home / 'AppData/Local'),
                 'TOKEN_OPTIMIZER_SNAPSHOT_DIR': str(home / 'data'), 'TOKEN_OPTIMIZER_NO_PROC_SCAN': '1',
                 'TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S': '-1', 'TOKEN_OPTIMIZER_REMOTE_LEAN': '1',
                 'CLAUDE_PLUGIN_ROOT': str(payload), 'PYTHONHASHSEED': '0', 'TZ': 'UTC',
@@ -301,8 +246,7 @@ def capture(source, workspace, output, cases, *, compiled_cache=True):
     if payload.exists():
         shutil.rmtree(payload)
     payload.mkdir(parents=True)
-    for folder in ('skills', 'hooks', '.claude-plugin', '.codex-plugin', '.codex',
-                   'hermes', 'copilot', 'cursor', 'antigravity', 'devin'):
+    for folder in ('skills', 'hooks', '.claude-plugin'):
         if (source / folder).is_dir():
             shutil.copytree(source / folder, payload / folder,
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'node_modules', '.venv'))
@@ -358,10 +302,9 @@ def capture(source, workspace, output, cases, *, compiled_cache=True):
             env['TO_SPLIT_NODE_WORK'] = str(work)
         stdin = base64.b64decode(row['stdin_base64'])
         if row.get('hook_event') and row.get('input_variant') in ('success', 'deadline'):
-            codex = row['runtime'] == 'codex'
-            transcript = next((home / '.codex/sessions').rglob('*.jsonl')) if codex else home / '.claude/projects/-fixture/fixture-session.jsonl'
+            transcript = home / '.claude/projects/-fixture/fixture-session.jsonl'
             stdin = json.dumps({'hook_event_name': row['hook_event'],
-                                'session_id': '00000000-0000-4000-8000-000000000002' if codex else 'fixture-session',
+                                'session_id': 'fixture-session',
                                 'cwd': str(project), 'transcript_path': str(transcript),
                                 'prompt': 'continue the fixture task', 'source': 'startup',
                                 'tool_name': 'Read', 'tool_input': {'file_path': str(project / 'example.py')},

@@ -21,7 +21,7 @@ structure here deliberately mirrors that file.
 
 Key properties:
   - ONE shared ``HookDeadline`` (18s, 2s margin under the hooks.json timeout of
-    20, and 7s under Codex's hard 25s SessionStart ceiling) replaces the five
+    20) replaces the five
     independent per-entry timeouts. Remaining time is budgeted fairly across the
     subcommands still pending (``_runner_budget``); the shared deadline's
     ``os._exit(0)`` is the ONLY kill switch in the process, so an early
@@ -184,7 +184,7 @@ def _read_hook_input() -> dict:
 def _is_compact_start(hook_input: dict) -> bool:
     """Replicate the ``"matcher": "compact"`` gate on hooks.json entries 3 and 4.
 
-    Claude Code / Codex match a SessionStart hook group's ``matcher`` against
+    Claude Code matches a SessionStart hook group's ``matcher`` against
     the start ``source`` (``startup`` | ``resume`` | ``clear`` | ``compact``)
     carried in the stdin payload. Entries 3 and 4 only ran when that was
     ``compact``; every other start skipped them. ``is_compact`` is also honored
@@ -240,13 +240,9 @@ def _run_safely(name: str, fn, *args, **kwargs) -> None:
 # independent per-entry timeouts (15 + 20 + 20 + 10 + 20 = 85s declared).
 #
 # WHY 18s:
-#   * Codex enforces a HARD 25s ceiling on SessionStart hooks and kills the
-#     process ("hook timed out after 25s") regardless of the declared timeout.
-#     That is the smallest host ceiling, so it sets the budget.
 #   * The consolidated hooks.json entry declares timeout=20 (Claude honors the
-#     declared value; 20 also sits 5s under Codex's ceiling, leaving room for
-#     the bash -> python-launcher -> run.py -> module_runner -> measure-import
-#     spawn chain, ~1-2s on a cold cache).
+#     declared value; the bash -> python-launcher -> run.py -> module_runner ->
+#     measure-import spawn chain takes ~1-2s of it on a cold cache).
 #   * The internal deadline is 18s: 2s of margin under the declared 20 so the
 #     runner self-exits 0 with its buffered stdout emitted, rather than being
 #     SIGKILLed by the host mid-write. Same 2s margin the UserPromptSubmit
@@ -309,18 +305,11 @@ def _clear_runner_deadline():
 # payload (PR #142) so a SessionStart hook can never emit a UserPromptSubmit
 # envelope (Claude Code rejects the mismatch).
 #
-# This is UNCONDITIONAL -- it is not gated on detect_runtime(). The old gate
-# (`detect_runtime() == "codex" or is_cowork()`) was dead code on Codex: Codex
-# sets neither CODEX_HOME nor TOKEN_OPTIMIZER_RUNTIME in a hook subprocess (only
-# CLAUDE_PLUGIN_ROOT / CLAUDE_PLUGIN_DATA), so detect_runtime() returns "claude"
-# inside a Codex plugin hook and the raw "[Token Optimizer] ..." text went out
-# unwrapped -- "hook returned invalid session start JSON output". The envelope is
-# valid on BOTH hosts, so there is nothing to detect.
+# This is UNCONDITIONAL -- it is not gated on detect_runtime() or is_cowork().
 #
 # It also has to be ONE object, not one per subcommand: pre-consolidation each
 # subcommand owned its own stdout stream; now they share one, and two JSON
-# documents on a single stream is exactly what Codex refuses to parse. See
-# tests/test_codex_sessionstart_json_contract.py for the verified contract.
+# documents on a single stream do not parse as one hook output.
 # --------------------------------------------------------------------------- #
 
 
@@ -334,23 +323,13 @@ def _emit_session_start_stdout(parts, hook_input: dict) -> None:
     """Emit every subcommand's stdout as AT MOST ONE host-valid JSON object.
 
     This runner is now the ONLY SessionStart stdout producer, so it owns the
-    host's output contract. Codex (verified against 0.150.0-alpha.12.2) parses
-    SessionStart stdout like this: whitespace-only is a no-op; stdout that does
-    NOT start with ``{`` or ``[`` is ignored as plain text; stdout that DOES
-    start with ``{`` or ``[`` must be ONE JSON document that validates against
-    its ``session-start.command.output`` schema, or the entire hook fails with
-    "hook returned invalid session start JSON output".
+    host's output contract.
 
-    Concatenating the subcommands' raw streams breaks that three ways at once:
-    every human-readable Token Optimizer line starts with ``[Token Optimizer]``
-    (a ``[``, read as the start of a JSON array); two ``{"systemMessage": ...}``
-    objects on one stream are two documents; and a raw line followed by a JSON
-    line is neither. ``measure._collapse_hook_stdout`` folds all of it into one
-    object -- systemMessages joined, plain text carried in
-    ``hookSpecificOutput.additionalContext`` -- which BOTH Claude Code and Codex
-    accept, so no runtime sniffing is required (and none is possible: Codex sets
-    neither CODEX_HOME nor TOKEN_OPTIMIZER_RUNTIME in the hook subprocess, so
-    ``detect_runtime()`` returns "claude" inside a Codex plugin hook).
+    Concatenating the subcommands' raw streams would mix human-readable
+    ``[Token Optimizer]`` lines, several ``{"systemMessage": ...}`` objects and
+    raw text on one stream. ``measure._collapse_hook_stdout`` folds all of it
+    into one object -- systemMessages joined, plain text carried in
+    ``hookSpecificOutput.additionalContext`` -- which Claude Code accepts.
     """
     combined = "\n".join(part for part in parts if part and part.strip())
     if not combined.strip():
@@ -369,9 +348,8 @@ def _emit_session_start_stdout(parts, hook_input: dict) -> None:
 
 
 def _observe_setup_budget(hook_input: dict) -> None:
-    if measure.detect_runtime() == "claude":
-        from _measure.setup_budget_monitor import observe_hook
-        observe_hook(hook_input, measure.TRENDS_DB)
+    from _measure.setup_budget_monitor import observe_hook
+    observe_hook(hook_input, measure.TRENDS_DB)
 
 
 def _sub_ensure_health(hook_input: dict) -> None:
@@ -443,7 +421,7 @@ def _sub_compact_restore_compact(hook_input: dict, sink: list) -> None:
     Mirrors the ``compact-restore`` dispatch (measure.py ~L42582) with
     ``--compact``: no marker (only the --new-session-only pointer is guarded --
     the in-place restore must run on EVERY compaction), is_compact=True, and the
-    Codex/Cowork additionalContext wrap. The wrapped text is appended to
+    Cowork additionalContext wrap. The wrapped text is appended to
     ``sink`` instead of being emitted here, so both compact-restore subcommands
     share ONE envelope (see the envelope note above).
     """
@@ -689,7 +667,7 @@ def main() -> int:
     # zero model-context tax); compact-restore text collapses to
     # hookSpecificOutput.additionalContext (the restored-state feature).
     # See _emit_session_start_stdout for why a concatenated raw stream is not
-    # an option on Codex.
+    # an option.
     _emit_session_start_stdout(_wrapped, hook_input)
 
     _clear_runner_deadline()

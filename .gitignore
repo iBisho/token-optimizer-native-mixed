@@ -4,15 +4,12 @@ __pycache__/
 .env
 .env.*
 .DS_Store
-.codex/hooks.json
 *.key
 *.pem
 *.p12
 *.crt
 *.egg-info/
 dist/
-!openclaw/dist/
-opencode/dist-bundle/
 build/
 node_modules/
 .venv/
@@ -29,17 +26,10 @@ OUTPUTS/
 CLAUDE.md
 skills/token-optimizer/references/roadmap.md
 signatures/
-
-# Codex marketplace sync staging dir (atomic-swap temp from sync-codex-marketplace-plugin.sh)
-plugins/.token-optimizer.stage.*
-plugins/token-optimizer/skills/token-optimizer/references/roadmap.md
 .dev/
 
 # internal design journal, never ship
 decisions.md
-
-# Devin CLI session artifacts
-.devin/
 
 # Internal working dirs — never ship
 handoff/

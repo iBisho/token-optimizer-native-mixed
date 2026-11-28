@@ -139,13 +139,7 @@ def _counted_exact_card(model, tier_data, prompt_tokens=None):
             if prompt_tokens > threshold:
                 return long_table[key]
         return table[key]
-    for table, long_table, threshold in (
-            (_measure_facade.OPENAI_MODEL_PRICING, _measure_facade.OPENAI_LONG_CONTEXT_PRICING, _measure_facade.OPENAI_LONG_CONTEXT_INPUT_THRESHOLD),
-            (_measure_facade.GEMINI_MODEL_PRICING, _measure_facade.GEMINI_LONG_CONTEXT_PRICING, _measure_facade.GEMINI_LONG_CONTEXT_INPUT_THRESHOLD)):
-        native = "gpt-5.6-sol" if value == "gpt-5.6" else value
-        if native in table:
-            return select(table, long_table, native, threshold)
-    models = tier_data.get("claude_models", {})
+    models =tier_data.get("claude_models", {})
     value = value.removeprefix("claude-")
     if value == "mythos":
         value = "fable"
@@ -1043,8 +1037,6 @@ def _counted_cumulative_summary(days=None, now=None):
     Fail-open to {"available": False}."""
     _measure_facade = _compat.facade()
     out = {"available": False}
-    if days is not None and _measure_facade.detect_runtime() != "claude":
-        return out
     if not _measure_facade.TRENDS_DB.exists():
         return out
     try:
@@ -1729,7 +1721,7 @@ def _session_cost_entry(row, tier, date_filter=None, current_id=None):
 def _session_cost_uncollected(id_prefix):
     """Transcripts on disk for an id that trends.db has no row for (read-only glob)."""
     _measure_facade = _compat.facade()
-    if not id_prefix or _measure_facade.detect_runtime() != "claude":
+    if not id_prefix:
         return []
     try:
         base = _measure_facade.CLAUDE_DIR / "projects"
@@ -2007,9 +1999,7 @@ def _window_input_rate_per_mtok(days=None):
     when no model in the window has a price. Never raises."""
     _measure_facade = _compat.facade()
     try:
-        if _measure_facade.detect_runtime() == "codex":
-            return _measure_facade._estimate_compression_cost_per_mtok()
-        tier_data = _measure_facade.PRICING_TIERS.get(_measure_facade._load_pricing_tier(), _measure_facade.PRICING_TIERS.get("anthropic", {}))
+        tier_data =_measure_facade.PRICING_TIERS.get(_measure_facade._load_pricing_tier(), _measure_facade.PRICING_TIERS.get("anthropic", {}))
         models = tier_data.get("claude_models", {})
         weighted, priced_share = 0.0, 0.0
         for model, share in (_measure_facade._model_mix_shares(days=days).get("shares") or {}).items():
@@ -2768,8 +2758,6 @@ def _unused_skill_overhead_tokens(days=None):
         if not installed:
             return 0, 0
         name_to_dir = skills_info.get("name_to_dir", {})
-        count = skills_info.get("count", 0) or len(installed)
-        avg_per_skill = (skills_info.get("tokens", 0) // max(count, 1)) or _measure_facade.TOKENS_PER_SKILL_APPROX
 
         used = set()
         if _measure_facade.TRENDS_DB.exists():
@@ -2793,7 +2781,7 @@ def _unused_skill_overhead_tokens(days=None):
                 else:
                     used.add(s)
         unused = installed - used
-        return (0 if _measure_facade.detect_runtime() == "claude" else len(unused) * avg_per_skill), len(unused)
+        return 0, len(unused)
     except Exception:
         return 0, 0
 
@@ -3999,13 +3987,7 @@ def _subagent_pool_savings(baseline_opus_share, days=None, tier=None, fresh=None
             "sessions": 0, "by_model": {}}
     try:
         # Sidechain transcripts are a Claude Code artifact: isSidechain-flagged
-        # JSONL under ~/.claude/projects. Every other runtime keeps its session
-        # data in its own home and has no such transcripts, so this pool is an
-        # honest zero there -- scanning ~/.claude anyway would price a
-        # coexisting Claude Code install's delegated spend into another
-        # runtime's savings _compat.facade()._headline.
-        if _measure_facade.detect_runtime() != "claude":
-            return zero
+        # JSONL under ~/.claude/projects.
         if tier is None:
             tier = _measure_facade._load_pricing_tier()
         key = (_measure_facade._SUBAGENT_POOL_CACHE_SCHEMA, round(float(days), 3), round(float(baseline_opus_share), 4),
@@ -4701,8 +4683,6 @@ def _weekly_full_savings(resets_at=None, now=None):
     estimated mechanisms. Never add their individual estimates on top.
     """
     _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() != "claude":
-        return None
     try:
         end = _measure_facade.datetime.fromtimestamp(now if now is not None else _measure_facade.time.time(), _measure_facade.timezone.utc)
         start = (_measure_facade.datetime.fromtimestamp(float(resets_at), _measure_facade.timezone.utc) - _measure_facade.timedelta(days=7)
@@ -4855,15 +4835,10 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
                `label` is presentational and may change),
              breakdown_caveat (str), evidence}.
     On an empty result, `reason` is one of "insufficient_history" / "net_negative" /
-    "methods_disagree" / "no_recent_sessions" / "no_mix" / "unsupported_billing" /
-    "estimated_billing" (None when never computed). "methods_disagree" is the
-    cross-check failure: the per-API-call and per-message transformations could
-    not be reconciled within 10%, so neither is headlined and both figures ride
-    on session_weight_pool for display. "unsupported_billing" is the GitHub Copilot case:
-    premium-request metering has no token-dollar counterfactual, so nothing is
-    rendered there. "estimated_billing" is the Antigravity case: it is
-    subscription/credit metered, so only the labelled list-price estimate (R8)
-    exists and no token-savings headline is claimable.
+    "methods_disagree" / "no_recent_sessions" / "no_mix" (None when never
+    computed). "methods_disagree" is the cross-check failure: the per-API-call
+    and per-message transformations could not be reconciled within 10%, so
+    neither is headlined and both figures ride on session_weight_pool for display.
     """
     _measure_facade = _compat.facade()
     zero = {"before_cost_per_session": 0.0, "after_cost_per_session": 0.0,
@@ -4889,20 +4864,6 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
             "short_session_counterfactual_usd": 0.0,
             "short_session_count": 0}
     try:
-        # GitHub Copilot meters premium requests / AI credits, not tokens; Cursor
-        # stores no local billing data at all. In both cases a token-priced
-        # counterfactual has no meaning, so the transformation renders NOTHING
-        # (reason discloses why); bash compression events are still counted.
-        if _measure_facade.detect_runtime() in ("copilot", "cursor"):
-            return {**zero, "reason": "unsupported_billing"}
-        # Antigravity is subscription/credit metered; only a labelled USD
-        # estimate exists (R8). The token-priced counterfactual has no meaning
-        # there, but (unlike Copilot's opaque credits) a list-price estimate is
-        # still surfaced by the collector — so the transformation renders
-        # nothing with an explicit "estimated_billing" reason instead of a
-        # token-savings _compat.facade()._headline.
-        if _measure_facade.detect_runtime() == "antigravity":
-            return {**zero, "reason": "estimated_billing"}
         if not _measure_facade.TRENDS_DB.exists():
             return zero
 
@@ -4923,8 +4884,8 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
         baseline_source = baseline.get("opus_share_source") or "robust_earliest"
         bn = int((baseline.get("window") or {}).get("sessions_used", 0) or 0)
         # after_shares (the current/actual model mix) is needed both to price the actual
-        # arm AND, for a non-Anthropic runtime with no captured baseline, to define the
-        # before-arm mix (never fabricate Opus a user never ran). Resolve it up front.
+        # arm AND, with no captured baseline, to define the before-arm mix (never
+        # fabricate Opus a user never ran). Resolve it up front.
         cutoff = (_measure_facade.datetime.now() - _measure_facade.timedelta(days=days)).strftime("%Y-%m-%d")
         # The transformation describes main work only. model_daily combines main and
         # sidechain tokens, so premium delegation could otherwise make the "now" arm
@@ -4934,14 +4895,12 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
         # (via _cost_per_session's fallback), understating actual and INFLATING savings.
         # If model_daily is empty/stale, derive the actual mix from the SAME session_log
         # rows already loaded (their stored model_usage breakdown). Bail if still empty.
-        # Baseline (pre-TO) model mix: the frozen share (stated or measured) for an
-        # Anthropic runtime; with none, the current mix. A frozen share is trusted as-is;
-        # a non-Anthropic user is priced at their own measured mix, never fabricated Opus.
-        anthropic = _measure_facade.detect_runtime() not in {"codex", "hermes", "copilot", "opencode", "cursor", "antigravity", "grok"}
+        # Baseline (pre-TO) model mix: the frozen share (stated or measured); with
+        # none, the current mix. A frozen share is trusted as-is.
         # Older baseline files carry only opus_share (no model_shares); keep honoring it.
         legacy_shares = ({"opus": frozen_opus, "sonnet": round(1.0 - frozen_opus, 4)}
                          if frozen_opus > 0 else None)
-        before_shares = dict((baseline.get("model_shares") or legacy_shares if anthropic else None)
+        before_shares = dict((baseline.get("model_shares") or legacy_shares)
                              or after_shares)
         baseline_opus_share = float(before_shares.get("opus", 0.0))
         # Baseline cache-hit pattern, defined over the FRESH+CACHE_READ POOL only (cache
@@ -6641,8 +6600,8 @@ def savings_report(days=None, as_json=None):
               f"are left out of the routing comparison, not counted as free")
     unsplit_routing = int(routing.get("unsplit_tokens", 0) or 0)
     if unsplit_routing > 0:
-        # Usage without a token-class split (Cursor totals, model-daily-only
-        # history, legacy rows) sits outside both routing arms; say so instead
+        # Usage without a token-class split (model-daily-only history,
+        # legacy rows) sits outside both routing arms; say so instead
         # of letting an empty or partial routing figure read as $0 coverage.
         print(f"  i  {unsplit_routing:,} tokens without a token-class split are "
               f"left out of model routing")

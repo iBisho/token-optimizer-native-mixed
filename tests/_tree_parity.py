@@ -1,8 +1,7 @@
 """Shared helper: compare two directory trees by content, without touching either.
 
-Both committed mirrors in this repo (``plugins/token-optimizer/`` for Codex and
-``cowork/token-optimizer/`` for Cowork) are GENERATED from the canonical repo-root
-content. The anti-drift tests used to prove reproducibility by regenerating the
+Committed mirrors (such as a Cowork build tree) are GENERATED from the canonical
+repo-root content. The anti-drift tests used to prove reproducibility by regenerating the
 mirror IN PLACE and asserting ``git status`` was clean. That worked, but it made
 the test suite a writer: running the suite silently rewrote ~250 tracked files,
 discarding any uncommitted edit an engineer had made to a mirror and deleting

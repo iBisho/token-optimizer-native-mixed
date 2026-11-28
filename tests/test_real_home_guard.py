@@ -31,8 +31,7 @@ def test_home_is_sandboxed():
     assert os.path.realpath(Path.home()) != real
     assert os.path.realpath(Path.home()).startswith(sandbox)
     assert os.path.realpath(os.path.expanduser("~")).startswith(sandbox)
-    for var in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "HERMES_HOME",
-                "TOKEN_OPTIMIZER_SNAPSHOT_DIR", "CLAUDE_PLUGIN_DATA"):
+    for var in ("CLAUDE_CONFIG_DIR", "TOKEN_OPTIMIZER_SNAPSHOT_DIR", "CLAUDE_PLUGIN_DATA"):
         assert var not in os.environ or not os.environ[var].startswith(real + os.sep)
 
 

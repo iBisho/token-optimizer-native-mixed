@@ -13,9 +13,7 @@ inferred semantically; fields with no observable basis are named in
 already credential-redacted by the caller; this module never sees raw
 transcript secrets.
 
-The module is stdlib-only and shared by every adapter (Claude JSONL,
-Codex rollout, Hermes translated transcripts) so all hosts emit the same
-sidecar shape.
+The module is stdlib-only and reads Claude Code JSONL transcripts.
 """
 from __future__ import annotations
 

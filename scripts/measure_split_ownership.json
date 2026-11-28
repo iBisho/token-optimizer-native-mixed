@@ -2,22 +2,6 @@
   "schema": 1,
   "base": "55da0b1179afa98455fa1b1c6e3dd372afa8ec3f",
   "tests": {
-    "tests/test_175gaunt_correctness.py": {
-      "owner": 1,
-      "lanes": [
-        1
-      ],
-      "symbols": [
-        "_apply_gpt56_sol_promo_pricing",
-        "_cost_from_model_breakdown",
-        "_get_model_cost"
-      ]
-    },
-    "tests/test_175gaunt_robustness.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_175gaunt_security.py": {
       "owner": 0,
       "lanes": [],
@@ -66,7 +50,6 @@
         "_query_trends_db",
         "_safe_json_dict",
         "_session_daily_metrics",
-        "_store_adapter_activity",
         "_sum_tool_calls",
         "collect_sessions",
         "session_cost_query"
@@ -103,11 +86,6 @@
         "rollback_activity_dating"
       ]
     },
-    "tests/test_adapter_hook_command.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_agent_scan_dirs.py": {
       "owner": 5,
       "lanes": [
@@ -116,103 +94,6 @@
       "symbols": [
         "measure_components"
       ]
-    },
-    "tests/test_antigravity_docs.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_doctor.py": {
-      "owner": 8,
-      "lanes": [
-        8
-      ],
-      "symbols": [
-        "_collect_antigravity_hook_status_for_dashboard"
-      ]
-    },
-    "tests/test_antigravity_hook_bridge.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_install.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_install_atomicity.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_install_sh.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_isolation.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        3,
-        5,
-        6
-      ],
-      "symbols": [
-        "_estimate_before_after_savings",
-        "_find_all_jsonl_files",
-        "_find_current_session_jsonl",
-        "_find_session_jsonl_by_id",
-        "_is_foreign_runtime",
-        "_measure_antigravity_components",
-        "get_session_baselines",
-        "measure_components"
-      ]
-    },
-    "tests/test_antigravity_measure_dispatch.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2
-      ],
-      "symbols": [
-        "_antigravity_summary",
-        "_collect_antigravity_sessions",
-        "_get_model_cost",
-        "_routing_usage_by_model"
-      ]
-    },
-    "tests/test_antigravity_native_windows.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_proto.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_runtime.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_safe_python.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_session.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_antigravity_state.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
     },
     "tests/test_archive_cap_redaction.py": {
       "owner": 0,
@@ -247,7 +128,6 @@
     "tests/test_autocompact_pct_override_kept.py": {
       "owner": 0,
       "lanes": [
-        1,
         4,
         5,
         6,
@@ -262,7 +142,6 @@
         "_fix_stale_settings_paths",
         "_heal_keepwarm_plist_path",
         "_heal_windows_console_flash",
-        "_is_foreign_runtime",
         "_is_plugin_installed",
         "_maybe_self_heal_settings",
         "_migrate_statusline_to_stable_path",
@@ -335,11 +214,6 @@
         "archive_result"
       ]
     },
-    "tests/test_bridges_no_window.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_build_output_compress.py": {
       "owner": 0,
       "lanes": [],
@@ -393,11 +267,6 @@
         "_session_token_vector"
       ]
     },
-    "tests/test_check_npm_published.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_check_regression_guards_unreadable.py": {
       "owner": 0,
       "lanes": [],
@@ -406,17 +275,14 @@
     "tests/test_checkpoint_credential_redaction.py": {
       "owner": 0,
       "lanes": [
-        1,
         2,
         6
       ],
       "symbols": [
         "_archive_dir_for_session",
         "_capture_git_state",
-        "_codex_backfill_tool_archive",
         "_extract_session_state",
         "_extract_topic",
-        "_use_codex_session_adapter",
         "compact_capture"
       ]
     },
@@ -581,127 +447,6 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_cloud_kit.py": {
-      "owner": 5,
-      "lanes": [
-        5
-      ],
-      "symbols": [
-        "doctor"
-      ]
-    },
-    "tests/test_cloud_parity.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        4,
-        5,
-        6,
-        7,
-        8
-      ],
-      "symbols": [
-        "_cloud_kit_owns_hooks",
-        "_compute_home_redirected",
-        "_daemon_install_failed_marker_present",
-        "_daemon_midsession_pulse",
-        "_daemon_resurrection_blocked",
-        "_daemon_served_version",
-        "_daemon_service_installed",
-        "_daemon_snapshot_sandboxed",
-        "_defer_session_end_flush",
-        "_dispatch_session_end_flush",
-        "_ensure_dashboard_daemon",
-        "_ensure_health_daemon_revive_first",
-        "_heal_windows_task_action",
-        "_init_trends_db",
-        "_inline_flush_budget_seconds",
-        "_is_foreign_runtime",
-        "_is_plugin_installed",
-        "_is_running_from_plugin_cache",
-        "_keepwarm_scheduler_plist_path",
-        "_log_savings_event",
-        "_maybe_self_heal_settings",
-        "_normalized_platform",
-        "_read_config_flag",
-        "_read_settings_for_write",
-        "_real_account_home",
-        "_reclaim_posix_daemon_port",
-        "_reconcile_sessionend_fossils",
-        "_redirect_bytecode_out_of_repo",
-        "_remote_lean_profile",
-        "_reset_job_guard_cache",
-        "_restart_dashboard_daemon",
-        "_run_session_end_flush_worker",
-        "_scheduler_install_refused",
-        "_scheduler_job_points_elsewhere",
-        "_setup_daemon_cli",
-        "_should_skip_self_heal_hooks",
-        "_show_v5_welcome",
-        "_spawn_detached_dashboard_selfheal",
-        "_subagent_cache_claude_only",
-        "_systemd_user_unit_path",
-        "_verify_daemon_port",
-        "_windows_profile_dir",
-        "_windows_task_job_paths",
-        "_write_config_flag",
-        "_write_settings_atomic",
-        "collect_sessions",
-        "doctor",
-        "find_projects_dir",
-        "keepwarm_scheduler_repair",
-        "run_ensure_health",
-        "setup_all_hooks",
-        "setup_daemon",
-        "setup_quality_bar",
-        "write_keepwarm_arm_record"
-      ]
-    },
-    "tests/test_coach_codex_integrity.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        5,
-        8
-      ],
-      "symbols": [
-        "_auto_snapshot",
-        "_collect_codex_skill_inventory",
-        "_collect_trends_data",
-        "_find_all_jsonl_files",
-        "_get_compression_coverage",
-        "_read_codex_config",
-        "detect_context_window",
-        "generate_coach_data",
-        "measure_components",
-        "quick_scan"
-      ]
-    },
-    "tests/test_coach_codex_torture.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        5,
-        8
-      ],
-      "symbols": [
-        "_auto_snapshot",
-        "_collect_trends_data",
-        "_find_all_jsonl_files",
-        "_generate_codex_auto_recommendations",
-        "_get_compression_coverage",
-        "_parse_session_jsonl",
-        "_read_codex_config",
-        "detect_context_window",
-        "generate_coach_data",
-        "measure_components",
-        "parse_session_turns",
-        "quick_scan"
-      ]
-    },
     "tests/test_coach_gaunt_injection.py": {
       "owner": 0,
       "lanes": [
@@ -723,31 +468,6 @@
         "print_snapshot_summary"
       ]
     },
-    "tests/test_coach_gaunt_isolation.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        5,
-        8
-      ],
-      "symbols": [
-        "_auto_snapshot",
-        "_codex_config_int",
-        "_codex_config_model",
-        "_collect_trends_data",
-        "_find_all_jsonl_files",
-        "_get_compression_coverage",
-        "_latest_codex_logged_context_window",
-        "_read_codex_config",
-        "_resolve_feature_env",
-        "detect_context_window",
-        "generate_auto_recommendations",
-        "generate_coach_data",
-        "measure_components",
-        "quick_scan"
-      ]
-    },
     "tests/test_coach_gaunt_robustness.py": {
       "owner": 0,
       "lanes": [
@@ -758,168 +478,17 @@
       ],
       "symbols": [
         "_auto_snapshot",
-        "_codex_config_int",
         "_collect_trends_data",
         "_extract_costly_prompts",
         "_extract_skills_and_agents_from_subagent",
         "_find_all_jsonl_files",
         "_get_compression_coverage",
-        "_latest_codex_logged_context_window",
         "_parse_session_jsonl",
         "detect_context_window",
         "generate_coach_data",
         "measure_components",
         "parse_session_turns"
       ]
-    },
-    "tests/test_codex_command_compress.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_continue_to.py": {
-      "owner": 6,
-      "lanes": [
-        6
-      ],
-      "symbols": [
-        "_checkpoint_in_project",
-        "_log_resume_lean_savings",
-        "_resume_intent",
-        "codex_prompt_hints"
-      ]
-    },
-    "tests/test_codex_expand_pointer.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_full_features.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_goal_scoping.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        5,
-        6,
-        8
-      ],
-      "symbols": [
-        "_auto_snapshot",
-        "_codex_memory_review_data",
-        "_codex_state_summary",
-        "_codex_thread_resolution",
-        "_current_jsonl_for_hook",
-        "_find_all_jsonl_files",
-        "_find_current_session_jsonl",
-        "_generate_codex_auto_recommendations",
-        "_get_compression_coverage",
-        "_measure_codex_components",
-        "_resolve_jsonl_path",
-        "codex_state_report",
-        "compare_snapshots",
-        "detect_context_window",
-        "generate_coach_data",
-        "measure_components",
-        "print_snapshot_summary",
-        "quality_analyzer",
-        "quick_scan"
-      ]
-    },
-    "tests/test_codex_hook_path.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_install_issue_276.py": {
-      "owner": 0,
-      "lanes": [
-        5,
-        8
-      ],
-      "symbols": [
-        "_collect_codex_skill_inventory",
-        "_resolve_compact_window",
-        "_resolve_settings_value",
-        "_run_post_flush_extensions",
-        "_run_session_end_flush_worker",
-        "_session_refresh_due",
-        "generate_auto_recommendations"
-      ]
-    },
-    "tests/test_codex_integrity.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        6
-      ],
-      "symbols": [
-        "_cost_from_model_breakdown",
-        "_extract_session_uuid",
-        "_get_model_cost",
-        "_init_trends_db",
-        "_log_savings_event",
-        "_normalize_openai_model_name",
-        "_quality_cache_path_for",
-        "_read_quality_cache",
-        "_resolve_session_model",
-        "parse_session_turns",
-        "run_verbosity_steer"
-      ]
-    },
-    "tests/test_codex_marketplace_plugin.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_sessionstart_json_contract.py": {
-      "owner": 6,
-      "lanes": [
-        6
-      ],
-      "symbols": [
-        "_collapse_hook_stdout",
-        "_safe_event"
-      ]
-    },
-    "tests/test_codex_shell_neutral_hooks_278.py": {
-      "owner": 0,
-      "lanes": [
-        6,
-        8
-      ],
-      "symbols": [
-        "_dispatch_session_end_flush",
-        "_find_current_session_jsonl",
-        "_flush_capture_checkpoint",
-        "_record_hook_status",
-        "compact_capture"
-      ]
-    },
-    "tests/test_codex_uninstall_residue.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_updated_tool_output_limitation.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_windows_command.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_codex_windows_shell_matrix_278.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
     },
     "tests/test_cold_compile_gate.py": {
       "owner": 0,
@@ -1123,11 +692,6 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_context_window_claude5_family.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_context_window_contradiction.py": {
       "owner": 0,
       "lanes": [],
@@ -1178,40 +742,6 @@
         "list_checkpoints"
       ]
     },
-    "tests/test_copilot_capability_persistence.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_copilot_home_env_collision.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_copilot_hook_matcher.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_copilot_safe_python.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_copilot_session_end_hook.py": {
-      "owner": 7,
-      "lanes": [
-        7
-      ],
-      "symbols": [
-        "cleanup"
-      ]
-    },
-    "tests/test_copilot_windows_powershell_hook.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_cost_accuracy_200.py": {
       "owner": 0,
       "lanes": [
@@ -1222,7 +752,6 @@
         8
       ],
       "symbols": [
-        "_adapter_activity_ts",
         "_cap_append_log",
         "_collect_trends_from_db",
         "_collect_trends_from_jsonl",
@@ -1359,22 +888,6 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_cowork_collector.py": {
-      "owner": 1,
-      "lanes": [
-        1
-      ],
-      "symbols": [
-        "_get_model_cost",
-        "_init_trends_db",
-        "_safe_int"
-      ]
-    },
-    "tests/test_cowork_committed_plugin.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_cowork_doctor_url.py": {
       "owner": 0,
       "lanes": [],
@@ -1389,7 +902,6 @@
       ],
       "symbols": [
         "_emit_additional_context",
-        "_emit_codex_session_start",
         "_get_measure_py_path",
         "_is_running_from_synced_plugin",
         "_once_per_session_marker",
@@ -1448,57 +960,6 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_cursor_doctor.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_cursor_hook_bridge.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_cursor_install.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_cursor_measure_wiring.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        2,
-        5,
-        7,
-        8
-      ],
-      "symbols": [
-        "_collect_cursor_hook_status_for_dashboard",
-        "_collect_cursor_sessions",
-        "_collect_health_data",
-        "_collect_management_data",
-        "_find_all_jsonl_files",
-        "_init_trends_db",
-        "_insert_normalized_session",
-        "_measure_cursor_components",
-        "_use_cursor_session_adapter"
-      ]
-    },
-    "tests/test_cursor_safe_python.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_cursor_session.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_cursor_state.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_custom_redaction_patterns.py": {
       "owner": 8,
       "lanes": [
@@ -1528,7 +989,6 @@
         "_daemon_midsession_pulse",
         "_daemon_service_installed",
         "_daemon_snapshot_sandboxed",
-        "_is_foreign_runtime",
         "_normalized_platform",
         "_verify_daemon_port",
         "_write_config_flag"
@@ -1913,49 +1373,6 @@
         "_price_usage_parts"
       ]
     },
-    "tests/test_devin_closedset.py": {
-      "owner": 6,
-      "lanes": [
-        6
-      ],
-      "symbols": [
-        "archive_result"
-      ]
-    },
-    "tests/test_devin_compress.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_devin_hooks.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_devin_install.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_devin_lifecycle_matrix.py": {
-      "owner": 5,
-      "lanes": [
-        5
-      ],
-      "symbols": [
-        "doctor"
-      ]
-    },
-    "tests/test_devin_review_regressions.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_devin_state.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_doc_path_var_quoting.py": {
       "owner": 0,
       "lanes": [],
@@ -1996,16 +1413,6 @@
         "setup_all_hooks"
       ]
     },
-    "tests/test_duplicate_asset_sync.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_duplicate_script_sync.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_effective_compact_window.py": {
       "owner": 0,
       "lanes": [
@@ -2036,7 +1443,6 @@
         "_ensure_dashboard_daemon",
         "_ensure_health_daemon_revive_first",
         "_install_hook_budget",
-        "_is_foreign_runtime",
         "_log_spawn_failure",
         "_normalized_platform"
       ]
@@ -2044,14 +1450,12 @@
     "tests/test_ensure_health_daemon_skew.py": {
       "owner": 0,
       "lanes": [
-        1,
         7,
         8
       ],
       "symbols": [
         "_apply_daemon_restart_outcome",
         "_ensure_dashboard_daemon",
-        "_is_foreign_runtime",
         "_normalized_platform",
         "_read_config_flag",
         "_reclaim_posix_daemon_port"
@@ -2086,16 +1490,11 @@
       ]
     },
     "tests/test_exit_cleanup.py": {
-      "owner": 0,
+      "owner": 6,
       "lanes": [
-        2,
         6
       ],
       "symbols": [
-        "_collect_copilot_sessions",
-        "_collect_cursor_sessions",
-        "_collect_grok_sessions",
-        "_collect_hermes_sessions",
         "archive_result"
       ]
     },
@@ -2192,15 +1591,6 @@
         "savings_report"
       ]
     },
-    "tests/test_grok_adapter.py": {
-      "owner": 8,
-      "lanes": [
-        8
-      ],
-      "symbols": [
-        "_collect_grok_hook_status_for_dashboard"
-      ]
-    },
     "tests/test_harness_gaps.py": {
       "owner": 0,
       "lanes": [
@@ -2242,7 +1632,6 @@
         "_heal_windows_task_action",
         "_install_launchd_daemon",
         "_install_task_scheduler_daemon",
-        "_is_foreign_runtime",
         "_is_ms_store_python_alias",
         "_legacy_daemon_dir",
         "_normalized_platform",
@@ -2260,100 +1649,6 @@
         "_write_config_flag",
         "_write_daemon_install_failed_marker"
       ]
-    },
-    "tests/test_hermes_collect_refreshes_totals.py": {
-      "owner": 2,
-      "lanes": [
-        2
-      ],
-      "symbols": [
-        "_collect_hermes_sessions"
-      ]
-    },
-    "tests/test_hermes_context_fill_nudge.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_hermes_context_windows.py": {
-      "owner": 6,
-      "lanes": [
-        6
-      ],
-      "symbols": [
-        "compute_quality_score"
-      ]
-    },
-    "tests/test_hermes_fleet.py": {
-      "owner": 8,
-      "lanes": [
-        8
-      ],
-      "symbols": [
-        "_open_in_browser"
-      ]
-    },
-    "tests/test_hermes_inventory.py": {
-      "owner": 0,
-      "lanes": [
-        5,
-        8
-      ],
-      "symbols": [
-        "_collect_management_data",
-        "_hermes_config",
-        "_hermes_config_fallback",
-        "_hermes_skill_inventory",
-        "_measure_hermes_components"
-      ]
-    },
-    "tests/test_hermes_parity.py": {
-      "owner": 2,
-      "lanes": [
-        2
-      ],
-      "symbols": [
-        "_parse_hermes_rollup_skills"
-      ]
-    },
-    "tests/test_hermes_profiles.py": {
-      "owner": 8,
-      "lanes": [
-        8
-      ],
-      "symbols": [
-        "_collect_trends_data",
-        "usage_trends"
-      ]
-    },
-    "tests/test_hermes_rollup_occupancy_bridge.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_hermes_rollup_occupancy_update.py": {
-      "owner": 2,
-      "lanes": [
-        2
-      ],
-      "symbols": [
-        "_collect_hermes_sessions",
-        "_parse_hermes_rollup_context"
-      ]
-    },
-    "tests/test_hermes_session_occupancy.py": {
-      "owner": 6,
-      "lanes": [
-        6
-      ],
-      "symbols": [
-        "compute_quality_score"
-      ]
-    },
-    "tests/test_hermes_state_wal.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
     },
     "tests/test_hint_interpreter.py": {
       "owner": 0,
@@ -2431,7 +1726,6 @@
       ],
       "symbols": [
         "_acquire_quality_lock",
-        "_codex_config_lock",
         "_config_lock",
         "_keepwarm_lock",
         "_keepwarm_tripwire_lock",
@@ -2499,15 +1793,6 @@
         "_verify_daemon_port"
       ]
     },
-    "tests/test_hotpath_runtime_cache.py": {
-      "owner": 7,
-      "lanes": [
-        7
-      ],
-      "symbols": [
-        "cleanup"
-      ]
-    },
     "tests/test_i18n_continuity.py": {
       "owner": 6,
       "lanes": [
@@ -2518,16 +1803,6 @@
         "_topic_tokens",
         "keyword_relevance_score"
       ]
-    },
-    "tests/test_install_sh_copilot_wsl_issue78.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_install_skip_verify_warning.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
     },
     "tests/test_issue106_uninstall_leftovers.py": {
       "owner": 0,
@@ -2690,7 +1965,6 @@
         "_heal_windows_launcher_shim",
         "_install_launchd_daemon",
         "_install_task_scheduler_daemon",
-        "_is_foreign_runtime",
         "_legacy_daemon_dir",
         "_log_spawn_failure",
         "_normalized_platform",
@@ -2709,23 +1983,16 @@
         "setup_daemon"
       ]
     },
-    "tests/test_measure_split_artifacts.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_measure_split_compat.py": {
       "owner": 0,
       "lanes": [
         1,
         3,
-        5,
         7,
         8
       ],
       "symbols": [
         "_bundled_prices_path",
-        "_codex_config_model",
         "_cost_from_model_breakdown",
         "_cost_per_session",
         "_counted_table",
@@ -2733,10 +2000,8 @@
         "_get_savings_summary",
         "_init_trends_db",
         "_local_start_label",
-        "_normalize_openai_model_name",
         "_normalize_ps_iso",
         "_parse_iso_process_datetime",
-        "_read_codex_config",
         "_run_script_child",
         "_session_model_reprice",
         "_settings_lock",
@@ -2842,24 +2107,6 @@
       "symbols": []
     },
     "tests/test_nudge_guards_behavioral.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_openai_gpt56_pricing.py": {
-      "owner": 0,
-      "lanes": [
-        1,
-        5
-      ],
-      "symbols": [
-        "_apply_gpt56_sol_promo_pricing",
-        "_get_model_cost",
-        "_normalize_openai_model_name",
-        "_quality_curve_for_model"
-      ]
-    },
-    "tests/test_openclaw_dist_freshness.py": {
       "owner": 0,
       "lanes": [],
       "symbols": []
@@ -3058,17 +2305,6 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_price_alias_exact.py": {
-      "owner": 1,
-      "lanes": [
-        1
-      ],
-      "symbols": [
-        "_get_model_cost",
-        "_normalize_gemini_model_name",
-        "_normalize_openai_model_name"
-      ]
-    },
     "tests/test_pricing_coverage.py": {
       "owner": 0,
       "lanes": [
@@ -3077,9 +2313,7 @@
       ],
       "symbols": [
         "_claude_price_key",
-        "_get_model_cost",
-        "_normalize_gemini_model_name",
-        "_normalize_openai_model_name"
+        "_get_model_cost"
       ]
     },
     "tests/test_project_scoped_skills.py": {
@@ -3331,16 +2565,13 @@
     "tests/test_redaction_before_truncation.py": {
       "owner": 0,
       "lanes": [
-        1,
         2,
         6
       ],
       "symbols": [
         "_archive_dir_for_session",
         "_capture_git_state",
-        "_codex_backfill_tool_archive",
         "_extract_topic",
-        "_use_codex_session_adapter",
         "compact_capture"
       ]
     },
@@ -3388,16 +2619,6 @@
       "symbols": [
         "_generate_daemon_script"
       ]
-    },
-    "tests/test_release_drift.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_release_installable.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
     },
     "tests/test_relevance_scorer.py": {
       "owner": 6,
@@ -3497,18 +2718,6 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_rollup_deadline.py": {
-      "owner": 2,
-      "lanes": [
-        2
-      ],
-      "symbols": [
-        "_collect_copilot_sessions",
-        "_collect_cursor_sessions",
-        "_collect_grok_sessions",
-        "_collect_hermes_sessions"
-      ]
-    },
     "tests/test_route_subcommand.py": {
       "owner": 0,
       "lanes": [],
@@ -3557,36 +2766,12 @@
       "lanes": [],
       "symbols": []
     },
-    "tests/test_runtime_env_claudecode.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_runtime_env_cursor.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_runtime_env_opencode.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
     "tests/test_runtime_env_wsl_mnt.py": {
-      "owner": 2,
-      "lanes": [
-        2
-      ],
-      "symbols": [
-        "_resolve_copilot_home_wsl_aware"
-      ]
+      "owner": 0,
+      "lanes": [],
+      "symbols": []
     },
     "tests/test_runtime_override_unknown.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_runtimes_no_window.py": {
       "owner": 0,
       "lanes": [],
       "symbols": []
@@ -3917,7 +3102,6 @@
         "_heal_windows_console_flash",
         "_install_launchd_daemon",
         "_install_systemd_user_daemon",
-        "_is_foreign_runtime",
         "_is_plugin_installed",
         "_is_running_from_plugin_cache",
         "_legacy_daemon_dir",
@@ -4198,11 +3382,6 @@
       "symbols": []
     },
     "tests/test_stdout_error_patterns_perf.py": {
-      "owner": 0,
-      "lanes": [],
-      "symbols": []
-    },
-    "tests/test_stop_lock_ownership.py": {
       "owner": 0,
       "lanes": [],
       "symbols": []
@@ -4727,7 +3906,6 @@
         "_defer_session_end_flush",
         "_ensure_dashboard_daemon",
         "_generate_daemon_script",
-        "_is_foreign_runtime",
         "_normalized_platform",
         "_read_config_flag",
         "_read_settings_json",
@@ -4808,105 +3986,6 @@
           "signature": "def _detached_python_exe():",
           "global_declarations": [],
           "sha256": "806ab6f7f8436ca5d1cb6ba54acc5de0ac215339715351e81147e523fd51198f"
-        },
-        {
-          "name": "_is_foreign_runtime",
-          "module": "runtime",
-          "lane": 1,
-          "start": 390,
-          "end": 392,
-          "kind": "FunctionDef",
-          "signature": "def _is_foreign_runtime() -> bool:",
-          "global_declarations": [],
-          "sha256": "9c1411c4653d0b5d66e37b38be4648e750b9a6c9bab6b8cc51f7a8c43df39b8b"
-        },
-        {
-          "name": "_copilot_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 395,
-          "end": 409,
-          "kind": "FunctionDef",
-          "signature": "def _copilot_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "5378a7a62323c866f7009a7dc8bc90ab24b9dbcca4e4614e2e5c902b62be9f28"
-        },
-        {
-          "name": "_cursor_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 412,
-          "end": 424,
-          "kind": "FunctionDef",
-          "signature": "def _cursor_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "4b4ce8b9b7c4cf85250fe1c1f656f1b0e77d64fd7cd5a306ca5912d09d4772ab"
-        },
-        {
-          "name": "_grok_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 427,
-          "end": 441,
-          "kind": "FunctionDef",
-          "signature": "def _grok_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "44851d87a99cd38f902f358c05741d4b18c8229eba5580d718f39676b5e3c5c5"
-        },
-        {
-          "name": "_foreign_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 444,
-          "end": 465,
-          "kind": "FunctionDef",
-          "signature": "def _foreign_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "96b19cab2c50b468811617621423290463634914f5641be2df617adf4dfc581b"
-        },
-        {
-          "name": "_devin_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 468,
-          "end": 472,
-          "kind": "FunctionDef",
-          "signature": "def _devin_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "fffb4c5b705460e4850df828d24f465ea416fdc9752464f3a3f6eca39f35a60c"
-        },
-        {
-          "name": "_opencode_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 475,
-          "end": 494,
-          "kind": "FunctionDef",
-          "signature": "def _opencode_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "1ec8f148d8c69b660e913b5b60d9594c5e8775f07a66612d7d866ffdf7360da5"
-        },
-        {
-          "name": "_hermes_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 497,
-          "end": 517,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "2be0d3f04a66e80f42df57ba64f8c50b1204021668a9038b63e27da3687c17a1"
-        },
-        {
-          "name": "_antigravity_audit_notice",
-          "module": "runtime",
-          "lane": 1,
-          "start": 520,
-          "end": 542,
-          "kind": "FunctionDef",
-          "signature": "def _antigravity_audit_notice() -> None:",
-          "global_declarations": [],
-          "sha256": "5df54d5621f48fce827ace4a0a0cf79fe6552fde090847e4fb271413d7a091e6"
         },
         {
           "name": "_windows_profile_dir",
@@ -5162,72 +4241,6 @@
           "sha256": "c2714c21ba65071cd738d1ba8cde4bb6b298358f73204e5f0820f114024ca61e"
         },
         {
-          "name": "_use_codex_session_adapter",
-          "module": "runtime",
-          "lane": 1,
-          "start": 1089,
-          "end": 1091,
-          "kind": "FunctionDef",
-          "signature": "def _use_codex_session_adapter(filepath=None):",
-          "global_declarations": [],
-          "sha256": "91f765f967b20a1fb8e383fbf9798ad9c8b404ce622bdd3b0ca9778242c38073"
-        },
-        {
-          "name": "_use_hermes_session_adapter",
-          "module": "runtime",
-          "lane": 1,
-          "start": 1094,
-          "end": 1096,
-          "kind": "FunctionDef",
-          "signature": "def _use_hermes_session_adapter():",
-          "global_declarations": [],
-          "sha256": "f93599b57d29139695b31e4bd9e74e68d7e4330b33340f29d7a35ee51d7144c1"
-        },
-        {
-          "name": "_use_copilot_session_adapter",
-          "module": "runtime",
-          "lane": 1,
-          "start": 1099,
-          "end": 1101,
-          "kind": "FunctionDef",
-          "signature": "def _use_copilot_session_adapter():",
-          "global_declarations": [],
-          "sha256": "65227b91789ec829044dc7cf317e9cf48b38b373796f324eecf0ab0800b04c98"
-        },
-        {
-          "name": "_use_cursor_session_adapter",
-          "module": "runtime",
-          "lane": 1,
-          "start": 1104,
-          "end": 1106,
-          "kind": "FunctionDef",
-          "signature": "def _use_cursor_session_adapter():",
-          "global_declarations": [],
-          "sha256": "4ea2c8c86599517794b3f6b406d5ef905729729c66d126fe862bdb8089d8518c"
-        },
-        {
-          "name": "_use_antigravity_session_adapter",
-          "module": "runtime",
-          "lane": 1,
-          "start": 1109,
-          "end": 1111,
-          "kind": "FunctionDef",
-          "signature": "def _use_antigravity_session_adapter():",
-          "global_declarations": [],
-          "sha256": "e39312ea2d52acfa2475e43797a4a4278b13558ac144fbce7cf1433e8029db57"
-        },
-        {
-          "name": "_use_grok_session_adapter",
-          "module": "runtime",
-          "lane": 1,
-          "start": 1114,
-          "end": 1116,
-          "kind": "FunctionDef",
-          "signature": "def _use_grok_session_adapter():",
-          "global_declarations": [],
-          "sha256": "47bcdb0105048ddfff035fb85c800bb72f874b9b7abdd466cc3cb1141ba23d49"
-        },
-        {
           "name": "_claude_cards",
           "module": "pricing",
           "lane": 1,
@@ -5259,17 +4272,6 @@
           "signature": "def _apply_sonnet_intro_pricing(as_of=None):",
           "global_declarations": [],
           "sha256": "b956e0ec2a82c04a50923b7efe06d05cbb673b1814060336cc5ff2d05ab1adcb"
-        },
-        {
-          "name": "_apply_gpt56_sol_promo_pricing",
-          "module": "pricing",
-          "lane": 1,
-          "start": 1361,
-          "end": 1378,
-          "kind": "FunctionDef",
-          "signature": "def _apply_gpt56_sol_promo_pricing(as_of=None):",
-          "global_declarations": [],
-          "sha256": "b7aaace24b82e3baf364be9b073784134a6c017ef4a22984b31df38d60b3c1cf"
         },
         {
           "name": "_bundled_prices_path",
@@ -5402,28 +4404,6 @@
           "signature": "def _match_price_alias(value, table):",
           "global_declarations": [],
           "sha256": "f454d59892e1ae12e1f8ec4cc04a5e0944fbea971ea804108940e5cc152595a8"
-        },
-        {
-          "name": "_normalize_openai_model_name",
-          "module": "pricing",
-          "lane": 1,
-          "start": 1859,
-          "end": 1877,
-          "kind": "FunctionDef",
-          "signature": "def _normalize_openai_model_name(model):",
-          "global_declarations": [],
-          "sha256": "0922f41fb93a08f9ee3e0a99a59cd5957af2fb3faed1e6eaec9d7c881fa27dd0"
-        },
-        {
-          "name": "_normalize_gemini_model_name",
-          "module": "pricing",
-          "lane": 1,
-          "start": 1882,
-          "end": 1900,
-          "kind": "FunctionDef",
-          "signature": "def _normalize_gemini_model_name(model):",
-          "global_declarations": [],
-          "sha256": "bf90bf4cdbd7e77769f2c39715b0b3f4fa6adfa981b3c56deffd56f99a2c3b59"
         },
         {
           "name": "_resolve_session_model",
@@ -5732,17 +4712,6 @@
           "signature": "def get_session_baselines(limit=10):",
           "global_declarations": [],
           "sha256": "daaa7bc49811a7428ca145c93078f1846c636e27a0d2404809522d78ba8d4b24"
-        },
-        {
-          "name": "_resolve_platform_models",
-          "module": "pricing",
-          "lane": 1,
-          "start": 12072,
-          "end": 12108,
-          "kind": "FunctionDef",
-          "signature": "def _resolve_platform_models(runtime):",
-          "global_declarations": [],
-          "sha256": "0d879c1baa09e70c1f63d5ef4e6cf2b379ba3f613dc8935fa7d8081b5075f9d5"
         },
         {
           "name": "_cmd_route",
@@ -6437,28 +5406,6 @@
           "sha256": "e5560740ac8ed566d8353cf37e62f2be6a323c0d96158fb340f28677f8b5eebe"
         },
         {
-          "name": "_detect_automatic_collapse",
-          "module": "pricing",
-          "lane": 1,
-          "start": 23865,
-          "end": 23934,
-          "kind": "FunctionDef",
-          "signature": "def _detect_automatic_collapse(turns, profile, dominant_model=None, detail_out=None):",
-          "global_declarations": [],
-          "sha256": "2079733d102c2c7bf8b34df7f66f66d4c657af40f182b5d7f0db2fe41c5520b6"
-        },
-        {
-          "name": "_gap_seconds",
-          "module": "pricing",
-          "lane": 1,
-          "start": 23937,
-          "end": 23967,
-          "kind": "FunctionDef",
-          "signature": "def _gap_seconds(ts_a, ts_b):",
-          "global_declarations": [],
-          "sha256": "fc61dc6c5c086efb1e6d492d193c96f7fcd7f4c552f1f0b19eb50936d34207ea"
-        },
-        {
           "name": "_cache_remedy_text",
           "module": "pricing",
           "lane": 1,
@@ -6589,17 +5536,6 @@
           "signature": "def _session_output_fraction(days=30):",
           "global_declarations": [],
           "sha256": "e2eb5224aee68ad8ed3474057353eaedf39a4c3f90ee7f8b79cec5f44bdf60aa"
-        },
-        {
-          "name": "_foreign_savings_card_exact",
-          "module": "pricing",
-          "lane": 1,
-          "start": 55097,
-          "end": 55103,
-          "kind": "FunctionDef",
-          "signature": "def _foreign_savings_card_exact(model):",
-          "global_declarations": [],
-          "sha256": "e8b4ca4639a9b7991f9f18c7399095b3848ad6beb5ba5d37d6c1a08df47fee07"
         },
         {
           "name": "_routing_card_exact",
@@ -6776,13 +5712,10 @@
         "_safe_int"
       ],
       "owned_existing_tests": [
-        "tests/test_175gaunt_correctness.py",
         "tests/test_child_stdio_fallbacks.py",
         "tests/test_compression_event_redaction.py",
-        "tests/test_cowork_collector.py",
         "tests/test_hook_robustness_regressions.py",
         "tests/test_msix_project_dir.py",
-        "tests/test_price_alias_exact.py",
         "tests/test_project_scoped_skills.py",
         "tests/test_safe_int_ro_connect_parity.py",
         "tests/test_windows_child_output.py"
@@ -7072,39 +6005,6 @@
           "sha256": "1bf3e06a15d35b77db8137466fa6343319039a61ec1b049a39342505a907d4a7"
         },
         {
-          "name": "_adapter_activity_ts",
-          "module": "sessions",
-          "lane": 2,
-          "start": 25949,
-          "end": 25966,
-          "kind": "FunctionDef",
-          "signature": "def _adapter_activity_ts(parsed):",
-          "global_declarations": [],
-          "sha256": "39f794421850ab011bc5c4085b3790b042f7868c8bf476f7277b4d4481bb723f"
-        },
-        {
-          "name": "_store_adapter_activity",
-          "module": "sessions",
-          "lane": 2,
-          "start": 25969,
-          "end": 26001,
-          "kind": "FunctionDef",
-          "signature": "def _store_adapter_activity(conn, dedup_key, parsed):",
-          "global_declarations": [],
-          "sha256": "dc4cd04f6b7f9945e8019856f651489864197ac48874c5eaec6af21d4ec2b8dc"
-        },
-        {
-          "name": "_insert_normalized_session",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26004,
-          "end": 26115,
-          "kind": "FunctionDef",
-          "signature": "def _insert_normalized_session(conn, dedup_key, parsed, platform, project_fallback, quiet=False):",
-          "global_declarations": [],
-          "sha256": "c6cd0ebe162e2f4f0b23978cf6ca58c90b9b14d78455d3693f2a923bb2704bcf"
-        },
-        {
           "name": "_safe_json_dict",
           "module": "sessions",
           "lane": 2,
@@ -7169,259 +6069,6 @@
           "signature": "def _migrate_streaming_dedup(conn, quiet=False):",
           "global_declarations": [],
           "sha256": "0e2e3e5baea115224f2cb5b76371dff5eb60d0fb28a1438657be1d15dfe42060"
-        },
-        {
-          "name": "_hermes_refresh_session_totals",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26291,
-          "end": 26351,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_refresh_session_totals(conn, dedup_key, parsed):",
-          "global_declarations": [],
-          "sha256": "19e6165a6cca828c2c67507093fa264c7a0959ef583e7f7ea8799cb2ea6ab231"
-        },
-        {
-          "name": "_collect_hermes_sessions",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26354,
-          "end": 26514,
-          "kind": "FunctionDef",
-          "signature": "def _collect_hermes_sessions(days=90, quiet=False, rebuild=False):",
-          "global_declarations": [],
-          "sha256": "032a81365e536d71a52076d0a9485689a186dc0b2879c5e23cdee66f75db6381"
-        },
-        {
-          "name": "_parse_hermes_rollup_skills",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26520,
-          "end": 26552,
-          "kind": "FunctionDef",
-          "signature": "def _parse_hermes_rollup_skills(args):",
-          "global_declarations": [],
-          "sha256": "fb1e58637a6b393a9ae0f91d32e5a697af07aa8c1b48ee32bbf196891ce06ddd"
-        },
-        {
-          "name": "_parse_hermes_rollup_context",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26555,
-          "end": 26583,
-          "kind": "FunctionDef",
-          "signature": "def _parse_hermes_rollup_context(args):",
-          "global_declarations": [],
-          "sha256": "7e6fa7bf153b53ff5e93d048a5c154951bf7f2161bd63514938b15f357a615ed"
-        },
-        {
-          "name": "_hermes_transcript_dir",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26592,
-          "end": 26593,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_transcript_dir():",
-          "global_declarations": [],
-          "sha256": "f180e39a3e365ffcfcb70a73c1f76aea4a35e40031df2c2b1175a1cb51687d07"
-        },
-        {
-          "name": "_sweep_hermes_transcripts",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26596,
-          "end": 26606,
-          "kind": "FunctionDef",
-          "signature": "def _sweep_hermes_transcripts(directory, now=None):",
-          "global_declarations": [],
-          "sha256": "c292bc0ca151595778d93ec4dcc041591f5c349475df22391682c1915c52d2eb"
-        },
-        {
-          "name": "hermes_checkpoint",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26609,
-          "end": 26670,
-          "kind": "FunctionDef",
-          "signature": "def hermes_checkpoint(session_id, trigger=\"stop\", fill_pct=None, cwd=None):",
-          "global_declarations": [],
-          "sha256": "e9e8fd1da6ad8d7e1937c72bd4faa4ae1eb701649f84c54d4c85016fff7f5851"
-        },
-        {
-          "name": "_hermes_checkpoint_cli",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26703,
-          "end": 26739,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_checkpoint_cli(args):",
-          "global_declarations": [],
-          "sha256": "def3a672eadef1d4a7025df0790a834d599020723637eb09dcf3c5b3edc18069"
-        },
-        {
-          "name": "hermes_turn_context",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26742,
-          "end": 26793,
-          "kind": "FunctionDef",
-          "signature": "def hermes_turn_context(payload):",
-          "global_declarations": [],
-          "sha256": "b1a3ae07a591ca3203922a0c14b75ad63a26a07a2e8bb326f49554b78901a652"
-        },
-        {
-          "name": "_resolve_copilot_home_wsl_aware",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26796,
-          "end": 26829,
-          "kind": "FunctionDef",
-          "signature": "def _resolve_copilot_home_wsl_aware(mnt_root=None):",
-          "global_declarations": [],
-          "sha256": "81527dbd83c239a88c04ecbe7730ee870f739b4f184cec05f827f8ace813d611"
-        },
-        {
-          "name": "_write_copilot_restore_context",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26832,
-          "end": 26887,
-          "kind": "FunctionDef",
-          "signature": "def _write_copilot_restore_context(sessions, quiet=False):",
-          "global_declarations": [],
-          "sha256": "8920b4acd5314e8e17966aed947002e05efb26458bcead7174265e355c51dc45"
-        },
-        {
-          "name": "_grok_summary",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26890,
-          "end": 26939,
-          "kind": "FunctionDef",
-          "signature": "def _grok_summary():",
-          "global_declarations": [],
-          "sha256": "fbe6c0d46e082706b663f32cebc63144f9757b9c11e5ada8d5317282e88004cb"
-        },
-        {
-          "name": "_collect_grok_sessions",
-          "module": "sessions",
-          "lane": 2,
-          "start": 26942,
-          "end": 27097,
-          "kind": "FunctionDef",
-          "signature": "def _collect_grok_sessions(days=90, quiet=False, rebuild=False):",
-          "global_declarations": [],
-          "sha256": "bb5c5501fd9e4499fa028f54ec4b5e3921aa546d420568ad2b309b94b3bd5f89"
-        },
-        {
-          "name": "_copilot_summary",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27100,
-          "end": 27159,
-          "kind": "FunctionDef",
-          "signature": "def _copilot_summary():",
-          "global_declarations": [],
-          "sha256": "e0d10e6807e1b931d9c7d1e6ed04551d711ca7ed475fec78e509249f3c362fd5"
-        },
-        {
-          "name": "_collect_copilot_sessions",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27162,
-          "end": 27351,
-          "kind": "FunctionDef",
-          "signature": "def _collect_copilot_sessions(days=90, quiet=False, rebuild=False):",
-          "global_declarations": [],
-          "sha256": "485369253bb4eb039a68b6565e9d1eac435f8a43d9573ecc80d41342ac4b39bb"
-        },
-        {
-          "name": "_write_cursor_restore_context",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27354,
-          "end": 27420,
-          "kind": "FunctionDef",
-          "signature": "def _write_cursor_restore_context(sessions, quiet=False):",
-          "global_declarations": [],
-          "sha256": "316009642b63dc94188ac8a41d9c19f728a79ab7435f97f8ee7ceaa247ab140f"
-        },
-        {
-          "name": "_cursor_summary",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27423,
-          "end": 27470,
-          "kind": "FunctionDef",
-          "signature": "def _cursor_summary():",
-          "global_declarations": [],
-          "sha256": "e4321ebf49e2c740ac00c65cc6ec95e5ea259e63da0eace248fb4ae2a0a91773"
-        },
-        {
-          "name": "_collect_cursor_sessions",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27473,
-          "end": 27560,
-          "kind": "FunctionDef",
-          "signature": "def _collect_cursor_sessions(days=90, quiet=False, rebuild=False):",
-          "global_declarations": [],
-          "sha256": "27bc05daf1de3dc6e2eb5c6c9c7d946f16eb0a9f9e3b624dfc6e3ebb9883fdc0"
-        },
-        {
-          "name": "_antigravity_restore_clean",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27563,
-          "end": 27572,
-          "kind": "FunctionDef",
-          "signature": "def _antigravity_restore_clean(value) -> str:",
-          "global_declarations": [],
-          "sha256": "273f2f281e4248abe718e8d9834f98bc7c75ded56dbb49cf729b74344e9b6d00"
-        },
-        {
-          "name": "_write_antigravity_restore_context",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27575,
-          "end": 27623,
-          "kind": "FunctionDef",
-          "signature": "def _write_antigravity_restore_context(sessions, quiet=False):",
-          "global_declarations": [],
-          "sha256": "ac1e553860be122002dd7237da2eaff510f8497b23c020de9f5b5cd74a38a7b7"
-        },
-        {
-          "name": "_price_antigravity_session",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27626,
-          "end": 27637,
-          "kind": "FunctionDef",
-          "signature": "def _price_antigravity_session(session):",
-          "global_declarations": [],
-          "sha256": "06f7d8fc4ea305ee8fc5c14cf1c339cecb8dfd5dc3eadba9e6b5526881d0961c"
-        },
-        {
-          "name": "_antigravity_summary",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27640,
-          "end": 27704,
-          "kind": "FunctionDef",
-          "signature": "def _antigravity_summary():",
-          "global_declarations": [],
-          "sha256": "af9f0698f8c791aade0b555c3c09daa61903117c7431c40cbd9bc90676403efa"
-        },
-        {
-          "name": "_collect_antigravity_sessions",
-          "module": "sessions",
-          "lane": 2,
-          "start": 27707,
-          "end": 27900,
-          "kind": "FunctionDef",
-          "signature": "def _collect_antigravity_sessions(days=90, quiet=False, rebuild=False):",
-          "global_declarations": [],
-          "sha256": "035f9aecf733a2626a07342598f4ec6f672a8ba23b199d6e6a1591c1811c2881"
         },
         {
           "name": "_merge_daily_usage",
@@ -7906,13 +6553,7 @@
         "sha256": "e4088c117e8a20b5f8d162c6dfe44f53c50dfac38766473122403d06dbd6b00e"
       },
       "inherited_canaries": [],
-      "owned_existing_tests": [
-        "tests/test_hermes_collect_refreshes_totals.py",
-        "tests/test_hermes_parity.py",
-        "tests/test_hermes_rollup_occupancy_update.py",
-        "tests/test_rollup_deadline.py",
-        "tests/test_runtime_env_wsl_mnt.py"
-      ],
+      "owned_existing_tests": [],
       "new_test_file": "tests/test_measure_split_lane2.py",
       "mutation_fragment": "scripts/mutations/_measure_lane2.json"
     },
@@ -9430,17 +8071,6 @@
         "cache_policy"
       ],
       "symbols": [
-        {
-          "name": "_input_and_cached_read_rates",
-          "module": "cache_policy",
-          "lane": 4,
-          "start": 16405,
-          "end": 16427,
-          "kind": "FunctionDef",
-          "signature": "def _input_and_cached_read_rates(model):",
-          "global_declarations": [],
-          "sha256": "f7e6aa3d9b7d3aed33f00e267dc525b54222398226a11fcd7e90c4e50210833f"
-        },
         {
           "name": "_claude_rates_for_model",
           "module": "cache_policy",
@@ -11566,94 +10196,6 @@
           "sha256": "d5cb89d25d71de765d7baed4d53770f0e1d6b062293b2d18cd2e6b71131eb647"
         },
         {
-          "name": "_measure_codex_components",
-          "module": "audit",
-          "lane": 5,
-          "start": 3781,
-          "end": 3985,
-          "kind": "FunctionDef",
-          "signature": "def _measure_codex_components():",
-          "global_declarations": [],
-          "sha256": "8e31124727be9631bcd6f47d004229687ca7f2588e4a22c93643254cca1fe42e"
-        },
-        {
-          "name": "_measure_cursor_components",
-          "module": "audit",
-          "lane": 5,
-          "start": 3988,
-          "end": 4008,
-          "kind": "FunctionDef",
-          "signature": "def _measure_cursor_components():",
-          "global_declarations": [],
-          "sha256": "cbd2f37af31dd43a832b7e31d72bcddc667444eb6f4e3520a2522f16447fa507"
-        },
-        {
-          "name": "_hermes_config",
-          "module": "audit",
-          "lane": 5,
-          "start": 4014,
-          "end": 4037,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_config(home: Path) -> dict:",
-          "global_declarations": [],
-          "sha256": "35d8e890a26b108c50fce633e028697e2b1390d8935cb8c4f17ed4bde974b7c5"
-        },
-        {
-          "name": "_hermes_config_fallback",
-          "module": "audit",
-          "lane": 5,
-          "start": 4040,
-          "end": 4093,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_config_fallback(text: str) -> dict:",
-          "global_declarations": [],
-          "sha256": "f5788c816339bf55b3df4aa5b09ac3f16d35bbbfa0be086ba19de4702abf9957"
-        },
-        {
-          "name": "_hermes_skill_inventory",
-          "module": "audit",
-          "lane": 5,
-          "start": 4096,
-          "end": 4147,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_skill_inventory(home: Path, cfg: dict | None = None) -> dict[str, list[dict]]:",
-          "global_declarations": [],
-          "sha256": "1132a0d9022a284d742e85aaae54c05ff523a3840ec0c757cb67dcb2a39b94ab"
-        },
-        {
-          "name": "_hermes_mcp_inventory",
-          "module": "audit",
-          "lane": 5,
-          "start": 4150,
-          "end": 4168,
-          "kind": "FunctionDef",
-          "signature": "def _hermes_mcp_inventory(cfg: dict) -> list[dict]:",
-          "global_declarations": [],
-          "sha256": "857e194b4b54c8045212cd2c51df42c367a8b741c29ac7cc36b54531b4bae84b"
-        },
-        {
-          "name": "_measure_hermes_components",
-          "module": "audit",
-          "lane": 5,
-          "start": 4171,
-          "end": 4269,
-          "kind": "FunctionDef",
-          "signature": "def _measure_hermes_components():",
-          "global_declarations": [],
-          "sha256": "b5c9621eb484c4cbcf80b1dc022da402c3eaed787975acc595936811b042954b"
-        },
-        {
-          "name": "_measure_antigravity_components",
-          "module": "audit",
-          "lane": 5,
-          "start": 4272,
-          "end": 4320,
-          "kind": "FunctionDef",
-          "signature": "def _measure_antigravity_components():",
-          "global_declarations": [],
-          "sha256": "1d9887a709037d0a55f7fb14b9eabf232d60c05ae82d99cb7f4e53045f6f0fd2"
-        },
-        {
           "name": "calculate_totals",
           "module": "audit",
           "lane": 5,
@@ -11817,55 +10359,6 @@
           "signature": "def effective_compact_window(model, env=None, settings=None):",
           "global_declarations": [],
           "sha256": "2c271b67a4e92ec5a7bf680e86adcd25f8bce2a43f1f532e3d32e8089171edf2"
-        },
-        {
-          "name": "_read_codex_config",
-          "module": "audit",
-          "lane": 5,
-          "start": 4832,
-          "end": 4850,
-          "kind": "FunctionDef",
-          "signature": "def _read_codex_config() -> dict:",
-          "global_declarations": [
-            {
-              "line": 1,
-              "text": "global _codex_config_cache"
-            }
-          ],
-          "sha256": "7a44ab7c0b2e777aa9596d84543ec1b21fc5a505aeca3329adba09d5540d9576"
-        },
-        {
-          "name": "_codex_config_int",
-          "module": "audit",
-          "lane": 5,
-          "start": 4853,
-          "end": 4861,
-          "kind": "FunctionDef",
-          "signature": "def _codex_config_int(name: str) -> int | None:",
-          "global_declarations": [],
-          "sha256": "e0b21be2e7b0b95a3a9831dced46ae2881cf95a7efe3a6ae7af9ea960271d216"
-        },
-        {
-          "name": "_codex_config_model",
-          "module": "audit",
-          "lane": 5,
-          "start": 4864,
-          "end": 4866,
-          "kind": "FunctionDef",
-          "signature": "def _codex_config_model() -> str | None:",
-          "global_declarations": [],
-          "sha256": "2c906e036a4f40ad7150ba51928b837471faca284a6569f8880593b61b052c70"
-        },
-        {
-          "name": "_latest_codex_logged_context_window",
-          "module": "audit",
-          "lane": 5,
-          "start": 4869,
-          "end": 4904,
-          "kind": "FunctionDef",
-          "signature": "def _latest_codex_logged_context_window() -> tuple[int | None, str | None]:",
-          "global_declarations": [],
-          "sha256": "4e2b8cc734770005e79a87a2bf3603ab789cec839d07d37a78a95dadb2153b5e"
         },
         {
           "name": "detect_context_window",
@@ -12117,28 +10610,6 @@
           "signature": "def full_report():",
           "global_declarations": [],
           "sha256": "d52dae373d94b4ea17d1e21f7a3bbcda77657b6ec39b157ffe0a6a9a88854bbf"
-        },
-        {
-          "name": "_generate_codex_auto_recommendations",
-          "module": "audit",
-          "lane": 5,
-          "start": 10232,
-          "end": 10377,
-          "kind": "FunctionDef",
-          "signature": "def _generate_codex_auto_recommendations(components, trends=None, days=30):",
-          "global_declarations": [],
-          "sha256": "4bbfc8b50ab7c8f9e343c834a6d4bc99ebca8189ab339697e60933e46298b07c"
-        },
-        {
-          "name": "_generate_foreign_auto_recommendations",
-          "module": "audit",
-          "lane": 5,
-          "start": 10380,
-          "end": 10492,
-          "kind": "FunctionDef",
-          "signature": "def _generate_foreign_auto_recommendations(components, trends=None, days=30):",
-          "global_declarations": [],
-          "sha256": "09389b33d06db81df9229c26604f3a44ecff7eb2455f593125bea06d0f0ee00b"
         },
         {
           "name": "_is_own_tool_skill",
@@ -12430,14 +10901,12 @@
       "retained_symbols": [],
       "dispatch": null,
       "inherited_canaries": [
-        "_read_codex_config"
+        "detect_context_window"
       ],
       "owned_existing_tests": [
         "tests/test_agent_scan_dirs.py",
         "tests/test_claude_md_aggregation.py",
-        "tests/test_cloud_kit.py",
         "tests/test_context_window_for_model_str.py",
-        "tests/test_devin_lifecycle_matrix.py",
         "tests/test_doctor_hook_source_label.py",
         "tests/test_false_success.py",
         "tests/test_git_context_no_window.py",
@@ -12783,39 +11252,6 @@
           "sha256": "19eeccdff546cecf564cfed40303996cd14d9ca2ad5c385bce6c4c442bd5736d"
         },
         {
-          "name": "_codex_identity_reason",
-          "module": "quality_archive",
-          "lane": 6,
-          "start": 41220,
-          "end": 41225,
-          "kind": "FunctionDef",
-          "signature": "def _codex_identity_reason():",
-          "global_declarations": [],
-          "sha256": "bd38dbfaf15e9c6c59dae7f39834bffc23cb781c10047fff2a2b74c265c4637b"
-        },
-        {
-          "name": "_codex_thread_resolution",
-          "module": "quality_archive",
-          "lane": 6,
-          "start": 41228,
-          "end": 41249,
-          "kind": "FunctionDef",
-          "signature": "def _codex_thread_resolution():",
-          "global_declarations": [],
-          "sha256": "9416e5c1c938dd7841a8b1c40fac81bf0d26eb5409748827bc0b0600f3a4fccf"
-        },
-        {
-          "name": "_codex_unresolved_message",
-          "module": "quality_archive",
-          "lane": 6,
-          "start": 41252,
-          "end": 41257,
-          "kind": "FunctionDef",
-          "signature": "def _codex_unresolved_message(res):",
-          "global_declarations": [],
-          "sha256": "c9c1028b017db042f5b2a114f7399ab71ca12dc7f201ed282ad82e47ad36abdf"
-        },
-        {
           "name": "_current_jsonl_for_hook",
           "module": "quality_archive",
           "lane": 6,
@@ -13034,17 +11470,6 @@
           "signature": "def _archived_response_hash(entry_path):",
           "global_declarations": [],
           "sha256": "71c8da14e3f50f9c8b46372e196f7a7d678849cf1bc93bc05d3ad061ab5a8128"
-        },
-        {
-          "name": "_codex_backfill_tool_archive",
-          "module": "quality_archive",
-          "lane": 6,
-          "start": 43221,
-          "end": 43367,
-          "kind": "FunctionDef",
-          "signature": "def _codex_backfill_tool_archive(filepath=None, session_id=None, max_outputs=20):",
-          "global_declarations": [],
-          "sha256": "889a5ea2165560bb20a6cc4cca1ce61cdf0a1df430981b491c8a2371a2765add"
         },
         {
           "name": "_merge_char_ranges",
@@ -13597,17 +12022,6 @@
           "sha256": "07db390a8eebdd3bd647a5208092e6cd7a846119b2ba244df89237a5d232c03d"
         },
         {
-          "name": "_emit_codex_session_start",
-          "module": "continuity",
-          "lane": 6,
-          "start": 46026,
-          "end": 46029,
-          "kind": "FunctionDef",
-          "signature": "def _emit_codex_session_start(text):",
-          "global_declarations": [],
-          "sha256": "0a4ae9a8b32d11df0b4dd20de22a2dae7c9be31558c52979083f8de1151d332c"
-        },
-        {
           "name": "_sanitize_hook_output_payload",
           "module": "continuity",
           "lane": 6,
@@ -13793,17 +12207,6 @@
           "signature": "def checkpoint_relevance_score(text, checkpoint_path, pool=None, cwd=None):",
           "global_declarations": [],
           "sha256": "934605bf5c519cb38101dcfdc807970787e3cb7f0853a960a89796448a9a0d33"
-        },
-        {
-          "name": "codex_prompt_hints",
-          "module": "continuity",
-          "lane": 6,
-          "start": 47080,
-          "end": 47090,
-          "kind": "FunctionDef",
-          "signature": "def codex_prompt_hints(prompt_text=\"\", session_id=None, cwd=None, max_age_minutes=60 * 24 * 7):",
-          "global_declarations": [],
-          "sha256": "306ac2228ad4743d1eefa034947e002704011b168c34c92ddfc4449681ee46cc"
         },
         {
           "name": "_extract_session_id_from_prompt",
@@ -15167,14 +13570,10 @@
         "tests/test_checkpoint_pointer.py",
         "tests/test_checkpoint_retention.py",
         "tests/test_checkpoint_task_state.py",
-        "tests/test_codex_continue_to.py",
-        "tests/test_codex_sessionstart_json_contract.py",
         "tests/test_cold_resume_safety.py",
         "tests/test_continuity_scoping.py",
         "tests/test_cowork_once_per_session_guard.py",
-        "tests/test_devin_closedset.py",
-        "tests/test_hermes_context_windows.py",
-        "tests/test_hermes_session_occupancy.py",
+        "tests/test_exit_cleanup.py",
         "tests/test_history_locks.py",
         "tests/test_hook_entry_budgets.py",
         "tests/test_i18n_continuity.py",
@@ -16602,13 +15001,11 @@
         "tests/test_cleanup_command.py",
         "tests/test_cleanup_surgical_removal.py",
         "tests/test_concurrency_perf_hardening.py",
-        "tests/test_copilot_session_end_hook.py",
         "tests/test_daemon_measure_py_resolution.py",
         "tests/test_daemon_restart_reap.py",
         "tests/test_daemon_threading.py",
         "tests/test_daemon_uninstall_identity_sweep.py",
         "tests/test_dashboard_regen_reject_log.py",
-        "tests/test_hotpath_runtime_cache.py",
         "tests/test_kill_stale_fail_closed.py",
         "tests/test_launchd_no_churn.py",
         "tests/test_reject_log_throttle.py",
@@ -16693,28 +15090,6 @@
           "signature": "def _sanitize_dashboard_paths(data):",
           "global_declarations": [],
           "sha256": "c44cf90b2bff4832db16cc2808ee038d77514f38ce500a0d208fd0ed55e21216"
-        },
-        {
-          "name": "_codex_state_summary",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7167,
-          "end": 7235,
-          "kind": "FunctionDef",
-          "signature": "def _codex_state_summary():",
-          "global_declarations": [],
-          "sha256": "26168b9713242e25822189219a4e48fbcc6ccdb2e051e96752422413f2e95928"
-        },
-        {
-          "name": "codex_state_report",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7238,
-          "end": 7305,
-          "kind": "FunctionDef",
-          "signature": "def codex_state_report(as_json=False):",
-          "global_declarations": [],
-          "sha256": "701e6ebccad0820e7a9fedae1cf77e992a10c9bcb3cae7e78effd0d15163f7e0"
         },
         {
           "name": "generate_dashboard",
@@ -16805,149 +15180,6 @@
           "sha256": "a50447eb3a64ef6b272a5857b5189528781d4d83e563713b707903a947e937e0"
         },
         {
-          "name": "_collect_codex_hook_status_for_dashboard",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7654,
-          "end": 7725,
-          "kind": "FunctionDef",
-          "signature": "def _collect_codex_hook_status_for_dashboard():",
-          "global_declarations": [],
-          "sha256": "114f72e7c9ac9292342b43b4dbdbc87c1e97da343ebdb81cdb818c040a870fa5"
-        },
-        {
-          "name": "_collect_copilot_hook_status_for_dashboard",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7728,
-          "end": 7789,
-          "kind": "FunctionDef",
-          "signature": "def _collect_copilot_hook_status_for_dashboard():",
-          "global_declarations": [],
-          "sha256": "5fff1b3be51260181923079c26710503071799a5d701c53037d396dc80202b54"
-        },
-        {
-          "name": "_collect_cursor_hook_status_for_dashboard",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7792,
-          "end": 7842,
-          "kind": "FunctionDef",
-          "signature": "def _collect_cursor_hook_status_for_dashboard():",
-          "global_declarations": [],
-          "sha256": "32b53784c6802beff046670af982417d7490d2efe67c1219f8987707e59e8393"
-        },
-        {
-          "name": "_collect_grok_hook_status_for_dashboard",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7845,
-          "end": 7891,
-          "kind": "FunctionDef",
-          "signature": "def _collect_grok_hook_status_for_dashboard():",
-          "global_declarations": [],
-          "sha256": "9d8807d871de32b8bbfdfe1d9fac571c268affb9ec255a53da6ecf3845634d6a"
-        },
-        {
-          "name": "_collect_hermes_hook_status_for_dashboard",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7894,
-          "end": 7944,
-          "kind": "FunctionDef",
-          "signature": "def _collect_hermes_hook_status_for_dashboard():",
-          "global_declarations": [],
-          "sha256": "789b03f6dd7d0f9fc01d3da37af1772c88cfcceafbc6136b1bcd59e4b890ee71"
-        },
-        {
-          "name": "_collect_antigravity_hook_status_for_dashboard",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 7947,
-          "end": 8001,
-          "kind": "FunctionDef",
-          "signature": "def _collect_antigravity_hook_status_for_dashboard():",
-          "global_declarations": [],
-          "sha256": "0d494be8d9259f4e347980c754550c39abe8745a22bf80acc57d4c7bd29ff649"
-        },
-        {
-          "name": "_parse_skill_frontmatter",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8004,
-          "end": 8030,
-          "kind": "FunctionDef",
-          "signature": "def _parse_skill_frontmatter(path: Path) -> dict:",
-          "global_declarations": [],
-          "sha256": "8bd2e1d8d1ab11df7bf81bea53020c690d86234c34e46978c2ce14eb3c626c3d"
-        },
-        {
-          "name": "_collect_codex_skill_inventory",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8033,
-          "end": 8141,
-          "kind": "FunctionDef",
-          "signature": "def _collect_codex_skill_inventory(cfg: dict, *, project: Path) -> dict[str, list[dict]]:",
-          "global_declarations": [],
-          "sha256": "9a8c82fda1f67072cfb3145290d04423aa702950779a88056fb1f599ece88160"
-        },
-        {
-          "name": "_collect_codex_mcp_inventory",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8144,
-          "end": 8165,
-          "kind": "FunctionDef",
-          "signature": "def _collect_codex_mcp_inventory(cfg: dict) -> list[dict]:",
-          "global_declarations": [],
-          "sha256": "bc29ff06fdbb90738c42ee63db9ef2bbc2ce011ceab452c0877ed33e6cda225d"
-        },
-        {
-          "name": "_collect_codex_plugin_inventory",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8168,
-          "end": 8178,
-          "kind": "FunctionDef",
-          "signature": "def _collect_codex_plugin_inventory(cfg: dict) -> list[dict]:",
-          "global_declarations": [],
-          "sha256": "f14e66245b21ceef4a0f259bed7f55559e083b8539431bd7bb8bef423fb529bf"
-        },
-        {
-          "name": "_codex_config_path",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8181,
-          "end": 8182,
-          "kind": "FunctionDef",
-          "signature": "def _codex_config_path() -> Path:",
-          "global_declarations": [],
-          "sha256": "d0953246bd86471e12a18df34e22e9de4895079245d72e80b327b31d1175c90b"
-        },
-        {
-          "name": "_safe_codex_config_path",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8185,
-          "end": 8198,
-          "kind": "FunctionDef",
-          "signature": "def _safe_codex_config_path() -> Path:",
-          "global_declarations": [],
-          "sha256": "3099a6b20632da826b539f263ffb020c53132af98aa6111c298a17d8b9dee304"
-        },
-        {
-          "name": "_codex_config_lock",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8204,
-          "end": 8218,
-          "kind": "FunctionDef",
-          "signature": "@contextmanager\ndef _codex_config_lock():",
-          "global_declarations": [],
-          "sha256": "701429691f8c75f09538274853e6c454e90f0367b5ac64e84b862a26fc98b589"
-        },
-        {
           "name": "_skill_mgmt_lock",
           "module": "dashboard",
           "lane": 8,
@@ -16957,116 +15189,6 @@
           "signature": "@contextmanager\ndef _skill_mgmt_lock():",
           "global_declarations": [],
           "sha256": "4780958b04f59e54ac0d3ff9abd30d1cca04b053ce0b1abf26ba9dec1acaaa33"
-        },
-        {
-          "name": "_write_codex_config",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8240,
-          "end": 8245,
-          "kind": "FunctionDef",
-          "signature": "def _write_codex_config(text: str) -> None:",
-          "global_declarations": [],
-          "sha256": "cfd464cd6f031e2c5f0aa638c72a47ae8966d378a8b8f7108f6ddc5c555282df"
-        },
-        {
-          "name": "_toml_string",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8248,
-          "end": 8249,
-          "kind": "FunctionDef",
-          "signature": "def _toml_string(value: str) -> str:",
-          "global_declarations": [],
-          "sha256": "9d4d6801ebfe7a6543d33f9b3a162e424e308177c8e197cf3dd405000a987126"
-        },
-        {
-          "name": "_set_toml_key",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8252,
-          "end": 8257,
-          "kind": "FunctionDef",
-          "signature": "def _set_toml_key(block: str, key: str, value: str) -> str:",
-          "global_declarations": [],
-          "sha256": "b8c624fba3e7bb2c608554c598ace73f0df86c8a83c78aae59b07029ec297a9a"
-        },
-        {
-          "name": "_iter_toml_array_table_spans",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8260,
-          "end": 8265,
-          "kind": "FunctionDef",
-          "signature": "def _iter_toml_array_table_spans(text: str, header: str):",
-          "global_declarations": [],
-          "sha256": "bb2b849a4a2f04e8c6c088f4facaac754de33f655a59409eeeae70475d32d014"
-        },
-        {
-          "name": "_decode_toml_string",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8268,
-          "end": 8275,
-          "kind": "FunctionDef",
-          "signature": "def _decode_toml_string(raw: str) -> str:",
-          "global_declarations": [],
-          "sha256": "07bccfa3a1a26974a55ae195b538c324d016ef8373d8c00fe2ec6c670f128cbd"
-        },
-        {
-          "name": "_codex_skill_target",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8278,
-          "end": 8295,
-          "kind": "FunctionDef",
-          "signature": "def _codex_skill_target(raw_path: str | None = None, name: str | None = None) -> Path | None:",
-          "global_declarations": [],
-          "sha256": "25d86fafaece108f7d82855b134809add53a7e313c532930c22b4923ca1fd750"
-        },
-        {
-          "name": "_manage_codex_skill",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8298,
-          "end": 8332,
-          "kind": "FunctionDef",
-          "signature": "def _manage_codex_skill(action: str, *, raw_path: str | None = None, name: str | None = None) -> bool:",
-          "global_declarations": [],
-          "sha256": "a34a1c3a0053d8cf3bfe704c7d944b99274be4c0bd51ff1fdb4f8d4d74b1926f"
-        },
-        {
-          "name": "_toml_table_header_variants",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8335,
-          "end": 8338,
-          "kind": "FunctionDef",
-          "signature": "def _toml_table_header_variants(prefix: str, name: str) -> list[str]:",
-          "global_declarations": [],
-          "sha256": "96600ee109a1e03cc438bd86d933062aa314c58d6b79d0cb782b652111c15206"
-        },
-        {
-          "name": "_set_codex_named_table_enabled",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8341,
-          "end": 8359,
-          "kind": "FunctionDef",
-          "signature": "def _set_codex_named_table_enabled(prefix: str, name: str, enabled: bool) -> bool:",
-          "global_declarations": [],
-          "sha256": "f04d5bc970f1d5bd7745de70cc45955960f0fe476b5811026863443c936c3f17"
-        },
-        {
-          "name": "_manage_codex_mcp",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8362,
-          "end": 8363,
-          "kind": "FunctionDef",
-          "signature": "def _manage_codex_mcp(action: str, name: str) -> bool:",
-          "global_declarations": [],
-          "sha256": "7fd88bf11ca8437b6bffaa447d75b4fa62ce5b593663bbd888e63dd6548a033f"
         },
         {
           "name": "_collect_management_data",
@@ -17122,17 +15244,6 @@
           "signature": "def _manage_mcp(action, name):",
           "global_declarations": [],
           "sha256": "24c3cf3b1a6900f9c73218bf631c69a4af5231c8ddaa592de37e8695f4c646a5"
-        },
-        {
-          "name": "_codex_memory_review_data",
-          "module": "dashboard",
-          "lane": 8,
-          "start": 8905,
-          "end": 8920,
-          "kind": "FunctionDef",
-          "signature": "def _codex_memory_review_data(mem):",
-          "global_declarations": [],
-          "sha256": "f31175f531588631df4d212b14b5b856807141d98c81d9d6e039796c04f8b53d"
         },
         {
           "name": "generate_standalone_dashboard",
@@ -18879,14 +16990,10 @@
         "_settings_lock"
       ],
       "owned_existing_tests": [
-        "tests/test_antigravity_doctor.py",
         "tests/test_custom_redaction_patterns.py",
         "tests/test_dashboard_populations.py",
         "tests/test_ensure_health_quality_cache.py",
         "tests/test_fleet_pricing_and_serve.py",
-        "tests/test_grok_adapter.py",
-        "tests/test_hermes_fleet.py",
-        "tests/test_hermes_profiles.py",
         "tests/test_hook_launcher_failopen_guard.py",
         "tests/test_lease_denial_logging.py",
         "tests/test_opener_injection.py",
@@ -18909,16 +17016,6 @@
     {
       "file": "tests/test_cleanup_does_not_latch_daemon_optout.py",
       "line": 114,
-      "helper": "measure_source"
-    },
-    {
-      "file": "tests/test_codex_goal_scoping.py",
-      "line": 838,
-      "helper": "measure_source"
-    },
-    {
-      "file": "tests/test_codex_goal_scoping.py",
-      "line": 1108,
       "helper": "measure_source"
     },
     {
@@ -19029,16 +17126,6 @@
     {
       "file": "tests/test_heal_hardening.py",
       "line": 73,
-      "helper": "measure_source"
-    },
-    {
-      "file": "tests/test_hermes_parity.py",
-      "line": 674,
-      "helper": "measure_source"
-    },
-    {
-      "file": "tests/test_hermes_parity.py",
-      "line": 928,
       "helper": "measure_source"
     },
     {
@@ -19154,11 +17241,6 @@
     {
       "file": "tests/test_retention_contract.py",
       "line": 230,
-      "helper": "measure_source"
-    },
-    {
-      "file": "tests/test_rollup_deadline.py",
-      "line": 195,
       "helper": "measure_source"
     },
     {
@@ -19399,31 +17481,6 @@
       "helper": "exec_source_module"
     },
     {
-      "file": "tests/test_cloud_parity.py",
-      "line": 375,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_cloud_parity.py",
-      "line": 406,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_codex_install_issue_276.py",
-      "line": 202,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_codex_shell_neutral_hooks_278.py",
-      "line": 32,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_codex_shell_neutral_hooks_278.py",
-      "line": 448,
-      "helper": "exec_source_module"
-    },
-    {
       "file": "tests/test_cold_compile_gate.py",
       "line": 46,
       "helper": "exec_source_module"
@@ -19439,11 +17496,6 @@
       "helper": "exec_source_module"
     },
     {
-      "file": "tests/test_cowork_collector.py",
-      "line": 61,
-      "helper": "exec_source_module"
-    },
-    {
       "file": "tests/test_daemon_sweep_hardening.py",
       "line": 50,
       "helper": "exec_source_module"
@@ -19456,11 +17508,6 @@
     {
       "file": "tests/test_dashboard_live_runway.py",
       "line": 51,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_devin_closedset.py",
-      "line": 161,
       "helper": "exec_source_module"
     },
     {
@@ -19481,31 +17528,6 @@
     {
       "file": "tests/test_git_context_no_window.py",
       "line": 24,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_grok_adapter.py",
-      "line": 645,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_hermes_context_fill_nudge.py",
-      "line": 41,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_hermes_context_fill_nudge.py",
-      "line": 210,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_hermes_context_fill_nudge.py",
-      "line": 294,
-      "helper": "exec_source_module"
-    },
-    {
-      "file": "tests/test_hermes_parity.py",
-      "line": 76,
       "helper": "exec_source_module"
     },
     {

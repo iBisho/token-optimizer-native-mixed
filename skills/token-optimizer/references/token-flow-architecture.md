@@ -545,8 +545,6 @@ Skills inject `name` + `description` into always-on context every turn (progress
 
 Do NOT relabel `disable-model-invocation` as "name-only" — that term is Claude Code's `skillOverrides` state (name kept), and `disable-model-invocation` hides the name too. Keep skills whose value is proactive auto-triggering on the default `"on"`.
 
-**Cross-harness caveat**: both levers are **Claude-Code-specific**. Codex / OpenCode / Copilot skills keep `name` + `description` resident regardless; there is no per-skill "hide description" toggle there (the equivalent is a different primitive — a command / prompt-file — or a full disable via `[[skills.config]] enabled = false` on Codex). Other harnesses ignore the unknown frontmatter key (harmless, not an error).
-
 ### Compact Instructions Section in CLAUDE.md
 
 CLAUDE.md can include a section that guides what gets preserved during context compaction. This influences what survives /compact and auto-compact.

@@ -101,7 +101,7 @@
   <g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.8059;0.8162;0.9765;0.9897;1" dur="34s" repeatCount="indefinite"/>
     <line x1="28" y1="372" x2="640" y2="372" stroke="#45475a" stroke-width="0.5"/>
     <text x="28" y="400" fill="#a6adc8" font-family="'SF Mono','Fira Code','Cascadia Code','Consolas',monospace" font-size="14" xml:space="preserve">1,698 sessions &#xB7; dashboard updates itself after every session</text>
-    <text x="28" y="432" fill="#a6e3a1" font-family="'SF Mono','Fira Code','Cascadia Code','Consolas',monospace" font-size="14" font-weight="bold" xml:space="preserve">Works on Claude Code, Codex, Cursor, Copilot and six more.</text>
+    <text x="28" y="432" fill="#a6e3a1" font-family="'SF Mono','Fira Code','Cascadia Code','Consolas',monospace" font-size="14" font-weight="bold" xml:space="preserve">Works on Claude Code, Cowork, cloud and Desktop.</text>
   </g>
   <rect x="28" y="452" width="9" height="16" fill="#89b4fa"><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.4;0.5;1" dur="1s" repeatCount="indefinite"/></rect>
   <text x="14" y="506" fill="#a6adc8" font-family="'SF Mono','Fira Code','Cascadia Code','Consolas',monospace" font-size="12">Opus 5.5 | my-project</text>

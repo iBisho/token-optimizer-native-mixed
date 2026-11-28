@@ -1,7 +1,7 @@
 """The launcher runs under ``set -e`` but must never abort before it execs.
 
 HOOK-SAFETY (see the end of hooks/python-launcher.sh): a hook must not exit
-non-zero, because Claude Code and Codex treat a failing PreToolUse hook as a
+non-zero, because Claude Code treats a failing PreToolUse hook as a
 tool-blocking failure. Two paths could still abort the launcher before ``exec``:
 
 * ``rm`` in ``_prune_interpreter_cache`` failing (a record held by antivirus,

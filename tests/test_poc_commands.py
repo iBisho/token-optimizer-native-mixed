@@ -29,9 +29,6 @@ REGISTRATION_LISTS = (
     "hooks/module_runner.py",
     "scripts/check_measure_split_payload.py",
     "skills/token-optimizer/scripts/_measure/__init__.py",
-    "skills/token-optimizer/scripts/hermes_doctor.py",
-    "skills/token-optimizer/scripts/hermes_install.py",
-    "skills/token-optimizer/scripts/codex_doctor.py",
     "skills/token-optimizer/scripts/cloud_kit.py",
 )
 

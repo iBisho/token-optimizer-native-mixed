@@ -219,7 +219,7 @@ def _error_env(home, snapshot):
             'LOCALAPPDATA': str(home / 'AppData/Local'), 'APPDATA': str(home / 'AppData/Roaming'),
             'XDG_CONFIG_HOME': str(home / '.config'), 'XDG_CACHE_HOME': str(home / '.cache'),
             'XDG_DATA_HOME': str(home / '.local/share'), 'XDG_STATE_HOME': str(home / '.local/state'),
-            'CLAUDE_CONFIG_DIR': str(home / '.claude'), 'CODEX_HOME': str(home / '.codex'),
+            'CLAUDE_CONFIG_DIR': str(home / '.claude'),
             'TOKEN_OPTIMIZER_SNAPSHOT_DIR': str(snapshot), 'TOKEN_OPTIMIZER_RUNTIME': 'claude',
             'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1'}
 
@@ -329,15 +329,6 @@ def test_moved_bodies_read_rebound_constants_and_modules(m, monkeypatch):
     broken = Mock(side_effect=sqlite3.OperationalError('fixture'))
     monkeypatch.setattr(m, 'sqlite3', Mock(Error=sqlite3.Error))
     assert m._upgrade_meta_set(Mock(execute=broken), 'k', 'v') is None
-
-
-def test_hermes_rollup_globals_written_by_dispatch_are_read_from_facade(m):
-    text = (PACKAGE / 'sessions.py').read_text(encoding='utf-8')
-    assert '_measure_facade.__dict__.get("_HERMES_ROLLUP_CONTEXT", {})' in text
-    assert '_measure_facade.__dict__.get("_HERMES_ROLLUP_SKILLS", {})' in text
-    cli = (PACKAGE / 'cli.py').read_text(encoding='utf-8')
-    assert '_measure_facade._HERMES_ROLLUP_CONTEXT = ' in cli
-    assert '_measure_facade._HERMES_ROLLUP_SKILLS = ' in cli
 
 
 def test_exports_keep_facade_identity(m):

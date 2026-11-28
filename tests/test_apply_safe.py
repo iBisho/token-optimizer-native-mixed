@@ -118,7 +118,6 @@ def overlaps(tmp_path, monkeypatch):
     monkeypatch.setattr(measure, 'CLAUDE_DIR', root)
     monkeypatch.setattr(measure, 'SETTINGS_PATH', root / 'settings.json')
     monkeypatch.setattr(measure, 'SNAPSHOT_DIR', root / 'snapshot')
-    monkeypatch.setattr(measure, '_is_foreign_runtime', lambda: False)
     monkeypatch.setattr(measure, 'estimate_tokens_from_frontmatter', lambda _: 100)
     return local
 

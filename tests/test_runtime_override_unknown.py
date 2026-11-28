@@ -19,26 +19,20 @@ def _reset_warned(monkeypatch):
     runtime_env.detect_runtime.cache_clear()
 
 
-def test_unknown_override_warns_once_on_stderr_and_falls_back(monkeypatch, capsys):
-    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "pi")
-    monkeypatch.setenv("CODEX_HOME", "/nonexistent-codex-home")
-    assert runtime_env.detect_runtime() == "codex"
+@pytest.mark.parametrize("value", ["codex", "pi", "hermes"])
+def test_unknown_override_warns_once_on_stderr_and_stays_claude(monkeypatch, capsys, value):
+    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", value)
+    assert runtime_env.detect_runtime() == "claude"
     err = capsys.readouterr().err
-    assert "TOKEN_OPTIMIZER_RUNTIME" in err and "'pi'" in err
-    assert "claude" in err and "codex" in err  # lists the accepted values
+    assert "TOKEN_OPTIMIZER_RUNTIME" in err and repr(value) in err
+    assert "claude" in err  # lists the accepted values
     runtime_env.detect_runtime.cache_clear()
-    runtime_env.detect_runtime()
+    assert runtime_env.detect_runtime() == "claude"
     assert capsys.readouterr().err == ""  # once per process, even past the cache
 
 
-def test_pi_warning_points_at_pi_home(monkeypatch, capsys):
-    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "pi")
-    runtime_env.detect_runtime()
-    assert "TOKEN_OPTIMIZER_PI_HOME" in capsys.readouterr().err
-
-
-@pytest.mark.parametrize("value", ["", "  ", "claude", "CODEX"])
+@pytest.mark.parametrize("value", ["", "  ", "claude", "CLAUDE"])
 def test_valid_or_empty_override_is_silent(monkeypatch, capsys, value):
     monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", value)
-    runtime_env.detect_runtime()
+    assert runtime_env.detect_runtime() == "claude"
     assert capsys.readouterr().err == ""

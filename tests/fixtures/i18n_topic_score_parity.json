@@ -46,7 +46,7 @@
     "prompt": "кот мир",
     "checkpoint": "кот мир",
     "expect_match": true,
-    "why": "Synthetic short Cyrillic topic words are retained in Python, OpenClaw and OpenCode; the previous CJK-only floor discarded both and produced no match."
+    "why": "Synthetic short Cyrillic topic words are retained in Python; the previous CJK-only floor discarded both and produced no match."
   },
   {
     "name": "fullwidth_latin_in_japanese",

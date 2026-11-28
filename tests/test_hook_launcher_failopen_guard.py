@@ -45,9 +45,9 @@ def test_every_launcher_command_is_guarded(hooks_path):
     cmds = _launcher_commands(hooks_path)
     assert cmds, f"no launcher commands found in {hooks_path}"
     for cmd in cmds:
-        # Two fail-open shapes are valid: the simple guard (Claude/Cowork, where
-        # ${CLAUDE_PLUGIN_ROOT} tracks the live version) and the Codex mirror's
-        # runtime version-resolver (prefer the root, else scan for the newest dir).
+        # Two fail-open shapes are valid: the simple guard (where
+        # ${CLAUDE_PLUGIN_ROOT} tracks the live version) and the runtime
+        # version-resolver (prefer the root, else scan for the newest dir).
         guarded = '[ -r "$L" ]' in cmd
         resolver = 'sort -V' in cmd and '[ -r "$D/hooks/python-launcher.sh" ]' in cmd
         assert guarded or resolver, (
@@ -57,9 +57,8 @@ def test_every_launcher_command_is_guarded(hooks_path):
 
 def test_every_manifest_uses_runtime_resolver():
     """Every plugin manifest must self-heal mid-session (resolve the newest
-    version dir per call): Codex pins ${CLAUDE_PLUGIN_ROOT} to the session's
-    plugin version, and a Claude Code update can delete the loaded version dir
-    under a running session too (5.13.51)."""
+    version dir per call): a Claude Code update can delete the loaded version
+    dir under a running session (5.13.51)."""
     for tree in ("hooks",):
         for cmd in _launcher_commands(REPO / tree / "hooks.json"):
             assert 'sort -V' in cmd and 'ls -d' in cmd, f"{tree} command lost its resolver:\n{cmd}"

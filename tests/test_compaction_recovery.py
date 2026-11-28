@@ -834,17 +834,3 @@ def test_advisory_sidecar_current_window_and_validity(
     assert checkpoints[0]["created"].timestamp() == pytest.approx(now - age, rel=0, abs=0.000001)
     assert mod._checkpoint_has_restorable_body(cp) is body_ok
     assert mod._session_has_current_checkpoint(query_sid, _advisory_qdata()) is expected
-
-
-@pytest.mark.parametrize("tail,expected", [
-    ({"type": "event_msg", "payload": {"type": "user_message", "message": "Continue fixture"}}, True),
-    ({"type": "event_msg", "payload": {"type": "task_complete"}}, True),
-    ({"type": "response_item", "payload": {"type": "function_call_output", "call_id": "x", "output": "ok"}}, False),
-    ({"type": "event_msg", "payload": {"type": "agent_message", "message": "Working"}}, False),
-])
-def test_codex_safe_pause_uses_prompt_or_completed_turn(m, tmp_path, tail, expected):
-    mod, *_ = m
-    rows = [{"type": "session_meta", "payload": {"id": "fixture-codex"}},
-            {"type": "event_msg", "payload": {"type": "user_message", "message": "Start fixture"}}, tail]
-    qd = mod.codex_session.parse_jsonl_for_quality(_write_jsonl(tmp_path / "codex.jsonl", rows))
-    assert qd.get("safe_pause") is expected

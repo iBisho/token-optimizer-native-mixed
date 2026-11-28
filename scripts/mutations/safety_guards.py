@@ -41,14 +41,6 @@ MUTATIONS += [
      [("    if not module_name.isidentifier():\n        return 0\n", "")]),
 ]
 
-MUTATIONS += [
-    ("Copilot bridge auto-approves every rewritten command",
-     ["tests/test_no_hook_auto_approve.py::test_copilot_bridge_does_not_approve_destructive_commands"],
-     "skills/token-optimizer/scripts/copilot_hook_bridge.py",
-     [("    if caps.get(CAP_ALLOW) and _bash_hook._is_auto_approvable(command):",
-       "    if caps.get(CAP_ALLOW):")]),
-]
-
 RUNNER = "hooks/module_runner.py"
 COLD = "tests/test_cold_compile_gate.py"
 RECONCILE = "skills/token-optimizer/scripts/install_reconcile.py"

@@ -202,19 +202,18 @@ def _read_hook_input() -> dict:
 
 
 def _harness_only_context() -> bool:
-    """Require remote/container evidence or Codex, not an ambiguous harness tag."""
+    """Require remote/container evidence, not an ambiguous harness tag."""
     container_id = os.environ.get("CLAUDE_CODE_CONTAINER_ID", "").strip()
     # Align with runtime_env._truthy_env, which accepts 1/true/yes/on
     # (case-insensitive). false/0/off/empty stay False. Do NOT treat a generic
-    # AI_AGENT=claude-code_*_harness tag as harness evidence (Cowork is gated
-    # by detect_runtime() == "codex" below, not by the harness tag).
+    # AI_AGENT=claude-code_*_harness tag as harness evidence.
     remote = os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() in {"1", "true", "yes", "on"}
     if container_id or remote:
         return True
     for name in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"):
         if "/plugins/synced/" in os.environ.get(name, "").replace("\\", "/"):
             return True
-    return measure.detect_runtime() == "codex"
+    return False
 
 
 def _quality_cache_is_missing(hook_input: dict) -> bool:
@@ -541,7 +540,7 @@ def _sub_compact_restore(hook_input: dict) -> None:
 
     Mirrors __main__ L40526: the --new-session-only --once-per-session copy
     checks-then-skips the marker, then runs compact_restore(new_session_only).
-    Under Codex/Cowork the raw stdout is captured and wrapped in the documented
+    Under Cowork the raw stdout is captured and wrapped in the documented
     additionalContext envelope (docs-grounding.md §1).
     """
     sid = hook_input.get("session_id")
@@ -550,8 +549,7 @@ def _sub_compact_restore(hook_input: dict) -> None:
     budget = _runner_budget(8)
     if budget < 0.1:
         return
-    _cw = measure.is_cowork()
-    if measure.detect_runtime() == "codex" or _cw:
+    if measure.is_cowork():
         buf = io.StringIO()
         with redirect_stdout(buf):
             measure.compact_restore(session_id=sid, new_session_only=True)

@@ -16,8 +16,6 @@ Safety contract:
 - NEVER delete without a backup first. If the backup dir is unwritable, abort
   the reconcile and warn, leaving state untouched.
 - No-op for normal single-install users (plugin cache only, no symlink).
-- No-op when running under a foreign runtime (detect_runtime() != "claude") so
-  OpenCode/Copilot sessions never touch ~/.claude.
 - Safe to call from the SessionStart ensure-health path: cheap, idempotent,
   never raises into the caller (errors are returned in the result dict).
 
@@ -296,11 +294,6 @@ def detect_and_reconcile(
         "canonical": None,
         "warnings": [],
     }
-
-    # Guard: foreign runtime must never touch ~/.claude.
-    if runtime != "claude":
-        result["reason"] = f"foreign runtime ({runtime}); not modifying ~/.claude"
-        return result
 
     home = claude_home_override if claude_home_override is not None else claude_home()
     skills_link = home / "skills" / _SKILL_DIR_NAME

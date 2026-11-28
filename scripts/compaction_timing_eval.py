@@ -32,7 +32,7 @@ ID_PATTERNS = {
     "group": re.compile(r"^group-[0-9a-f]{16,64}$"),
     "checkpoint": re.compile(r"^checkpoint-[0-9]{1,12}$"),
 }
-HOSTS = {"claude", "codex", "opencode", "openclaw", "hermes", "copilot", "cursor", "antigravity", "cowork", "grok", "pi"}
+HOSTS = {"claude", "cowork"}
 MAX_INPUT_BYTES = 10_000_000
 MAX_SESSIONS = 10_000
 MAX_CHECKPOINTS = 100_000

@@ -6,10 +6,8 @@ runs ``hooks/sessionstart_runner.py``, which imports ``measure.py`` once and
 runs all five subcommands in-process with per-subcommand failure isolation
 under ONE shared deadline.
 
-The bug: Codex enforces a hard 25s ceiling on SessionStart and killed the whole
-group ("hook timed out after 25s"). The five entries declared 15 + 20 + 20 + 10
-+ 20 = 85s and each re-spawned the launcher chain and re-imported the 1.9 MB
-measure.py.
+The bug: the five entries declared 15 + 20 + 20 + 10 + 20 = 85s and each
+re-spawned the launcher chain and re-imported the 1.9 MB measure.py.
 
 These tests pin the five deliverables:
   (a) ONE process replaces five -- hooks.json declares a single SessionStart
@@ -21,7 +19,7 @@ These tests pin the five deliverables:
   (d) The ONE shared deadline bounds total wall time: once it is exhausted the
       remaining subcommands are skipped instead of each getting a fresh timeout.
   (e) stdout ordering and shape are preserved (dispatch order; each unit intact;
-      the Codex/Cowork additionalContext envelope stays a single valid JSON
+      the Cowork additionalContext envelope stays a single valid JSON
       document even when both compact-restore subcommands fire).
 
 Run: python3 -m pytest tests/test_sessionstart_runner.py -q
@@ -89,8 +87,8 @@ def _sessionstart_commands():
 
 def test_sessionstart_is_a_single_consolidated_entry():
     """hooks.json must declare exactly ONE SessionStart command, pointing at the
-    runner. Five entries = five launcher chains = five measure.py imports = the
-    85s declared budget Codex killed at 25s."""
+    runner. Five entries = five launcher chains = five measure.py imports = an
+    85s declared budget."""
     commands = _sessionstart_commands()
     assert len(commands) == 1, (
         f"SessionStart must declare exactly ONE hook command, found "
@@ -118,16 +116,14 @@ def test_no_legacy_sessionstart_subcommand_survives_in_hooks_json():
     )
 
 
-def test_sessionstart_timeout_is_under_the_codex_ceiling():
-    """Codex hard-kills SessionStart at 25s. The declared timeout must sit under
-    it with room for the launcher/import spawn chain, and the runner's internal
+def test_sessionstart_timeout_is_bounded():
+    """The declared timeout stays at 20s or less, and the runner's internal
     shared deadline must sit under the declared timeout."""
     _matcher, hook = _sessionstart_commands()[0]
     timeout = hook.get("timeout")
     assert isinstance(timeout, int), "the consolidated entry must declare a timeout"
     assert timeout <= 20, (
-        f"declared timeout {timeout}s leaves no margin under Codex's hard 25s "
-        "SessionStart ceiling"
+        f"declared timeout {timeout}s exceeds the 20s SessionStart bound"
     )
     source = RUNNER.read_text(encoding="utf-8")
     assert "_RUNNER_TOTAL_BUDGET = 18.0" in source, (
@@ -576,9 +572,7 @@ def test_stdout_is_emitted_in_dispatch_order(monkeypatch, tmp_path):
     ``{"systemMessage": ...}`` JSON lines are user-facing (tax-free) and also
     feed the envelope, collapsing to ``payload["systemMessage"]`` with NO
     additionalContext. Their plain-text diagnostics go to the log file. The
-    stream is ONE JSON object (see tests/test_codex_sessionstart_json_contract.py:
-    Codex rejects a SessionStart stdout that starts with ``[``/``{`` and is not
-    a single valid document), so "order" is the order of the plain-text units
+    stream is ONE JSON object, so "order" is the order of the plain-text units
     INSIDE ``hookSpecificOutput.additionalContext``.
     """
     runner = _load_runner(monkeypatch, tmp_path)
@@ -647,51 +641,6 @@ def test_stdout_is_emitted_in_dispatch_order(monkeypatch, tmp_path):
     )
 
 
-def test_codex_compact_start_emits_one_valid_additional_context_envelope(
-    monkeypatch, tmp_path,
-):
-    """On Codex, compact restore emits one valid JSON envelope without a sibling hint."""
-    runner = _load_runner(monkeypatch, tmp_path)
-    _install_fake_deadline(monkeypatch, runner)
-    _calls, _marker_dir = _install_call_recorder(monkeypatch, runner, tmp_path)
-
-    monkeypatch.setattr(runner.measure, "detect_runtime", lambda: "codex")
-    monkeypatch.setattr(runner.measure, "is_cowork", lambda: False)
-    # Silent on the wrapped path: only compact-restore output is enveloped.
-    monkeypatch.setattr(runner.measure, "run_ensure_health", lambda: None)
-    monkeypatch.setattr(runner.measure, "quality_cache", lambda **kw: None)
-
-    def _compact_restore(**kw):
-        print("RESTORE-new-session" if kw.get("new_session_only") else "RESTORE-compact")
-
-    monkeypatch.setattr(runner.measure, "compact_restore", _compact_restore)
-    monkeypatch.setattr(
-        runner, "_read_hook_input",
-        lambda: {"session_id": "sess-ss-codex", "source": "compact",
-                 "hook_event_name": "SessionStart"},
-    )
-
-    import io as _io
-    from contextlib import redirect_stdout as _redirect
-
-    cap = _io.StringIO()
-    with _redirect(cap):
-        assert runner.main() == 0
-    out = cap.getvalue().strip()
-
-    objs = [json.loads(line) for line in out.splitlines() if line.strip()]
-    assert len(objs) == 1, (
-        f"Codex needs a single JSON document on SessionStart stdout, got "
-        f"{len(objs)}: {out!r}"
-    )
-    envelope = objs[0]["hookSpecificOutput"]
-    assert envelope["hookEventName"] == "SessionStart", (
-        "the envelope event must come from the firing hook's stdin payload"
-    )
-    ctx = envelope["additionalContext"]
-    assert "RESTORE-compact" in ctx and "RESTORE-new-session" not in ctx
-
-
 def test_clear_compacted_never_writes_to_stdout(monkeypatch, tmp_path, capsys):
     """read_cache --clear-compacted is stderr-only by design. Sharing one stdout
     stream, a stray print from it would corrupt the SessionStart context."""
@@ -731,16 +680,16 @@ def test_clear_compacted_never_writes_to_stdout(monkeypatch, tmp_path, capsys):
 
 _FRESH_MEASURE_MODULES = (
     "measure", "runtime_env", "plugin_env", "hook_io", "hook_runtime",
-    "codex_session", "read_cache",
+    "read_cache",
 )
 
 
 def _load_runner_fresh_measure(monkeypatch, tmp_path):
     """Load the runner against a FRESHLY imported measure.py so every
     import-time path global resolves under the tmp env. Nothing under the
-    host's ~/.claude is touched: HOME and CLAUDE_CONFIG_DIR point into tmp, the
-    runtime is foreign (run_ensure_health returns early at the
-    _is_foreign_runtime gate) and the daemon is disabled in config."""
+    host's ~/.claude is touched: HOME and CLAUDE_CONFIG_DIR point into tmp,
+    run_ensure_health's body (settings heal, detached installers) is stubbed
+    out, and the daemon is disabled in config."""
     saved = {k: sys.modules.get(k) for k in _FRESH_MEASURE_MODULES}
     for k in _FRESH_MEASURE_MODULES:
         sys.modules.pop(k, None)
@@ -759,10 +708,9 @@ def _load_runner_fresh_measure(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(REPO))
-    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "opencode")
+    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "claude")
     monkeypatch.setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", str(tmp_path / "state"))
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_CONTAINER_ID", raising=False)
 
@@ -771,6 +719,11 @@ def _load_runner_fresh_measure(monkeypatch, tmp_path):
     )
     mod = importlib.util.module_from_spec(spec)
     _split_exec_module(mod)
+    # These take no arguments, so they have no signature to drift; their bodies
+    # heal settings and spawn detached installer / daemon-revive children.
+    for name in ("run_ensure_health", "_ensure_health_daemon_revive_first",
+                 "_daemon_midsession_pulse"):
+        monkeypatch.setattr(mod.measure, name, lambda: None)
 
     def _restore():
         for k in _FRESH_MEASURE_MODULES:

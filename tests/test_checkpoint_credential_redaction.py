@@ -276,38 +276,6 @@ def test_context_intel_decisions_are_redacted(tmp_path, monkeypatch):
         store.close()
 
 
-def test_codex_backfill_archive_is_redacted(m, monkeypatch, tmp_path):
-    """_codex_backfill_tool_archive wrote raw tool output to tool-archive
-    JSON files — a token in command output landed on disk verbatim."""
-    mod, _cp, _t = m
-    archive_dir = tmp_path / "tool-archive" / "sess-x"
-    monkeypatch.setattr(mod, "_use_codex_session_adapter", lambda *a: True)
-    monkeypatch.setattr(mod, "_archive_dir_for_session", lambda sid: archive_dir)
-    secret = _j("sk-", "N" * 24)
-    monkeypatch.setattr(
-        mod.codex_session, "iter_tool_outputs",
-        lambda *a, **k: iter([{
-            "tool_use_id": "call_redact_1",
-            "tool_name": "shell",
-            "tool_type": "codex",
-            "command_or_path": f"curl -H 'Bearer {secret}' https://api.x",
-            "output": f"ok, token {secret} accepted; " + "pad " * 200,
-            "timestamp": "2026-10-10T00:00:00Z",
-        }]))
-    fake = tmp_path / "fake.jsonl"
-    fake.write_text("{}\n", encoding="utf-8")
-    n = mod._codex_backfill_tool_archive(
-        filepath=str(fake), session_id="sess-x")
-    assert n == 1
-    for f in archive_dir.iterdir():
-        text = f.read_text(encoding="utf-8")
-        assert secret not in text, f"{f.name} persisted the secret"
-    entry = json.loads(
-        (archive_dir / "call_redact_1.json").read_text(encoding="utf-8"))
-    assert "CREDENTIAL REDACTED" in entry["response"]
-    assert "CREDENTIAL REDACTED" in entry["command_or_path"]
-
-
 def test_redact_credentials_deep_covers_containers(m):
     """The deep pass itself: strings in dict keys, tuples, sets, and nested
     lists are all redacted; non-strings pass through untouched."""

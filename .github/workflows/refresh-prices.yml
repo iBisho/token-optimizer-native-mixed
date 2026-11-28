@@ -1,7 +1,8 @@
 name: Refresh model prices
 
-# Once a day, rebuild skills/token-optimizer/pricing/prices.json from
-# Anthropic's pricing page and the LiteLLM price feed. When prices changed,
+# Once a day, rebuild skills/token-optimizer/pricing/prices.json (Claude models
+# only) from Anthropic's pricing page, with the LiteLLM feed's Anthropic entries
+# as the fallback. When prices changed,
 # run the tests and open (or update) one review PR. Nothing is released
 # automatically. The plugin only reads the bundled file: no runtime network.
 on:

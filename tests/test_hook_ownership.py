@@ -1,6 +1,6 @@
 """Hook ownership: the ledger, its lock, recording failures, the fossil,
 setup_hook, smart-compact and cleanup paths, hook labels, interpreters,
-pasted starter entries, Codex context ownership and diagnostics echoes.
+pasted starter entries and diagnostics echoes.
 Each test asserts the safe outcome.
 
 Fixtures come from tests/test_hook_provenance.py.
@@ -410,84 +410,6 @@ def test_cleanup_removes_a_pre_ledger_new_session_restore(m, hp, installed):
     assert [h["command"] for groups in data["hooks"].values() for g in groups for h in g["hooks"]] == NEW_SESSION_USERS
 
 
-# --- Codex: our command is ours only in the entry we wrote it to -----------------
-
-from test_codex_hook_provenance import ci, chp, home, semver_root  # noqa: E402,F401
-
-
-def _codex_write(home, hooks):
-    path = home / "hooks.json"
-    path.write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
-    return path
-
-
-def test_codex_uninstall_keeps_our_command_copied_into_another_event(home, semver_root):
-    managed = ci._managed_hooks()
-    ours = managed["Stop"][0]["hooks"][0]["command"]
-    users = {"matcher": "UserMatcher", "hooks": [{"type": "command", "command": ours}]}
-    path = _codex_write(home, {"Stop": managed["Stop"], "Notification": [users]})
-    proof = ci._codex_proof(path)
-    assert proof.group_is_ours("Stop", managed["Stop"][0])
-    assert not proof.group_is_ours("Notification", users)
-    ci.uninstall(Path("."), is_global=True)
-    assert json.loads(path.read_text(encoding="utf-8"))["hooks"] == {"Notification": [users]}
-
-
-def test_codex_our_command_under_another_matcher_is_not_ours(home, semver_root):
-    group = json.loads(json.dumps(ci._managed_hooks()["Stop"][0]))
-    group["matcher"] = "mine"
-    path = _codex_write(home, {"Stop": [group]})
-    ci.install(Path("."), is_global=True, skip_compact_prompt=True)
-    stops = json.loads(path.read_text(encoding="utf-8"))["hooks"]["Stop"]
-    assert group in stops and len(stops) == 2  # the user's copy stays; ours is added
-
-
-def test_codex_command_only_record_proves_nothing(home, semver_root, hp):
-    """A ledger written before entries were recorded must not widen deletion."""
-    copied = ci._managed_hooks()["Stop"][0]["hooks"][0]["command"]
-    legacy = "python3 /legacy/token-optimizer/hooks/run.py hooks/stop_runner.py"
-    path = _codex_write(home, {"Notification": [{"hooks": [{"type": "command", "command": c}]}
-                                                for c in (copied, legacy)]})
-    ledger = ci._codex_proof(path).ledger_path
-    assert hp.record(ledger, path, [copied, legacy], "older-install")  # the "files" section
-    proof = ci._codex_proof(path)
-    assert not proof.owns(("Notification", "", "command", copied))
-    assert not proof.owns(("Notification", "", "command", legacy))
-    ci.uninstall(Path("."), is_global=True)
-    assert len(json.loads(path.read_text(encoding="utf-8"))["hooks"]["Notification"]) == 2
-
-
-def test_codex_install_records_entries_not_bare_commands(home, semver_root, hp):
-    ci.install(Path("."), is_global=True, skip_compact_prompt=True)
-    path = home / "hooks.json"
-    ledger, status = hp.load_ledger(ci._codex_proof(path).ledger_path)
-    assert status == "ok" and not ledger["files"]
-    data = json.loads(path.read_text(encoding="utf-8"))
-    present = {c for event, gs in data["hooks"].items() for g in gs for c in chp.contexts_in(event, g)}
-    assert set(ledger["contexts"][hp.settings_key(path)]) == {hp.context_digest(c) for c in present}
-
-
-def test_shipped_codex_templates_carry_their_entry(hp):
-    data = chp.shipped()
-    for key, templates in data["templates"].items():
-        assert templates and all(isinstance(t, list) and len(t) == 4 for t in templates), key
-
-
-# --- Codex: the ledger, its lock and its queue never land in a user's repo --------
-
-def test_codex_project_install_and_heal_leave_only_hooks_json_in_the_repo(home, semver_root, tmp_path, hp):
-    project = tmp_path / "repo"
-    project.mkdir()
-    ci.install(project, skip_compact_prompt=True)
-    path = project / ".codex" / "hooks.json"
-    ci.heal_quoted_launcher_commands([path])  # seeds the ledger on every run
-    ci.uninstall(project)
-    assert sorted(p.name for p in path.parent.iterdir()) == ["hooks.json"]
-    ledger = ci._codex_proof(path).ledger_path
-    assert ledger.parent == home / "token-optimizer"
-    assert hp.settings_key(path) in hp.load_ledger(ledger)[0]["contexts"]
-
-
 # --- command echoes in the heal log and doctor never carry a likely secret --------
 
 SECRET = "sk-abcdefghijklmnopqrstuvwxyz0123456789"
@@ -516,14 +438,6 @@ def test_heal_log_and_doctor_redact_a_secret_in_an_unproven_hook(m, hp, installe
 def test_echo_shows_nothing_when_redaction_is_unavailable(hp, monkeypatch):
     monkeypatch.setitem(sys.modules, "credential_patterns", None)
     assert hp.echo_command("TOKEN=%s run" % SECRET, 200) == "(command not shown)"
-
-
-def test_codex_doctor_redacts_a_secret_in_an_unrecognized_hook(home, semver_root):
-    import codex_doctor
-    command = "GITHUB_TOKEN=ghp_%s python3 ~/.codex/token-optimizer/measure.py stop" % ("a1" * 18)
-    _codex_write(home, {"Stop": [{"hooks": [{"type": "command", "command": command}]}]})
-    details = [c["detail"] for c in codex_doctor._unproven_hook_checks()]
-    assert len(details) == 1 and "ghp_" + "a1" * 18 not in details[0] and "REDACTED" in details[0]
 
 
 # --- the doctor lists each unproven entry, not each unproven command ---------------

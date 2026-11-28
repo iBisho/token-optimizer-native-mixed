@@ -147,8 +147,7 @@ def test_resolver_does_not_reintroduce_a_broad_root_walk():
         "resolver walks directories again; resolution must stay a flat listing "
         "of the generating identity's version container"
     )
-    for root in ("~/.claude/skills", "~/.claude/plugins/cache", "~/.codex/skills",
-                 "~/.config/opencode/plugins"):
+    for root in ("~/.claude/skills", "~/.claude/plugins/cache"):
         assert root not in body, f"resolver reaches outside its identity again: {root}"
     assert "plugin.json" not in body, (
         "resolver trusts a manifest version again; the version must come from "

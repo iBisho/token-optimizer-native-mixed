@@ -42,7 +42,7 @@
 
 ## Deterministic Candidates
 
-- `measure.py deterministic-candidates [--days N] [--json] [--budget SECONDS] [--max-sessions N] [--no-cache]` -- Parts of your workflow that could be plain code instead of model calls: repeated tool-call sequences (3+ calls in 3+ sessions), templated subagent launches (5+), polling loops (the same literal command, or a `sleep`-and-recheck pattern, 4+ times with no edit between), parameter sweeps (one normalised command shape run 4+ times over distinct parameters), and passing test/build/lint turns whose reply was short. Local, read-only, no model calls; every figure is "measured on your transcripts". `tokens` and `cost_usd` are what the turns that ran those calls used (whole-turn input including cache reads, plus output; API-equivalent dollars), not what a script would save: moving a step to code removes those turns, so the saving is at most this much. An inline script (`python3 - <<'EOF'`, `python3 -c`, `bash -c`, `node -e`, `ruby -e`, `perl -e`, here-strings) counts as the same command only when its body matches, examples are credential-redacted command shapes, top 10 by tokens. Default window 30 days; the progress line goes to stderr, at most every 2 s, and only when stderr is a terminal; results are cached in the Token Optimizer data dir keyed by the newest transcript. `measure.py coach --json` carries the same block as `deterministic_candidates` (8 s budget, `"partial": true` if it ran out). Claude Code and Codex are measurable; other runtimes return `not measurable on <runtime>`.
+- `measure.py deterministic-candidates [--days N] [--json] [--budget SECONDS] [--max-sessions N] [--no-cache]` -- Parts of your workflow that could be plain code instead of model calls: repeated tool-call sequences (3+ calls in 3+ sessions), templated subagent launches (5+), polling loops (the same literal command, or a `sleep`-and-recheck pattern, 4+ times with no edit between), parameter sweeps (one normalised command shape run 4+ times over distinct parameters), and passing test/build/lint turns whose reply was short. Local, read-only, no model calls; every figure is "measured on your transcripts". `tokens` and `cost_usd` are what the turns that ran those calls used (whole-turn input including cache reads, plus output; API-equivalent dollars), not what a script would save: moving a step to code removes those turns, so the saving is at most this much. An inline script (`python3 - <<'EOF'`, `python3 -c`, `bash -c`, `node -e`, `ruby -e`, `perl -e`, here-strings) counts as the same command only when its body matches, examples are credential-redacted command shapes, top 10 by tokens. Default window 30 days; the progress line goes to stderr, at most every 2 s, and only when stderr is a terminal; results are cached in the Token Optimizer data dir keyed by the newest transcript. `measure.py coach --json` carries the same block as `deterministic_candidates` (8 s budget, `"partial": true` if it ran out).
 
 ## JSONL Toolkit
 
@@ -60,23 +60,6 @@
 - `measure.py plugin-cleanup` -- Detect duplicate skills and archive overlaps
 - `measure.py check-hook` -- Check if SessionEnd hook is installed
 - `measure.py recommendations [status|refresh] [--json]` -- The daily-measured usage recommendations record (compact window, subagent cache lifetime): `status` (default) prints it, `refresh` re-measures now in a bounded run. Advice only; never writes either setting (Claude Code)
-
-## Codex Commands
-
-- `measure.py codex-install --project PATH [--profile balanced|quiet|telemetry|aggressive]`
-- `measure.py codex-doctor --project PATH [--json]`
-- `measure.py codex-compact-prompt [--install|--uninstall|--status]`
-- `measure.py codex-skill [enable|disable] NAME`
-- `measure.py codex-mcp [enable|disable] NAME`
-
-## Cursor Commands
-
-- `measure.py cursor-install` -- Wire Token Optimizer into `~/.cursor/hooks.json` (read-merge-write)
-- `measure.py cursor-uninstall` -- Remove only Token Optimizer's hook entries + payload
-- `measure.py cursor-doctor [--json]` -- Readiness report (binary, home, hooks, payload, data planes, daemon port 24846)
-- `measure.py cursor-doctor --probe` -- Replay each wired event through the installed command
-- `TOKEN_OPTIMIZER_RUNTIME=cursor measure.py cursor-summary` -- Token/quality session summary (no cost headline by design)
-- `TOKEN_OPTIMIZER_RUNTIME=cursor measure.py cursor-rollup` -- Ingest Cursor sessions into the trends DB
 
 ## Feature Controls
 

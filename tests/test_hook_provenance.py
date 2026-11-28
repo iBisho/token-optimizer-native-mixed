@@ -178,25 +178,6 @@ def test_other_installers_record_their_commands(m, hp, installed):
         assert hp.context_digest(context) in entries, context
 
 
-def test_codex_install_records_its_managed_commands(hp, tmp_path):
-    path = tmp_path / "codex" / "hooks.json"
-    path.parent.mkdir()
-    data = {"hooks": {"Stop": [
-        {"hooks": [{"type": "command", "command": "ours --stop"}]},
-        {"hooks": [{"type": "command", "command": "theirs --stop"}]},
-    ]}}
-    written = []
-    import codex_hook_provenance as chp
-    ours = ("Stop", "", "command", "ours --stop")
-    proof = chp.CodexProof(path, tmp_path / "token-optimizer" / "5.13.67", current_contexts=[ours],
-                           ledger_dir=tmp_path / "codex-state")
-    hp.write_codex_hooks(path, data, proof, lambda p, d: written.append((p, d)))
-    assert written == [(path, data)]
-    ledger, status = hp.load_ledger(proof.ledger_path)
-    assert status == "ok"
-    assert set(ledger["contexts"][hp.settings_key(path)]) == {hp.context_digest(ours)}
-
-
 # --- migration seeding and report-once (invariants 3, 4) ---------------------
 
 def test_first_run_seeds_only_exact_template_matches(m, hp, installed):

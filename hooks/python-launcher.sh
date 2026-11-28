@@ -642,8 +642,7 @@ if [ "$#" -ge 1 ] && [ "${1##*/}" = "run.py" ] \
     esac
 fi
 
-# Explicit user override. pyenv / asdf / conda / venv interpreters, and Codex
-# Desktop's bundled runtime, live outside the PATH-hijack safe-prefix allow-list
+# Explicit user override. pyenv / asdf / conda / venv interpreters live outside the PATH-hijack safe-prefix allow-list
 # and are otherwise rejected. Naming one in TOKEN_OPTIMIZER_PYTHON is an explicit
 # trust decision by the user, so it bypasses the allow-list, but we still verify
 # it is genuinely a Python 3 before exec so a stale/broken/wrong override degrades
@@ -839,7 +838,7 @@ echo "  tried: python3, python, py -3, direct paths, TOKEN_OPTIMIZER_PYTHON" >&2
 echo "  fix: set TOKEN_OPTIMIZER_PYTHON=/path/to/python3 (pyenv/asdf/conda/venv are fine)," >&2
 echo "       or install Python 3 from https://python.org/ , then restart your agent" >&2
 # HOOK-SAFETY (never remove): this launcher is invoked ONLY from hook wrappers in
-# hooks/hooks.json. A hook MUST NOT exit non-zero. Codex and Claude Code treat a
+# hooks/hooks.json. A hook MUST NOT exit non-zero. Claude Code treats a
 # non-zero PreToolUse hook as a tool-blocking failure, so a missing interpreter
 # here would fail on EVERY Read and Bash and freeze the session ("shell runner
 # unavailable"). The `; exit 0` in the wrapper is dead code once `exec` replaces

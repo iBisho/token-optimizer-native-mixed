@@ -237,7 +237,7 @@ def test_producer_flags_more_tokens_than_the_window_can_hold():
 
 
 def test_producer_leaves_a_proportionate_session_alone():
-    """No false positives on a legitimately small window (Codex/Hermes 200k)."""
+    """No false positives on a legitimately small window (200k)."""
     contradicted, fill = _degradation(50_000, 200_000)
     assert contradicted == "False"
     assert fill == "25.0"

@@ -61,14 +61,13 @@ def _load_runner(monkeypatch, tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("runtime,cowork", [("claude", True), ("codex", False)])
 @pytest.mark.parametrize("event", [None, "UserPromptSubmit"])
-def test_compact_restore_envelope_matches_prompt_hook(monkeypatch, tmp_path, capsys, runtime, cowork, event):
+def test_compact_restore_envelope_matches_prompt_hook(monkeypatch, tmp_path, capsys, event):
     runner = _load_runner(monkeypatch, tmp_path)
     monkeypatch.setattr(runner.measure, "_ran_once_this_session", lambda *a: False)
     monkeypatch.setattr(runner, "_runner_budget", lambda *a: 8)
-    monkeypatch.setattr(runner.measure, "is_cowork", lambda: cowork)
-    monkeypatch.setattr(runner.measure, "detect_runtime", lambda: runtime)
+    monkeypatch.setattr(runner.measure, "is_cowork", lambda: True)
+    monkeypatch.setattr(runner.measure, "detect_runtime", lambda: "claude")
     monkeypatch.setattr(runner.measure, "compact_restore", lambda **kw: print("remember this"))
     payload = {"session_id": "prompt-event-test"}
     if event:
@@ -80,15 +79,14 @@ def test_compact_restore_envelope_matches_prompt_hook(monkeypatch, tmp_path, cap
     assert "remember this" in output["hookSpecificOutput"]["additionalContext"]
 
 
-@pytest.mark.parametrize("runtime,expected", [("claude", False), ("codex", True)])
-def test_native_harness_tag_does_not_enable_cowork_tasks(monkeypatch, tmp_path, runtime, expected):
+def test_native_harness_tag_does_not_enable_cowork_tasks(monkeypatch, tmp_path):
     runner = _load_runner(monkeypatch, tmp_path)
     for name in ("CLAUDE_CODE_CONTAINER_ID", "CLAUDE_CODE_REMOTE", "CLAUDE_PLUGIN_DATA"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("AI_AGENT", "claude-code_2.1.258_harness")
     monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(tmp_path / "local-harness-project"))
-    monkeypatch.setattr(runner.measure, "detect_runtime", lambda: runtime)
-    assert runner._harness_only_context() is expected
+    monkeypatch.setattr(runner.measure, "detect_runtime", lambda: "claude")
+    assert runner._harness_only_context() is False
 
 
 @pytest.mark.parametrize("remote_val", ["1", "true", "yes", "on", "YES", "On", "True"])
@@ -248,7 +246,7 @@ def _install_call_recorder(monkeypatch, runner):
     monkeypatch.setattr(runner.measure, "_is_plugin_installed", lambda: True)
     # Marker guard: return False so the gated subcommands DO their work.
     monkeypatch.setattr(runner.measure, "_ran_once_this_session", lambda tag, sid: False)
-    # Cowork/codex detection: stay on the raw-stdout path (no envelope wrapping).
+    # Cowork detection: stay on the raw-stdout path (no envelope wrapping).
     monkeypatch.setattr(runner.measure, "is_cowork", lambda: False)
     monkeypatch.setattr(runner.measure, "detect_runtime", lambda: "claude")
     return calls
@@ -515,9 +513,8 @@ def _load_runner_real_consent(monkeypatch, tmp_path, config_json="{}"):
     # run._check_consent honors CLAUDE_CONFIG_DIR (absolute, existing, non-symlink).
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     # Ensure run._check_consent does not fall through to CLAUDE_PLUGIN_DATA /
-    # CODEX_HOME / the legacy ~/.claude path.
+    # the legacy ~/.claude path.
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", raising=False)
     monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(REPO))
 
@@ -739,7 +736,6 @@ def test_run_py_exempts_runner_path_from_consent_gate(monkeypatch, tmp_path):
     )
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.setattr(run, "_plugin_disabled_by_host", lambda: False)
     assert run._check_consent() is False, "fixture error: consent must be False"
 
@@ -795,7 +791,6 @@ def test_run_py_exempts_runner_path_from_consent_gate(monkeypatch, tmp_path):
 # tmp env so the real measure functions read/write inside tmp, never the host.
 _FRESH_MEASURE_MODULES = (
     "measure", "runtime_env", "plugin_env", "hook_io", "hook_runtime",
-    "codex_session",
 )
 
 
@@ -804,11 +799,13 @@ def _load_runner_fresh_measure(monkeypatch, tmp_path):
     import-time path global resolves under the tmp env. Returns
     ``(runner, restore_fn, transcript_path)``.
 
-    No measure.* attribute is monkeypatched: the domain functions the runner
-    calls (quality_cache, _continuity_prompt_hint, run_verbosity_steer,
-    run_ensure_health, compact_restore, _ran_once_this_session,
-    _ensure_health_daemon_revive_first, _daemon_midsession_pulse, is_cowork,
-    detect_runtime, ...) stay 100% real. Only sys.modules entries are
+    The domain functions the runner calls with arguments (quality_cache,
+    _continuity_prompt_hint, run_verbosity_steer, compact_restore,
+    _ran_once_this_session, is_cowork, detect_runtime, ...) stay 100% real.
+    Only the zero-argument side-effect entry points (run_ensure_health,
+    _ensure_health_daemon_revive_first, _daemon_midsession_pulse) are stubbed:
+    they have no signature to drift, and their bodies heal settings and spawn
+    detached installer / daemon-revive children. sys.modules entries are
     saved/popped so measure re-imports under the tmp env; restore_fn puts the
     originals back so later tests are unaffected.
     """
@@ -820,9 +817,8 @@ def _load_runner_fresh_measure(monkeypatch, tmp_path):
     claude_dir.mkdir(parents=True, exist_ok=True)
     cfg_dir = claude_dir / "token-optimizer"
     cfg_dir.mkdir(parents=True, exist_ok=True)
-    # daemon_disabled=true + foreign runtime => every daemon spawn/revive
-    # no-ops at the cheapest gate (detect_runtime != "claude"), so the
-    # integration test never installs/revives a real dashboard daemon.
+    # daemon_disabled=true: the integration test never installs/revives a
+    # real dashboard daemon.
     (cfg_dir / "config.json").write_text(
         '{"daemon_disabled": true, "enterprise_consent_shown": true, '
         '"v5_welcome_shown": true}',
@@ -834,13 +830,8 @@ def _load_runner_fresh_measure(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(REPO))
-    # Foreign runtime: run_ensure_health returns early (_is_foreign_runtime),
-    # _daemon_midsession_pulse returns "noop-foreign", and the detached
-    # daemon-revive child returns "noop-foreign" -- all at the detect_runtime
-    # gate, before any settings/launchd work.
-    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "opencode")
+    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "claude")
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_CONTAINER_ID", raising=False)
 
@@ -849,6 +840,9 @@ def _load_runner_fresh_measure(monkeypatch, tmp_path):
     )
     mod = importlib.util.module_from_spec(spec)
     _split_exec_module(mod)
+    for name in ("run_ensure_health", "_ensure_health_daemon_revive_first",
+                 "_daemon_midsession_pulse"):
+        monkeypatch.setattr(mod.measure, name, lambda: None)
 
     def _restore():
         for k in _FRESH_MEASURE_MODULES:
@@ -879,7 +873,7 @@ def test_sub_handlers_call_real_measure_without_signature_error(monkeypatch, tmp
 
         # Each handler must run to completion without raising. The real
         # _install_hook_budget arms an 8s HookDeadline watchdog; the handlers
-        # no-op fast on the empty transcript + foreign runtime, so the finally
+        # no-op fast on the empty transcript, so the finally
         # _clear_hook_budget cancels it well before it could fire.
         try:
             runner._sub_prompt_continuity(hook_input)
@@ -1223,7 +1217,6 @@ def test_fix4_explicit_path_import_decoy_run_py_cannot_shadow(monkeypatch, tmp_p
     )
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
-    monkeypatch.delenv("CODEX_HOME", raising=False)
 
     # The real _check_consent should return True (consent flags are set).
     # The decoy would return False.  If the explicit-path import works,

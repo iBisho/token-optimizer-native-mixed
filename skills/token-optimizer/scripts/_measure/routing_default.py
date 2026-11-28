@@ -4,9 +4,8 @@ Routing advice used to be manual-only (``measure.py inject-routing``), so most
 installs never had it and the savings report could not attribute routing
 behavior to Token Optimizer. This module makes it default:
 
-  * On SessionStart (Claude Code and Codex only) the MODEL_ROUTING managed
-    block is injected into the user's GLOBAL instruction file
-    (``~/.claude/CLAUDE.md`` / ``$CODEX_HOME/AGENTS.md``) through the existing
+  * On SessionStart the MODEL_ROUTING managed block is injected into the
+    user's GLOBAL instruction file (``~/.claude/CLAUDE.md``) through the existing
     ``inject_managed_block``. The check is cheap: no history scans, one small
     file read, and the block is regenerated without the volatile "last 30
     days" stats line so its bytes are stable across days (prompt-cache
@@ -42,9 +41,6 @@ INJECTED_MARKER = "routing_injected_at"
 REMOVED_MARKER = "routing_removed_at"
 AUDIT_OFFER_MARKER = "once-audit-offer.json"
 FAILURE_MARKER = "routing_injection_failure"
-
-# Runtimes whose instruction file this feature knows how to write.
-_ROUTING_RUNTIMES = ("claude", "codex")
 
 AUDIT_OFFER_TEXT = (
     "[Token Optimizer] Run /token-optimizer to find and apply setup trims."
@@ -190,14 +186,10 @@ def routing_credit_intervals(f=None, data_dir=None):
 def managed_instruction_candidates(f):
     """Same candidate list the ``inject-routing`` CLI resolves against.
 
-    Claude Code: project CLAUDE.md files then the global ``~/.claude/CLAUDE.md``.
-    Codex: project AGENTS.md files then the global ``$CODEX_HOME/AGENTS.md``.
+    Project CLAUDE.md files then the global ``~/.claude/CLAUDE.md``.
     """
     f = _facade(f)
     cwd = Path.cwd()
-    if f.detect_runtime() == "codex":
-        return [cwd / "AGENTS.md", cwd / "AGENTS.override.md",
-                Path(f.runtime_home()) / "AGENTS.md"]
     return [cwd / "CLAUDE.md", cwd / ".claude" / "CLAUDE.md",
             Path(f.CLAUDE_DIR) / "CLAUDE.md"]
 
@@ -356,12 +348,6 @@ def session_start(f=None, environ=None):
     if os.environ.get("PYTEST_CURRENT_TEST"):
         return []
     notices = []
-    try:
-        runtime = f.detect_runtime()
-    except Exception:
-        return notices
-    if runtime not in _ROUTING_RUNTIMES:
-        return notices
     if not _env_disabled(environ):
         try:
             _inject_once(f, notices)

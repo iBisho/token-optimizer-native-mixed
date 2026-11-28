@@ -55,13 +55,6 @@ def test_hook_command_with_defer_still_defers(m):
     assert calls["defer"] and not calls["inline"]
 
 
-def test_manual_refresh_cmd_carries_no_defer():
-    """The codex manual refresh_cmd must stay synchronous (carry --no-defer) so a
-    user running it and immediately opening the dashboard sees fresh data."""
-    src = _split_measure_source(SCRIPTS / "measure.py")
-    assert "session-end-flush --trigger manual --no-defer" in src
-
-
 def test_measure_has_the_dispatch():
     top = _split_measure_source(SCRIPTS / "measure.py")
     assert "_dispatch_session_end_flush" in top

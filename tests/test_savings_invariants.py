@@ -125,7 +125,7 @@ def test_dated_consumption_windows_are_monotone_without_ingestion_fallback(m):
 def test_methodology_discloses_checkpoint_restore_bounds_and_scope():
     doc = METHODOLOGY.read_text(encoding="utf-8")
     assert "6,300" in doc and "4,000" in doc and "1,500" in doc and "800" in doc
-    assert "OpenCode and OpenClaw" in doc
+    assert "This task-state path serves Claude Code and Cowork." in doc
     assert "working set" in doc and "checkpoint_restore" in doc
 
 

@@ -280,35 +280,27 @@ def _check_consent(plugin_root: Path | None = None) -> bool:
             # config_path stays None and falls through to the legacy chain.
 
         if config_path is None:
-            # Legacy / Codex fallback
-            codex_home = os.environ.get("CODEX_HOME", "")
-            if codex_home:
-                ch = Path(codex_home).resolve()
-                if not str(ch).startswith(str(home)):
-                    return True
-                config_path = ch / "token-optimizer" / "config.json"
+            # Legacy fallback. Honor CLAUDE_CONFIG_DIR (Claude Code's official
+            # config-dir override) before falling back to ~/.claude. Mirrors
+            # runtime_env.claude_home(): accept any absolute, existing,
+            # non-symlink directory (CLAUDE_CONFIG_DIR may legitimately live
+            # OUTSIDE $HOME — containers, CI), reject relative/symlink, else
+            # fall back. The previous str.startswith($HOME) check both
+            # excluded valid out-of-home dirs and sibling-prefix-matched
+            # (/Users/alex-evil passing for /Users/alex).
+            claude_config = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
+            cc = None
+            if claude_config:
+                candidate = Path(claude_config).expanduser()
+                try:
+                    if candidate.is_absolute() and candidate.is_dir() and not candidate.is_symlink():
+                        cc = candidate.resolve()
+                except OSError:
+                    cc = None
+            if cc is not None:
+                config_path = cc / "token-optimizer" / "config.json"
             else:
-                # Honor CLAUDE_CONFIG_DIR (Claude Code's official config-dir
-                # override) before falling back to ~/.claude. Mirrors
-                # runtime_env.claude_home(): accept any absolute, existing,
-                # non-symlink directory (CLAUDE_CONFIG_DIR may legitimately live
-                # OUTSIDE $HOME — containers, CI), reject relative/symlink, else
-                # fall back. The previous str.startswith($HOME) check both
-                # excluded valid out-of-home dirs and sibling-prefix-matched
-                # (/Users/alex-evil passing for /Users/alex).
-                claude_config = os.environ.get("CLAUDE_CONFIG_DIR", "").strip()
-                cc = None
-                if claude_config:
-                    candidate = Path(claude_config).expanduser()
-                    try:
-                        if candidate.is_absolute() and candidate.is_dir() and not candidate.is_symlink():
-                            cc = candidate.resolve()
-                    except OSError:
-                        cc = None
-                if cc is not None:
-                    config_path = cc / "token-optimizer" / "config.json"
-                else:
-                    config_path = home / ".claude" / "token-optimizer" / "config.json"
+                config_path = home / ".claude" / "token-optimizer" / "config.json"
 
         if not config_path.exists() or config_path.is_symlink():
             return True  # No config or symlink = fail-open
@@ -616,8 +608,8 @@ def main() -> int:
 
     plugin_root = os.environ.get("CLAUDE_PLUGIN_ROOT", "").strip()
     # A CLAUDE_PLUGIN_ROOT that no longer exists is the host's stale view of a
-    # version dir an upgrade deleted under the running session (Codex keeps the
-    # root it loaded at session start). The manifest already found the live
+    # version dir an upgrade deleted under the running session (the host keeps
+    # the root it loaded at session start). The manifest already found the live
     # sibling version and exec'd ITS run.py, so this file's own location is the
     # live root. Trusting the stale value made every hook exit 0 having done
     # nothing until the session restarted.
@@ -701,20 +693,10 @@ def main() -> int:
     # prefix chosen at the top of main(), so no __pycache__ lands in a repo.
     _apply_bytecode_prefix(_pycache_prefix, child_env)
 
-    # Hot-path latency: resolve the runtime HERE and hand the
-    # answer to the child via TOKEN_OPTIMIZER_RUNTIME, the override tier
-    # detect_runtime() already honors (the Copilot hook bridge uses the same
-    # mechanism). Without this, runtime detection runs twice per hook event —
-    # once in this process (during _check_consent's plugin_env import) and once
-    # in the child (during its own plugin_env import) — and each run pays the
-    # OpenCode ancestor `ps` scan (~100 ms measured). This process's parent is
-    # the long-lived host CLI, so runtime_env's negative-result ancestor cache
-    # (keyed by parent pid) makes the scan here near-free after the first hook
-    # of a session; the child's parent is this ephemeral process, so its cache
-    # can never hit and the export is the only way to spare it. The exported
-    # value IS detect_runtime()'s own resolution for this env — the child's
-    # process tree adds only this dispatcher and its child, never an
-    # opencode/copilot ancestor, so the child would always resolve identically.
+    # Resolve the runtime HERE and hand the answer to the child via
+    # TOKEN_OPTIMIZER_RUNTIME, the override tier detect_runtime() honors, so
+    # the child never repeats the detection. The native front door
+    # (native/toidx hook) exports the same value.
     # Fail-open: any error here leaves the child to detect normally.
     try:
         _scripts_dir = root_resolved / "skills" / "token-optimizer" / "scripts"

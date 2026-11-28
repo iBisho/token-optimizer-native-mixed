@@ -11,9 +11,8 @@ while every unit test of the handlers was green, because those tests call the
 handler (or at best the launcher) directly. The escapes:
 
   #177 #162  hookEventName on the wire did not match the firing event
-  #81  #76   Codex needs stdout that is empty or ONE JSON object
-  #83        Codex skips (and warns about) async hooks
-  #80        PATH without bash -> exit 127 on every tool call
+  #76        a hook printed plain text where the host expects empty or JSON
+  #80       PATH without bash -> exit 127 on every tool call
   #92  #75   version-pinned path deleted by an upgrade -> exit 127 / dead hooks
   #145       mise / version-manager python shims rejected -> no interpreter
   #139       18 processes per prompt
@@ -23,11 +22,10 @@ handler (or at best the launcher) directly. The escapes:
              leaves the variable unset (Claude Code cloud)
 
 So every test here starts from the LITERAL command string a host would run:
-hooks/hooks.json (Claude Code plugin),
-the commands codex_install writes into ~/.codex/hooks.json, the settings hooks
-the cloud kit writes into the VM's ~/.claude/settings.json, and the Copilot
-hook file. Each one runs through ``/bin/sh -c`` with a realistic stdin payload,
-a throwaway HOME, and the env the host really provides.
+hooks/hooks.json (Claude Code plugin) and the settings hooks the cloud kit
+writes into the VM's ~/.claude/settings.json. Each one runs through
+``/bin/sh -c`` with a realistic stdin payload, a throwaway HOME, and the env
+the host really provides.
 
 HOW "THE HANDLER REALLY RAN" IS PROVEN
 --------------------------------------
@@ -35,12 +33,11 @@ Exit 0 with empty stdout is also what a hook that silently did nothing looks
 like (that is the cloud bug and #253). So every Python process the hook starts
 is traced: a ``sitecustomize.py`` on PYTHONPATH appends its argv to a per-run
 trace file. A hook entry counts as having run only when module_runner.py was
-started for the script the manifest names (or the Copilot bridge for its
-event). The same trace gives the per-event process count (#139).
+started for the script the manifest names. The same trace gives the per-event
+process count (#139).
 
-POSIX only: the commands are POSIX sh. Windows hooks run through Git Bash /
-cmd.exe and are covered by tests/test_windows_hook_launcher.py and
-tests/test_codex_windows_command.py.
+POSIX only: the commands are POSIX sh. Windows hooks run through Git Bash and
+are covered by tests/test_windows_hook_launcher.py.
 """
 
 from __future__ import annotations
@@ -69,19 +66,11 @@ pytestmark = pytest.mark.skipif(
 SID = "7a1c2e3f-4b5d-4e6f-8a9b-0c1d2e3f4a5b"
 OTHER_SID = "0b9a8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d"
 
-# Codex's embedded session-start / user-prompt-submit output schema
-# (additionalProperties: false at both levels). See
-# tests/test_codex_sessionstart_json_contract.py for how it was extracted.
-CODEX_TOP_KEYS = {"continue", "hookSpecificOutput", "stopReason", "suppressOutput", "systemMessage"}
-CODEX_HSO_KEYS = {"additionalContext", "hookEventName"}
 # Claude Code's common hook output keys.
 CLAUDE_TOP_KEYS = {"continue", "suppressOutput", "stopReason", "decision", "reason",
                    "systemMessage", "hookSpecificOutput"}
 # Events whose plain-text stdout Claude Code consumes (context / compact instructions).
 CLAUDE_PLAIN_TEXT_EVENTS = {"SessionStart", "UserPromptSubmit", "PreCompact"}
-# Events Codex actually fires (docs/codex.md: no PreCompact / PostCompact).
-CODEX_EVENTS = {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop",
-                "SubagentStart", "SubagentStop", "PermissionRequest"}
 
 
 # --------------------------------------------------------------------------- #
@@ -106,8 +95,6 @@ class Entry:
 
     def expected_handler(self):
         """(kind, name): what the trace must show for this entry to have run."""
-        if self.harness == "copilot":
-            return ("copilot", self.command.rsplit(" ", 1)[-1])
         scripts = [s for s in re.findall(r"((?:hooks|skills)/[A-Za-z0-9_./-]+\.py)", self.command)
                    if not s.endswith("hooks/run.py")]
         assert scripts, f"cannot find the dispatched script in {self.command[:200]!r}"
@@ -132,24 +119,6 @@ def _load(rel):
 CLAUDE_MANIFEST = "hooks/hooks.json"
 
 
-def codex_global_hooks(root: Path) -> dict:
-    """The hooks codex_install writes to ~/.codex/hooks.json for a plugin at
-    ``root``, every optional group switched on. Generated in a child so the
-    module-level _repo_root can be pointed at ``root`` without touching this
-    process's import of codex_install."""
-    code = (
-        "import json, sys, pathlib\n"
-        f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
-        "import codex_install as ci\n"
-        f"ci._repo_root = lambda: pathlib.Path({str(root)!r})\n"
-        "print(json.dumps({'hooks': ci._managed_hooks(enable_bash_compression=True,"
-        " enable_hot_path_hooks=True, enable_prompt_hooks=True, enable_subagent_hooks=True)}))\n"
-    )
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
-
-
 def cloud_kit_hooks(runner: Path) -> dict:
     import cloud_kit
     return {"hooks": cloud_kit.generate_hook_map(cloud_kit.load_hooks_json(REPO), runner)}
@@ -162,18 +131,6 @@ def write_cloud_runner(cache: Path) -> Path:
     runner.write_text(cloud_kit.render_run_sh(REPO, cache / "pycache", "5.13.51"), encoding="utf-8")
     runner.chmod(0o755)
     return runner
-
-
-def copilot_hooks() -> dict:
-    code = (
-        "import json, sys, pathlib\n"
-        f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
-        "import copilot_install as ci\n"
-        f"print(json.dumps(ci._hook_config(pathlib.Path({str(SCRIPTS / 'copilot_hook_bridge.py')!r}))))\n"
-    )
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
 
 
 # --------------------------------------------------------------------------- #
@@ -217,9 +174,6 @@ class Run:
             argv = p.get("argv") or []
             if kind == "module":
                 if len(argv) >= 3 and str(argv[0]).endswith("module_runner.py") and argv[2] == name:
-                    return True
-            elif kind == "copilot":
-                if argv and str(argv[0]).endswith("copilot_hook_bridge.py") and name in argv[1:2]:
                     return True
         return False
 
@@ -280,49 +234,9 @@ class Sandbox:
         return self.claude / "token-optimizer" / "checkpoints"
 
     def checkpoints_for(self, harness):
-        # codex-install pins TOKEN_OPTIMIZER_RUNTIME=codex: data lives in ~/.codex.
-        if harness == "codex-global":
-            return self.home / ".codex" / "token-optimizer" / "checkpoints"
         return self.checkpoints
 
-    def codex_rollout(self, sid):
-        """A Codex rollout transcript where Codex writes it (~/.codex/sessions):
-        the session reads and edits app.py."""
-        d = self.home / ".codex" / "sessions" / "2026" / "10" / "19"
-        d.mkdir(parents=True, exist_ok=True)
-        path = d / f"rollout-2026-10-19T09-00-00-{sid}.jsonl"
-        if path.exists():
-            return path
-        app = str(self.proj / "app.py")
-        rows = [{"timestamp": "2026-10-19T09:00:00Z", "type": "session_meta",
-                 "payload": {"id": sid, "cwd": str(self.proj), "originator": "codex_cli_rs",
-                             "cli_version": "0.150.0"}}]
-        for i in range(6):
-            ts = f"2026-10-19T09:{i:02d}:10Z"
-            rows += [
-                {"timestamp": ts, "type": "response_item",
-                 "payload": {"type": "message", "role": "user", "content": [
-                     {"type": "input_text", "text": f"fix the wire contract bug {i} in app.py"}]}},
-                {"timestamp": ts, "type": "response_item",
-                 "payload": {"type": "function_call", "name": "exec_command", "call_id": f"call_{i}",
-                             "arguments": json.dumps({"cmd": f"cat {app}"})}},
-                {"timestamp": ts, "type": "response_item",
-                 "payload": {"type": "function_call_output", "call_id": f"call_{i}",
-                             "output": "def handler(): ..."}},
-                {"timestamp": ts, "type": "response_item",
-                 "payload": {"type": "custom_tool_call", "name": "apply_patch", "call_id": f"patch_{i}",
-                             "input": f"*** Begin Patch\n*** Update File: {app}\n@@\n-a\n+b\n*** End Patch"}},
-                {"timestamp": ts, "type": "response_item",
-                 "payload": {"type": "message", "role": "assistant", "content": [
-                     {"type": "output_text", "text": "Fixed the handler in app.py."}]}},
-            ]
-        path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
-        return path
-
     def transcript_for(self, harness, sid=SID):
-        # Codex sends its own rollout path, whichever way TO was installed.
-        if harness == "codex-global":
-            return self.codex_rollout(sid)
         if sid == SID:
             return self.transcript
         other = self.transcript.parent / f"{sid}.jsonl"
@@ -332,7 +246,7 @@ class Sandbox:
 
     def env(self, *, plugin_root=None, extra=None, path=None):
         env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("CLAUDE", "CODEX", "COPILOT", "AI_AGENT", "PYTHONPYCACHEPREFIX"))
+               if not k.startswith(("CLAUDE", "AI_AGENT", "PYTHONPYCACHEPREFIX"))
                and not (k.startswith("TOKEN_OPTIMIZER") and k != "TOKEN_OPTIMIZER_TEST_SCHEDULER_LOG")}
         env.update({
             "HOME": str(self.home),
@@ -393,15 +307,6 @@ class Sandbox:
         base.update(over)
         return base
 
-    def copilot_payload(self, event):
-        p = {"sessionId": SID, "cwd": str(self.proj), "timestamp": 1792400000000}
-        if event in ("pre-tool-use", "post-tool-use"):
-            p.update(toolName="bash", toolArgs=json.dumps({"command": "find . -name '*.py'"}))
-        if event == "post-tool-use":
-            p["toolResult"] = {"resultType": "success",
-                               "textResultForLlm": "\n".join(f"./m{i}.py" for i in range(400))}
-        return p
-
     def fire(self, command, payload, env, *, timeout=120):
         self._n += 1
         trace = self.root / f"trace-{self._n}.jsonl"
@@ -435,15 +340,6 @@ def harness_entries(harness, sb: Sandbox):
     if harness == "cloud-kit":
         runner = write_cloud_runner(sb.home / ".cache" / "token-optimizer-cloud")
         return _entries_from(cloud_kit_hooks(runner), "cloud-kit")
-    if harness == "codex-global":
-        return _entries_from(codex_global_hooks(REPO), "codex-global")
-    if harness == "copilot":
-        try:
-            return _entries_from(copilot_hooks(), "copilot")
-        except AssertionError as exc:
-            if "no trusted python interpreter" in str(exc):
-                pytest.skip("copilot-install refuses this interpreter (not admin-owned)")
-            raise
     raise AssertionError(harness)
 
 
@@ -456,20 +352,13 @@ def harness_env(harness, sb: Sandbox, **kw):
                  "CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE": "cloud_default",
                  **(kw.pop("extra", None) or {})}
         return sb.env(extra=extra, **kw)
-    if harness == "codex-global":
-        return sb.env(**kw)  # ~/.codex/hooks.json hooks get no CLAUDE_PLUGIN_ROOT
-    if harness == "copilot":
-        return sb.env(**kw)
     raise AssertionError(harness)
 
 
 def fire_entry(sb: Sandbox, entry: Entry, env, **payload_over):
-    if entry.harness == "copilot":
-        payload = sb.copilot_payload(entry.expected_handler()[1])
-    else:
-        payload_over.setdefault("transcript_path", str(sb.transcript_for(entry.harness,
-                                                                         payload_over.get("session_id", SID))))
-        payload = sb.payload(entry.event, entry.matcher, **payload_over)
+    payload_over.setdefault("transcript_path", str(sb.transcript_for(entry.harness,
+                                                                     payload_over.get("session_id", SID))))
+    payload = sb.payload(entry.event, entry.matcher, **payload_over)
     return sb.fire(entry.command, payload, env)
 
 
@@ -492,20 +381,7 @@ def stdout_problem(harness, event, stdout):
     text = stdout.strip()
     if not text:
         return None
-    codex = harness == "codex-global"
-    if harness == "copilot":
-        try:
-            obj = json.loads(text)
-        except ValueError as exc:
-            return f"Copilot stdout is not one JSON document: {exc}"
-        return None if isinstance(obj, dict) else "Copilot stdout is not a JSON object"
-    if codex and event not in CODEX_EVENTS:
-        # Codex never fires this event (the marketplace manifest mirrors the
-        # Claude one); judge it by the Claude contract.
-        codex = False
     if not text.startswith(("{", "[")):
-        if codex:
-            return f"Codex {event} stdout must be empty or JSON, got plain text"
         if event in CLAUDE_PLAIN_TEXT_EVENTS:
             return None
         return f"{event} stdout must be empty or JSON, got plain text"
@@ -515,8 +391,7 @@ def stdout_problem(harness, event, stdout):
         return f"stdout is not ONE JSON document ({exc})"
     if not isinstance(obj, dict):
         return "stdout JSON is not an object"
-    allowed = CODEX_TOP_KEYS if (codex and event in ("SessionStart", "UserPromptSubmit")) else CLAUDE_TOP_KEYS
-    extra = set(obj) - allowed
+    extra = set(obj) - CLAUDE_TOP_KEYS
     if extra:
         return f"unknown top-level keys {sorted(extra)}"
     if "systemMessage" in obj and not isinstance(obj["systemMessage"], str):
@@ -529,8 +404,6 @@ def stdout_problem(harness, event, stdout):
             return "hookSpecificOutput is not an object"
         if hso.get("hookEventName") != event:
             return f"hookEventName {hso.get('hookEventName')!r} != firing event {event!r}"
-        if codex and event in ("SessionStart", "UserPromptSubmit") and set(hso) - CODEX_HSO_KEYS:
-            return f"Codex rejects hookSpecificOutput keys {sorted(set(hso) - CODEX_HSO_KEYS)}"
         if "additionalContext" in hso and not isinstance(hso["additionalContext"], str):
             return "additionalContext is not a string"
     return None
@@ -549,7 +422,7 @@ def additional_context(stdout):
 # 1. Every entry of every manifest, normal host env
 # --------------------------------------------------------------------------- #
 
-HARNESSES = ["claude", "cloud-kit", "codex-global", "copilot"]
+HARNESSES = ["claude", "cloud-kit"]
 
 
 @pytest.mark.parametrize("harness", HARNESSES)
@@ -646,10 +519,10 @@ def test_plugin_manifest_without_plugin_root_exits_clean(harness, sandbox):
     assert not failures, "\n\n".join(failures)
 
 
-@pytest.mark.parametrize("harness", ["cloud-kit", "codex-global"])
+@pytest.mark.parametrize("harness", ["cloud-kit"])
 def test_settings_level_hooks_run_without_plugin_root(harness, sandbox):
-    """Hooks written into a settings file (cloud VM ~/.claude/settings.json,
-    ~/.codex/hooks.json) never get CLAUDE_PLUGIN_ROOT from the host. Live cloud
+    """Hooks written into a settings file (cloud VM ~/.claude/settings.json)
+    never get CLAUDE_PLUGIN_ROOT from the host. Live cloud
     probe P4: a command that leans on ``${CLAUDE_PLUGIN_ROOT}`` there never runs.
     These must run their handler with the variable absent."""
     entries = harness_entries(harness, sandbox)
@@ -669,7 +542,7 @@ def test_settings_level_hooks_run_without_plugin_root(harness, sandbox):
 # 3. PATH without bash (#80)
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("harness", ["claude", "cloud-kit", "codex-global"])
+@pytest.mark.parametrize("harness", ["claude", "cloud-kit"])
 def test_hooks_run_when_path_has_no_bash(harness, sandbox):
     """#80: the hook runner's PATH can be stripped. `/bin/sh: bash: No such file`
     exit 127 then fired on nearly every tool call. With a PATH holding nothing
@@ -679,9 +552,7 @@ def test_hooks_run_when_path_has_no_bash(harness, sandbox):
     path = scheduler_shim_dirs()
     entries = harness_entries(harness, sandbox)
     failures = []
-    # Codex global exposes Bash-only PreToolUse; plugin manifests expose Read.
-    pre_matcher = "Bash" if harness == "codex-global" else "Read"
-    required = [("UserPromptSubmit", None), ("PreToolUse", pre_matcher), ("PostToolUse", None)]
+    required = [("UserPromptSubmit", None), ("PreToolUse", "Read"), ("PostToolUse", None)]
     for event, mp in required:
         e = pick(entries, event, matcher_prefix=mp)
         r = fire_entry(sandbox, e, harness_env(harness, sandbox, path=path))
@@ -694,7 +565,7 @@ def test_hooks_run_when_path_has_no_bash(harness, sandbox):
 # 4. Version-manager Python shims (#145)
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("harness", ["claude", "cloud-kit", "codex-global"])
+@pytest.mark.parametrize("harness", ["claude", "cloud-kit"])
 def test_version_manager_python_shim_is_the_interpreter_used(harness, sandbox):
     """#145: mise / pyenv / asdf put a ``python3`` shim first on PATH. The
     launcher rejected it and every hook failed (exit 127) for users with no
@@ -720,31 +591,13 @@ def test_version_manager_python_shim_is_the_interpreter_used(harness, sandbox):
 # 5. Upgrade removed the version dir the host still points at (#92 #75)
 # --------------------------------------------------------------------------- #
 
-def _version_cache(sb: Sandbox, live_root: Path, host_dir=".codex"):
+def _version_cache(sb: Sandbox, live_root: Path, host_dir=".claude"):
     """The host's real plugin cache layout:
-    ~/<.claude|.codex>/plugins/cache/<marketplace>/token-optimizer/<version>/"""
+    ~/.claude/plugins/cache/<marketplace>/token-optimizer/<version>/"""
     base = sb.home / host_dir / "plugins" / "cache" / "alexgreensh-token-optimizer" / "token-optimizer"
     base.mkdir(parents=True)
     old, new = base / "5.13.50", base / "5.13.51"
     return base, old, new
-
-
-def test_codex_global_hooks_survive_an_upgrade(sandbox):
-    """#92 #75: codex-install baked .../token-optimizer/<X.Y.Z>/ into
-    ~/.codex/hooks.json; the next upgrade deleted it and every hook exited 127.
-    Install at 5.13.50, upgrade to 5.13.51 (old dir removed), fire."""
-    base, old, new = _version_cache(sandbox, REPO)
-    old.symlink_to(REPO, target_is_directory=True)
-    entries = _entries_from(codex_global_hooks(old), "codex-global")
-    assert all("5.13.50" in e.command for e in entries)
-    old.unlink()
-    new.symlink_to(REPO, target_is_directory=True)
-    failures = []
-    for e in entries:
-        r = fire_entry(sandbox, e, harness_env("codex-global", sandbox))
-        if r.rc != 0 or not r.ran(*e.expected_handler()):
-            failures.append(f"{e.id}\n{r}")
-    assert not failures, "\n\n".join(failures)
 
 
 def test_claude_plugin_hooks_survive_an_upgrade_mid_session(sandbox):
@@ -813,17 +666,6 @@ def test_claude_plugin_hooks_pick_the_highest_semver_sibling(sandbox):
 
 
 # --------------------------------------------------------------------------- #
-# 6. Codex never sees async hooks (#83)
-# --------------------------------------------------------------------------- #
-
-def test_codex_loaded_manifests_carry_no_async_hooks(sandbox):
-    """#83: Codex warns 'async hooks are not supported yet' and SKIPS the entry,
-    so an async hook in a Codex-loaded manifest silently never runs there."""
-    offenders = [e.id for e in harness_entries("codex-global", sandbox) if e.is_async]
-    assert not offenders, offenders
-
-
-# --------------------------------------------------------------------------- #
 # 7. Processes per prompt / per tool call (#139)
 # --------------------------------------------------------------------------- #
 
@@ -839,7 +681,7 @@ def _matches(entry, tool):
     return re.fullmatch(entry.matcher, tool) is not None
 
 
-@pytest.mark.parametrize("harness", ["claude", "cloud-kit", "codex-global"])
+@pytest.mark.parametrize("harness", ["claude", "cloud-kit"])
 def test_hot_path_events_stay_within_a_process_budget(harness, sandbox):
     """#139: six UserPromptSubmit entries spawned 18 processes and ~800 ms of
     blocking time per prompt. Fire every manifest entry that matches one hot
@@ -884,7 +726,7 @@ CHECKPOINT_HOOKS = [
 ]
 
 
-@pytest.mark.parametrize("harness", ["claude", "cloud-kit", "codex-global"])
+@pytest.mark.parametrize("harness", ["claude", "cloud-kit"])
 def test_checkpoint_hooks_really_write_the_checkpoint(harness, sandbox):
     """#253: 'the PreCompact hook reports success, but no checkpoint appears'.
     Each checkpoint-writing hook, fired through its manifest command, must leave
@@ -898,7 +740,7 @@ def test_checkpoint_hooks_really_write_the_checkpoint(harness, sandbox):
         try:
             e = pick(entries, event, matcher_prefix=mp, handler=handler)
         except AssertionError:
-            continue  # this harness does not wire that event (Codex: no PreCompact)
+            continue  # this harness does not wire that event
         ran_any = True
         cps = sandbox.checkpoints_for(harness)
         before = _snapshot(cps)
@@ -916,50 +758,6 @@ def test_checkpoint_hooks_really_write_the_checkpoint(harness, sandbox):
             failures.append(f"{e.id}: checkpoint {made[-1].name} lost the session's work:\n{body[:600]}")
     assert ran_any, f"{harness}: no checkpoint-writing hook wired"
     assert not failures, "\n\n".join(failures)
-
-
-@pytest.mark.parametrize("harness", ["codex-global"])
-def test_codex_stop_finds_the_transcript_from_the_session_id_alone(harness, sandbox):
-    """#278: an automatic Codex Stop wrote ``unknown-...-stop.md`` holding only
-    "No transcript data available" while the rollout was right there. With
-    just the session id (Codex may send no transcript_path), Stop must find
-    the real rollout and write a checkpoint with the session's work; with no
-    identity at all it must write nothing rather than an empty placeholder."""
-    warm(sandbox, harness)
-    e = pick(harness_entries(harness, sandbox), "Stop", handler="stop_runner")
-    cps = sandbox.checkpoints_for(harness)
-    sandbox.codex_rollout(SID)
-
-    before = _snapshot(cps)
-    time.sleep(1.05)
-    r = fire_entry(sandbox, e, harness_env(harness, sandbox), transcript_path=None)
-    made = [p for p in _new_files(cps, before) if p.suffix == ".md"]
-    assert r.rc == 0, r
-    ours = [p for p in made if p.name.startswith(SID) and p.stem.endswith("-stop")]
-    assert ours, f"no {SID}-*-stop.md checkpoint\n{r}\nnew={[p.name for p in made]}"
-    body = ours[-1].read_text(encoding="utf-8")
-    assert "app.py" in body and "No transcript data available" not in body, body[:600]
-
-    # Neither a session id nor a transcript, or an id with no rollout on disk:
-    # nothing real to capture, so no placeholder either.
-    before = _snapshot(cps)
-    time.sleep(1.05)
-    # (fire_entry would create a rollout for the id it is given, so call fire.)
-    for sid in (None, "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b"):
-        payload = sandbox.payload(e.event, e.matcher, session_id=sid, transcript_path=None)
-        r = sandbox.fire(e.command, payload, harness_env(harness, sandbox))
-        assert r.rc == 0, r
-    deadline = time.time() + 10  # the deferred Stop worker runs detached
-    while time.time() < deadline:
-        made = [p for p in _new_files(cps, before) if p.suffix == ".md"]
-        if made:
-            break
-        time.sleep(0.5)
-    for p in _new_files(cps, before):
-        if p.suffix == ".md":
-            text = p.read_text(encoding="utf-8")
-            assert not p.name.startswith("unknown-") and "No transcript data available" not in text, \
-                f"{p.name}: {text[:300]}"
 
 
 def test_posttooluse_bash_compresses_and_archives_on_the_wire(sandbox):
@@ -1006,7 +804,7 @@ def test_reread_of_an_unchanged_file_is_answered_on_the_wire(sandbox):
 
 # --------------------------------------------------------------------------- #
 # 9. Talkative hooks: event name and JSON shape when there IS output
-#    (#177 #162 #81 #76). An empty stdout passes every schema, so these seed
+#    (#177 #162 #76). An empty stdout passes every schema, so these seed
 #    the state that makes each hook speak and require that it did.
 # --------------------------------------------------------------------------- #
 
@@ -1026,14 +824,14 @@ def _this_session_checkpoint(sb: Sandbox, harness):
     try:
         e = pick(entries, "PreCompact", handler="compact-capture")
     except AssertionError:
-        e = pick(entries, "Stop")  # Codex has no PreCompact; its Stop hook checkpoints
+        e = pick(entries, "Stop")  # no PreCompact wired: the Stop hook checkpoints
     r = fire_entry(sb, e, harness_env(harness, sb))
     cps = sb.checkpoints_for(harness)
     assert r.rc == 0 and any(p.name.startswith(SID) for p in _snapshot(cps)), (
         f"{r}\n{sorted(p.name for p in _snapshot(cps))}")
 
 
-TALKATIVE = ["claude", "cloud-kit", "codex-global"]
+TALKATIVE = ["claude", "cloud-kit"]
 
 
 @pytest.mark.parametrize("harness", TALKATIVE)
@@ -1056,9 +854,7 @@ def test_resume_prompt_injects_context_under_the_userpromptsubmit_event(harness,
 @pytest.mark.parametrize("source", ["compact", "startup"])
 def test_session_start_speaks_valid_json_under_its_own_event(harness, source, sandbox):
     """#162: in a remote/container session SessionStart (source compact/fork)
-    stamped 'UserPromptSubmit' and was rejected. #81: Codex SessionStart printed
-    plain '[Token Optimizer] ...' text and failed 'invalid session start JSON'.
-    After a compaction the restore must speak; on a fresh start with a prior
+    stamped 'UserPromptSubmit' and was rejected. After a compaction the restore must speak; on a fresh start with a prior
     session on disk the pointer must speak; both as ONE JSON object under
     SessionStart."""
     warm(sandbox, harness)
@@ -1075,9 +871,9 @@ def test_session_start_speaks_valid_json_under_its_own_event(harness, source, sa
     assert r.out.strip().startswith("{"), f"SessionStart output must be the JSON envelope\n{r}"
 
 
-@pytest.mark.parametrize("harness", ["claude", "codex-global"])
+@pytest.mark.parametrize("harness", ["claude"])
 def test_stop_after_real_work_keeps_stdout_host_valid(harness, sandbox):
-    """#76: a Stop hook exited 0 but printed a plain line; Codex failed the hook."""
+    """#76: a Stop hook exited 0 but printed a plain line; the host failed the hook."""
     warm(sandbox, harness)
     e = pick(harness_entries(harness, sandbox), "Stop")
     for _ in range(2):

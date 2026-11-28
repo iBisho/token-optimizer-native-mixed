@@ -207,32 +207,6 @@ def test_hooks_starter_sessionend_is_flush_not_collect():
         _assert_current_shape(f"hooks-starter.json SessionEnd[{i}]", cmd)
 
 
-def test_codex_installer_does_not_emit_collect_dashboard_chain():
-    sys.path.insert(0, str(SCRIPTS))
-    import codex_install
-
-    hooks = codex_install._managed_hooks()
-    blob = json.dumps(hooks)
-    assert "collect --quiet &&" not in blob
-    # The Codex installer now routes Stop through stop_runner.py (which
-    # internally calls session-end-flush), so accept either the direct
-    # flush shape or the runner.
-    assert "session-end-flush" in blob or "stop_runner.py" in blob, (
-        "Codex Stop must invoke session-end-flush directly or via stop_runner.py"
-    )
-    for event, groups in hooks.items():
-        if event not in ("SessionEnd", "Stop"):
-            continue
-        for group in groups:
-            for hook in group.get("hooks", []):
-                cmd = hook.get("command", "")
-                if "measure.py" in cmd and (
-                    "session-end-flush" in cmd or "collect" in cmd or "dashboard" in cmd
-                ):
-                    assert "session-end-flush" in cmd, f"codex {event} still heavy: {cmd!r}"
-                    assert "collect --quiet &&" not in cmd
-
-
 # --- Repo-wide glob guard -------------------------------------------------
 # The recurrence: two prior fixes missed a still-shipped source because
 # each fix only checked the exact identity it had just rewritten. This glob is

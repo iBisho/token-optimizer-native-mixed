@@ -221,17 +221,3 @@ def test_flag_written_for_eligible_candidate_even_below_threshold(m, tmp_path, m
     flag = json.loads(flag_path.read_text(encoding="utf-8"))
     assert flag.get("checkpoint") == str(cp["path"]), (
         f"the flag must point at the eligible candidate; got {flag.get('checkpoint')!r}")
-
-
-# --- T5: Codex carries NO resumable signal (D4: the dead accessor was removed) ---
-
-def test_codex_has_no_resumable_signal_accessor():
-    """D4: ``codex_statusline.resumable_signal`` was dead code -- Codex's native
-    status_line is a static item list that cannot invoke Python per render, so
-    nothing could ever call it. It has been removed rather than left as a false
-    promise that Codex surfaces the signal."""
-    import codex_statusline
-    importlib.reload(codex_statusline)
-    assert not hasattr(codex_statusline, "resumable_signal"), (
-        "the dead resumable_signal accessor must be removed (or genuinely wired "
-        "into a Codex render surface, which the native status_line cannot provide)")

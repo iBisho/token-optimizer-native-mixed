@@ -8,11 +8,11 @@ Covers the spec's required cases:
   * inject-routing --uninstall removes the block and records routing_removed_at
   * block bytes are identical on two different days (cache stability)
   * the audit offer shows once and never when setup trims are recorded
-  * Codex gets AGENTS.md, Claude Code gets the global CLAUDE.md
+  * Claude Code gets the global CLAUDE.md
 
-Every test runs against tmp dirs only: TOKEN_OPTIMIZER_SNAPSHOT_DIR,
-CLAUDE_CONFIG_DIR / CODEX_HOME, and TOKEN_OPTIMIZER_RUNTIME are all pointed
-at tmp_path before measure.py is imported (SNAPSHOT_DIR freezes at import).
+Every test runs against tmp dirs only: TOKEN_OPTIMIZER_SNAPSHOT_DIR and
+CLAUDE_CONFIG_DIR are pointed at tmp_path and TOKEN_OPTIMIZER_RUNTIME is set
+to claude before measure.py is imported (SNAPSHOT_DIR freezes at import).
 PYTEST_CURRENT_TEST is removed so session_start() does not take its
 pytest no-op guard; nothing here touches the developer's real home.
 """
@@ -33,16 +33,14 @@ if str(SCRIPTS) not in sys.path:
 MARKER_OPEN = "<!-- TOKEN_OPTIMIZER:MODEL_ROUTING -->"
 
 
-def _load(tmp_path, monkeypatch, runtime="claude"):
+def _load(tmp_path, monkeypatch):
     """Import measure.py + _measure.routing_default against tmp dirs."""
     snap = tmp_path / "data"
     home = tmp_path / "home"
     (home / ".claude").mkdir(parents=True, exist_ok=True)
-    (home / ".codex").mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", str(snap))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home / ".claude"))
-    monkeypatch.setenv("CODEX_HOME", str(home / ".codex"))
-    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", runtime)
+    monkeypatch.setenv("TOKEN_OPTIMIZER_RUNTIME", "claude")
     monkeypatch.setenv("HOME", str(home))
     # session_start() no-ops under pytest to protect real user dirs; this
     # suite isolates every target, so lift the guard for the call.
@@ -53,9 +51,7 @@ def _load(tmp_path, monkeypatch, runtime="claude"):
     return measure, routing_default, snap, home
 
 
-def _instruction_file(home, runtime="claude"):
-    if runtime == "codex":
-        return home / ".codex" / "AGENTS.md"
+def _instruction_file(home):
     return home / ".claude" / "CLAUDE.md"
 
 
@@ -126,18 +122,6 @@ def test_opt_out_env_skips_injection(tmp_path, monkeypatch):
     assert rd.routing_enabled_since() is None
     # The audit offer is a separate feature and still shows once.
     assert any("/token-optimizer" in n for n in notices)
-
-
-def test_codex_injects_into_global_agents_md(tmp_path, monkeypatch):
-    _m, rd, snap, home = _load(tmp_path, monkeypatch, runtime="codex")
-
-    rd.session_start()
-
-    target = home / ".codex" / "AGENTS.md"
-    assert target.is_file()
-    assert MARKER_OPEN in target.read_text(encoding="utf-8")
-    assert not (home / ".claude" / "CLAUDE.md").exists()
-    assert (snap / "routing_injected_at").exists()
 
 
 # ----------------------------------------------------------------- uninstall

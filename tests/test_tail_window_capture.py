@@ -31,7 +31,7 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 measure = importlib.import_module("measure")
-MAX_LINE = measure.codex_session.MAX_JSONL_LINE_CHARS
+MAX_LINE = importlib.import_module("_measure.transcript_stream").MAX_JSONL_LINE_CHARS
 
 
 def full_read_records(path, tail_lines):

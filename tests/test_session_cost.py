@@ -260,7 +260,7 @@ def _decoy_db(path):
 
 def _env(home, **extra):
     env = {"HOME": str(home), "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-           "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+           "PYTHONDONTWRITEBYTECODE": "1"}
     # The fixture dated the sessions in this process's zone; the child must
     # resolve "yesterday" in the same one (a user's hook and shell share it).
     if os.environ.get("TZ"):
@@ -435,7 +435,7 @@ def _skill_blocks():
             cur = None
         elif cur is not None:
             cur.append(line)
-    preamble = next(b for b in blocks if 'RUNTIME="${TOKEN_OPTIMIZER_RUNTIME:-}"' in b)
+    preamble = next(b for b in blocks if 'MEASURE_PY=""; _best_ver=""' in b)
     ask = next(b for b in blocks if "session-cost" in b)
     return text, preamble, ask
 

@@ -103,7 +103,8 @@ def test_parser_failure_reasons(monkeypatch, tmp_path):
     assert not missing and missing.reason == 'unreadable'
     large = tmp_path / 'large.jsonl'
     large.write_text('{"type":"user","message":{"content":"hello"}}\n')
-    monkeypatch.setattr(measure.codex_session, 'MAX_PARSE_FILE_BYTES', 1)
+    from _measure import transcript_stream
+    monkeypatch.setattr(transcript_stream, 'LARGE_BYTES', 1)
     failed = measure._parse_jsonl_for_quality(large)
     assert not failed and failed.reason == 'too_large'
 
@@ -121,18 +122,6 @@ def test_checkpoint_rejects_replaced_file(monkeypatch, tmp_path):
     result = measure._parse_jsonl_for_quality(path, cp)
     assert result['_parsed_from_offset'] == 0
     assert result['compactions'] == 0
-
-
-def test_hermes_uses_common_v3_score(monkeypatch, tmp_path):
-    monkeypatch.setenv('HOME', str(tmp_path))
-    monkeypatch.setenv('TOKEN_OPTIMIZER_SNAPSHOT_DIR', str(tmp_path / 'snap'))
-    import hermes_session
-    measured = hermes_session.compute_quality_score(10000, 1000, 4, context_window=200000, context_tokens=50000)
-    assert measured['score_version'] == 3
-    assert measured['measured'] is True
-    missing = hermes_session.compute_quality_score(10000, 1000, 1000, context_window=200000, context_tokens=None)
-    assert missing['measured'] is False
-    assert missing['grade'] != 'S'
 
 
 @pytest.mark.parametrize('fill,count,clean,bad,expected', [
@@ -222,7 +211,8 @@ def test_too_large_cache_keeps_prior_score(monkeypatch, tmp_path):
     path.write_text('{"type":"user","message":{"content":"a message"}}\n')
     cache_path = tmp_path / ('quality-cache-' + sid + '.json')
     cache_path.write_text(json.dumps({'score': 67.7, 'score_version': 3, 'compactions': 3}))
-    monkeypatch.setattr(measure.codex_session, 'MAX_PARSE_FILE_BYTES', 1)
+    from _measure import transcript_stream
+    monkeypatch.setattr(transcript_stream, 'LARGE_BYTES', 1)
     measure.quality_cache(quiet=True, session_jsonl=str(path), force=True, session_id=sid)
     result = json.loads(cache_path.read_text())
     assert result['parse_reason'] == 'too_large'
@@ -318,49 +308,3 @@ def test_unmeasured_postcompact_bumps_only_once(monkeypatch, tmp_path):
         result = json.loads(cache_path.read_text())
         assert result['compactions'] == 4
         assert result['measured'] is False
-
-
-def test_codex_tail_parse_matches_full_parse(tmp_path):
-    import json
-    import codex_session
-    path = tmp_path / 'rollout.jsonl'
-    rows = [
-        {'type': 'session_meta', 'payload': {'id': 'example'}},
-        {'type': 'event_msg', 'payload': {'type': 'user_message', 'message': 'first'}},
-        {'type': 'compacted', 'payload': {'replacement_history': [{'role': 'user', 'content': 'summary'}]}},
-        {'type': 'event_msg', 'payload': {'type': 'context_compacted'}},
-        {'type': 'event_msg', 'payload': {'type': 'user_message', 'message': 'second'}},
-    ]
-    path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
-    first = codex_session.parse_jsonl_for_quality(path)
-    cp = first['_quality_checkpoint']
-    with path.open('a') as stream:
-        stream.write(json.dumps({'type': 'event_msg', 'payload': {'type': 'agent_message', 'message': 'answer'}}) + '\n')
-    full = codex_session.parse_jsonl_for_quality(path)
-    tail = codex_session.parse_jsonl_for_quality(path, cp)
-    for key in ('messages', 'compactions', 'compaction_events', 'context_tokens', 'compaction_ratios'):
-        assert tail[key] == full[key]
-    assert tail['_parsed_from_offset'] > 0
-    import measure
-    from unittest.mock import patch
-    with patch.object(measure, '_use_codex_session_adapter', return_value=True):
-        through_adapter = measure._parse_jsonl_for_quality(path, cp)
-    assert through_adapter['_parsed_from_offset'] > 0
-    assert through_adapter['compaction_events'] == full['compaction_events']
-
-
-def test_codex_compaction_drops_old_fill(tmp_path):
-    import json
-    import codex_session
-    path = tmp_path / 'rollout.jsonl'
-    usage = {'input_tokens': 180000, 'cached_input_tokens': 0, 'output_tokens': 0, 'reasoning_output_tokens': 0}
-    rows = [
-        {'type': 'event_msg', 'payload': {'type': 'token_count', 'info': {'total_token_usage': usage, 'last_token_usage': usage}}},
-        {'type': 'compacted', 'payload': {'replacement_history': [{'role': 'user', 'content': 'short summary'}]}},
-        {'type': 'event_msg', 'payload': {'type': 'context_compacted'}},
-    ]
-    path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
-    result = codex_session.parse_jsonl_for_quality(path)
-    assert 0 < result['context_tokens'] < 180000
-    assert result['context_tokens'] == result['compaction_ratios'][0]['after_context_tokens']
-    assert result['compaction_events'][0]['post_tokens'] is None

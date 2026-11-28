@@ -17,6 +17,8 @@ PASS_BYTES = 64 * 1024 * 1024
 LINE_BYTES = 16 * 1024 * 1024
 PASS_SECONDS = 1.0
 LARGE_BYTES = 96 * 1024 * 1024
+# Longest single JSONL line (in characters) the continuity/checkpoint readers parse.
+MAX_JSONL_LINE_CHARS = 8 * 1024 * 1024
 VERSION = 2
 
 
@@ -64,9 +66,6 @@ def pending(path):
 
 
 def _project(record):
-    if record.get('type') in ('session_meta', 'turn_context', 'response_item', 'event_msg'):
-        from codex_log_index import _slim
-        return _slim(record)
     if record.get('type') not in ('assistant', 'user', 'system', 'attachment', 'tool_result'):
         fields = ('type', 'timestamp', 'isSidechain', 'version', 'slug')
         return {key: record[key] for key in fields if key in record} if record.get('timestamp') else None
@@ -159,10 +158,6 @@ def needs_resume(path):
     try:
         if Path(path).stat().st_size <= LARGE_BYTES:
             return False
-        from codex_session import is_codex_session_path
-        if is_codex_session_path(path):
-            from codex_log_index import pending as codex_pending
-            return codex_pending(path)
         return pending(path)
     except OSError:
         return False
@@ -208,11 +203,7 @@ def open_transcript(path, *args, **kwargs):
     stat = Path(path).stat()
     if stat.st_size > LARGE_BYTES:
         try:
-            from codex_session import is_codex_session_path
-            if is_codex_session_path(path):
-                from codex_log_index import records as read_records
-            else:
-                read_records = records
+            read_records = records
             lines = _memo_lines(path, read_records, stat)
             if lines is not None:
                 return _listed_lines(lines)
@@ -251,26 +242,18 @@ def binary_lines(path):
     """Keep byte-filtering consumers streaming as well."""
     if Path(path).stat().st_size <= LARGE_BYTES:
         return _raw_binary_lines(open(path, 'rb'))
-    from codex_session import is_codex_session_path
-    if not is_codex_session_path(path):
-        def indexed():
-            try:
-                values, _ = records(path, raw=True)
-            except sqlite3.Error as exc:
-                raise OSError('transcript index unavailable') from exc
-            try:
-                for value in values:
-                    yield (value + '\n').encode('utf-8')
-            finally:
-                values.close()
-        return indexed()
-    context = open_transcript(path)
 
-    def iterate():
-        with context as lines:
-            for line in lines:
-                yield line.encode('utf-8')
-    return iterate()
+    def indexed():
+        try:
+            values, _ = records(path, raw=True)
+        except sqlite3.Error as exc:
+            raise OSError('transcript index unavailable') from exc
+        try:
+            for value in values:
+                yield (value + '\n').encode('utf-8')
+        finally:
+            values.close()
+    return indexed()
 
 
 def _raw_binary_lines(handle):
@@ -300,13 +283,6 @@ def tail_lines(path, count):
 def sampled_records(path):
     """Bounded fallback while an index is locked; callers must label it incomplete."""
     with Path(path).open('rb') as handle:
-        head = handle.readline(65536)
-        try:
-            record = json.loads(head)
-            if isinstance(record, dict) and record.get('type') == 'session_meta':
-                yield record
-        except (ValueError, UnicodeError):
-            pass
         size = handle.seek(0, 2)
         offset = max(0, size - 8 * 1024 * 1024)
         handle.seek(offset)

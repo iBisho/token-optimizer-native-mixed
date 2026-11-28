@@ -14,9 +14,8 @@ These tests cover the three Python surfaces that filter:
   * ``_continuity_prompt_hint`` (the lightweight prompt-continuity hint)
 
 The parity fixture (``PARITY_FIXTURE``) is loaded from a single shared JSON
-file (``tests/fixtures/keep_recovered_parity.json``) that is also consumed by
-the OpenClaw and OpenCode TS scoping tests, so all three runtimes' keep/drop
-decisions are asserted against the SAME token inputs with no copy drift.
+file (``tests/fixtures/keep_recovered_parity.json``), so the keep/drop
+decisions are asserted against fixed token inputs with no copy drift.
 """
 
 from __future__ import annotations
@@ -37,8 +36,8 @@ SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
 
 # ---------------------------------------------------------------------------
 # Shared parity fixture — single source of truth.
-# Loaded from tests/fixtures/keep_recovered_parity.json, consumed by all 3
-# suites (Python, OpenClaw TS, OpenCode TS). (item_text, keep_tokens, expected_keep)
+# Loaded from tests/fixtures/keep_recovered_parity.json.
+# (item_text, keep_tokens, expected_keep)
 # ---------------------------------------------------------------------------
 
 with open(REPO / "tests" / "fixtures" / "keep_recovered_parity.json", encoding="utf-8") as _f:
@@ -49,8 +48,8 @@ with open(REPO / "tests" / "fixtures" / "keep_recovered_parity.json", encoding="
 
 
 # Shared path-normalization fixture for _cross_project_file_drop.
-# Single source of truth consumed by all 3 suites (Python, OpenClaw TS, OpenCode
-# TS). Each row: (path, cwd, expected_drop_case_sensitive, expected_drop_casefold).
+# Single source of truth. Each row: (path, cwd, expected_drop_case_sensitive,
+# expected_drop_casefold).
 # expected_drop_casefold is None for rows whose result is platform-independent.
 with open(
     REPO / "tests" / "fixtures" / "cross_project_file_drop_parity.json",

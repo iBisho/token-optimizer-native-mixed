@@ -19,7 +19,4 @@ import measure  # noqa: E402  (binds the facade the helpers resolve through)
 from _measure import structural_report  # noqa: E402
 
 if __name__ == "__main__":
-    if measure._is_foreign_runtime():
-        print("structural: Claude Code setups only", file=sys.stderr)
-        sys.exit(2)
     sys.exit(structural_report.cli(sys.argv[1:]))

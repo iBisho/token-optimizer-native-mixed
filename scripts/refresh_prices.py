@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Rebuild the bundled model price table from live sources.
+"""Rebuild the bundled Claude model price table from live sources.
 
 Runs in CI (.github/workflows/refresh-prices.yml), never on a user's machine:
-the shipped plugin only READS the generated files, so Token Optimizer keeps its
+the shipped plugin only READS the generated file, so Token Optimizer keeps its
 "no runtime network calls" promise while prices stay current without anyone
 hand-editing a table.
 
 Sources:
-  - Claude: Anthropic's official pricing page (markdown), authoritative. The
-    LiteLLM feed fills in when the page cannot be read.
-  - OpenAI and Gemini: the LiteLLM community price feed, which tracks the
-    providers' pages closely (verified against OpenAI's page on 2026-09-25).
+  - Anthropic's official pricing page (markdown), authoritative.
+  - The LiteLLM community price feed (Anthropic entries only) fills in when the
+    page cannot be read.
 
-Outputs (all generated, never edited by hand):
+Output (generated, never edited by hand):
   skills/token-optimizer/pricing/prices.json   Python engines (measure.py, fleet.py)
 
 Safety valve: a price that moves by more than 2x, or a model that disappears,
@@ -36,7 +35,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PRICES_JSON = REPO / "skills" / "token-optimizer" / "pricing" / "prices.json"
-TS_OUTPUTS = []  # the OpenClaw/OpenCode engines are not part of this repo
 
 LITELLM_URL = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
 ANTHROPIC_URL = "https://platform.claude.com/docs/en/about-claude/pricing.md"
@@ -45,9 +43,8 @@ MAX_DOWNLOAD_BYTES = 40 * 1024 * 1024
 SCHEMA = 1
 MAX_RATE = 1000.0          # $/MTok; anything above is a parse error, not a price
 GUARD_RATIO = 2.0          # a move beyond 2x either way needs a human
-OPENAI_LONG_CONTEXT_INPUT = 272_000
-GEMINI_LONG_CONTEXT_INPUT = 200_000
 ANTHROPIC_LONG_CONTEXT_INPUT = 100_000
+SECTIONS = ("anthropic", "anthropic_long_context")
 
 # Family fallback cards, used only for ids with no parseable generation (e.g. a
 # bare "opus" alias). Kept on the long-standing representative so an alias never
@@ -66,9 +63,6 @@ RETIRED_CLAUDE_CARDS = {
     "haiku_3": {"input": 0.25, "output": 1.25, "cache_read": 0.03, "cache_write": 0.3, "cache_write_1h": 0.5},
 }
 CLAUDE_ID_RE = re.compile(r"^claude-(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?$")
-OPENAI_EXCLUDE_RE = re.compile(
-    r"audio|realtime|transcribe|tts|image|search|container|computer-use|^ft:|embedding|moderation|dall-e|whisper")
-DATED_RE = re.compile(r"\d{4}-\d{2}-\d{2}|-\d{4}$")
 
 
 def _fetch(url: str) -> bytes:
@@ -207,51 +201,6 @@ def claude_long_context_from_litellm(feed: dict) -> dict:
     return cards
 
 
-def openai_from_litellm(feed: dict):
-    base, long_ctx = {}, {}
-    for model_id, entry in feed.items():
-        if not isinstance(entry, dict) or entry.get("litellm_provider") != "openai":
-            continue
-        if entry.get("mode") not in ("chat", "responses"):
-            continue
-        if not re.match(r"^(gpt-\d|o\d)", model_id) or OPENAI_EXCLUDE_RE.search(model_id) or DATED_RE.search(model_id):
-            continue
-        card = _card(entry)
-        if not card:
-            continue
-        card.setdefault("cache_read", card["input"])  # no cache discount listed: billed at input
-        base[model_id] = card
-        lc = _card(entry, f"_above_{OPENAI_LONG_CONTEXT_INPUT // 1000}k_tokens")
-        if lc:
-            lc.setdefault("cache_read", lc["input"])
-            long_ctx[model_id] = lc
-    return base, long_ctx
-
-
-def gemini_from_litellm(feed: dict):
-    base, long_ctx = {}, {}
-    for model_id, entry in feed.items():
-        if not isinstance(entry, dict) or entry.get("litellm_provider") != "gemini":
-            continue
-        if entry.get("mode") != "chat":
-            continue
-        name = model_id.split("/", 1)[1] if model_id.startswith("gemini/") else model_id
-        if not name.startswith("gemini-") or DATED_RE.search(name) or re.search(r"image|tts|live|embedding|exp", name):
-            continue
-        card = _card(entry)
-        if not card:
-            continue
-        card.pop("cache_write", None)  # implicit caching: no write charge
-        card.setdefault("cache_read", round(card["input"] * 0.1, 6))
-        base[name] = card
-        lc = _card(entry, f"_above_{GEMINI_LONG_CONTEXT_INPUT // 1000}k_tokens")
-        if lc:
-            lc.pop("cache_write", None)
-            lc.setdefault("cache_read", round(lc["input"] * 0.1, 6))
-            long_ctx[name] = lc
-    return base, long_ctx
-
-
 def build(feed: dict, official_md: str | None) -> tuple[dict, list[str]]:
     notes = []
     claude = claude_from_litellm(feed)
@@ -280,21 +229,13 @@ def build(feed: dict, official_md: str | None) -> tuple[dict, list[str]]:
         rep_key = _claude_card_key(rep)
         if rep_key in claude:
             claude[family] = dict(claude[rep_key])
-    openai, openai_lc = openai_from_litellm(feed)
-    gemini, gemini_lc = gemini_from_litellm(feed)
     doc = {
         "schema": SCHEMA,
         "units": "USD per million tokens",
-        "sources": {"claude": ANTHROPIC_URL, "openai_gemini": LITELLM_URL},
-        "thresholds": {"anthropic_long_context_input": ANTHROPIC_LONG_CONTEXT_INPUT,
-                       "openai_long_context_input": OPENAI_LONG_CONTEXT_INPUT,
-                       "gemini_long_context_input": GEMINI_LONG_CONTEXT_INPUT},
+        "sources": {"claude": ANTHROPIC_URL, "claude_fallback": LITELLM_URL},
+        "thresholds": {"anthropic_long_context_input": ANTHROPIC_LONG_CONTEXT_INPUT},
         "anthropic": dict(sorted(claude.items())),
         "anthropic_long_context": dict(sorted(claude_lc.items())),
-        "openai": dict(sorted(openai.items())),
-        "openai_long_context": dict(sorted(openai_lc.items())),
-        "gemini": dict(sorted(gemini.items())),
-        "gemini_long_context": dict(sorted(gemini_lc.items())),
     }
     notes += drop_bad_cards(doc)
     return doc, notes
@@ -305,7 +246,7 @@ def drop_bad_cards(doc: dict) -> list[str]:
     one bad upstream entry cannot block every other price update. A dropped
     card that was already shipped trips the removal alarm in guard()."""
     dropped = []
-    for section in ("anthropic", "anthropic_long_context", "openai", "openai_long_context", "gemini", "gemini_long_context"):
+    for section in SECTIONS:
         cards = doc.get(section) or {}
         for key in list(cards):
             bad = [f for f, v in cards[key].items()
@@ -318,10 +259,9 @@ def drop_bad_cards(doc: dict) -> list[str]:
 
 def validate(doc: dict) -> list[str]:
     errors = []
-    for section in ("anthropic", "openai", "gemini"):
-        if len(doc.get(section) or {}) < 3:
-            errors.append(f"section {section} has fewer than 3 models; refusing to ship a gutted table")
-    for section in ("anthropic", "anthropic_long_context", "openai", "openai_long_context", "gemini", "gemini_long_context"):
+    if len(doc.get("anthropic") or {}) < 3:
+        errors.append("section anthropic has fewer than 3 models; refusing to ship a gutted table")
+    for section in SECTIONS:
         for key, card in (doc.get(section) or {}).items():
             if not re.match(r"^[a-z0-9][a-z0-9._-]{0,63}$", key):
                 errors.append(f"{section}.{key}: unsafe key")
@@ -343,7 +283,7 @@ def guard(old: dict | None, new: dict) -> list[str]:
     if not old:
         return []
     alarms = []
-    for section in ("anthropic", "anthropic_long_context", "openai", "openai_long_context", "gemini", "gemini_long_context"):
+    for section in SECTIONS:
         for key, old_card in (old.get(section) or {}).items():
             new_card = (new.get(section) or {}).get(key)
             if new_card is None:
@@ -366,7 +306,7 @@ def guard(old: dict | None, new: dict) -> list[str]:
 
 def diff_lines(old: dict | None, new: dict) -> list[str]:
     lines = []
-    for section in ("anthropic", "anthropic_long_context", "openai", "openai_long_context", "gemini", "gemini_long_context"):
+    for section in SECTIONS:
         o, n = (old or {}).get(section) or {}, new.get(section) or {}
         for key in sorted(set(o) | set(n)):
             if o.get(key) != n.get(key):
@@ -374,56 +314,9 @@ def diff_lines(old: dict | None, new: dict) -> list[str]:
     return lines
 
 
-def _ts_key(section: str, key: str) -> str:
-    return key.replace("_", "-") if section in ("anthropic", "anthropic_long_context") else key
-
-
-def render_ts(doc: dict) -> str:
-    def per_token(card: dict) -> str:
-        parts = [f"input: {card['input']} / 1e6", f"output: {card['output']} / 1e6",
-                 f"cacheRead: {card.get('cache_read', card['input'])} / 1e6",
-                 f"cacheWrite: {card.get('cache_write', 0)} / 1e6"]
-        if "cache_write_1h" in card:
-            parts.append(f"cacheWrite1h: {card['cache_write_1h']} / 1e6")
-        return "{ " + ", ".join(parts) + " }"
-
-    def table(sections) -> str:
-        rows = []
-        for section in sections:
-            for key, card in doc[section].items():
-                rows.append(f"  {json.dumps(_ts_key(section, key))}: {per_token(card)},")
-        return "\n".join(rows)
-
-    return (
-        "// GENERATED by scripts/refresh_prices.py from skills/token-optimizer/pricing/prices.json.\n"
-        "// Do not edit by hand: the daily refresh-prices workflow rewrites this file.\n"
-        "// USD per token. Claude generation cards use hyphens (\"opus-5-5\").\n\n"
-        "import type { ModelPricing } from \"./pricing.js\";\n\n"
-        "export const GENERATED_PRICING: Record<string, ModelPricing> = {\n"
-        f"{table(('anthropic', 'openai', 'gemini'))}\n"
-        "};\n\n"
-        f"// Above {OPENAI_LONG_CONTEXT_INPUT:,} input tokens per request.\n"
-        "export const GENERATED_OPENAI_LONG_CONTEXT_PRICING: Record<string, ModelPricing> = {\n"
-        f"{table(('openai_long_context',))}\n"
-        "};\n\n"
-        f"// Above {GEMINI_LONG_CONTEXT_INPUT:,} input tokens per request.\n"
-        "export const GENERATED_GEMINI_LONG_CONTEXT_PRICING: Record<string, ModelPricing> = {\n"
-        f"{table(('gemini_long_context',))}\n"
-        "};\n\n"
-        f"// Above {ANTHROPIC_LONG_CONTEXT_INPUT:,} prompt tokens per request "
-        "(input + cache reads + cache writes).\n"
-        "export const GENERATED_ANTHROPIC_LONG_CONTEXT_PRICING: Record<string, ModelPricing> = {\n"
-        f"{table(('anthropic_long_context',))}\n"
-        "};\n"
-    )
-
-
 def write_outputs(doc: dict) -> None:
     PRICES_JSON.parent.mkdir(parents=True, exist_ok=True)
     PRICES_JSON.write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n", encoding="utf-8")
-    ts = render_ts(doc)
-    for path in TS_OUTPUTS:
-        path.write_text(ts, encoding="utf-8")
 
 
 def main(argv=None) -> int:

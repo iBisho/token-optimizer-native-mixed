@@ -66,7 +66,7 @@ def test_docs_claim_exclusions_match_windows_separators(monkeypatch):
             return getattr(os, name)
 
     monkeypatch.setattr(module, "os", _WindowsOS())
-    assert module._path_matches_prefix(r"openclaw\README.md", ("openclaw/",))
+    assert module._path_matches_prefix(r"docs\README.md", ("docs/",))
     assert module._path_matches_prefix(
         r"docs-site\src\content\docs\features\fleet-auditor.mdx",
         ("docs-site/src/content/docs/features/fleet-auditor",),
@@ -87,4 +87,4 @@ def test_docs_claim_exclusions_preserve_posix_backslash_filenames(monkeypatch):
             return getattr(os, name)
 
     monkeypatch.setattr(module, "os", _PosixOS())
-    assert not module._path_matches_prefix(r"openclaw\README.md", ("openclaw/",))
+    assert not module._path_matches_prefix(r"docs\README.md", ("docs/",))

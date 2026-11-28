@@ -3,8 +3,8 @@
 A bare ``python3 measure.py <cmd>`` only works from inside the scripts
 directory, which is where nobody is. Every hint a user is told to run goes
 through the resolved, shell-quoted script path: ``_hint()`` / ``_measure_cli()``
-in measure.py, ``with_measure_cli()`` in runtime_env.py (runtime doctors and
-installers), ``tcli()`` in the dashboard. This test greps for the bare form.
+in measure.py, ``with_measure_cli()`` in runtime_env.py (fleet auditor),
+``tcli()`` in the dashboard. This test greps for the bare form.
 """
 
 from __future__ import annotations
@@ -21,11 +21,7 @@ SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
 DASHBOARD = REPO / "skills" / "token-optimizer" / "assets" / "dashboard.html"
 BARE = "python3 measure.py"
 WRAPPERS = {"_hint", "with_measure_cli", "_with_measure_cli"}
-HINT_MODULES = [
-    "measure.py", "antigravity_doctor.py", "antigravity_install.py", "copilot_doctor.py",
-    "copilot_install.py", "cursor_doctor.py", "cursor_install.py", "grok_doctor.py",
-    "grok_install.py",
-]
+HINT_MODULES = ["measure.py"]
 
 sys.path.insert(0, str(SCRIPTS))
 

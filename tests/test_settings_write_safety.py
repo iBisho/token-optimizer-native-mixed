@@ -253,7 +253,7 @@ def _sandbox_env(tmp_path, claude_dir):
     home = tmp_path / "home"
     home.mkdir(exist_ok=True)
     env = {k: v for k, v in os.environ.items()
-           if not k.startswith(("CLAUDE", "TOKEN_OPTIMIZER", "CODEX", "HERMES"))}
+           if not k.startswith(("CLAUDE", "TOKEN_OPTIMIZER"))}
     env["HOME"] = str(home)
     env["USERPROFILE"] = str(home)
     env["CLAUDE_CONFIG_DIR"] = str(claude_dir)

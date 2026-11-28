@@ -237,8 +237,6 @@ def _intent(facade, item):
 
 def apply(facade, plan, selected_ids, token):
     """Apply an approved fresh plan, recording each result without double credit."""
-    if facade._is_foreign_runtime():
-        return {'ok': False, 'error': 'This runtime cannot modify these settings.'}
     if not validate_token(facade, selected_ids, token):
         return {'ok': False, 'error': 'Your setup changed since the plan was shown. Run it again.'}
     fresh = build_plan(facade)
@@ -379,8 +377,6 @@ def _restore_settings_format(facade, backup):
 
 
 def undo(facade, receipt_id):
-    if facade._is_foreign_runtime():
-        return {'ok': False, 'error': 'This runtime cannot modify these settings.'}
     rows = _receipts(facade)
     previous_undo = [row for row in rows if row.get('undo_of') == receipt_id]
     if any(row.get('ok') for row in previous_undo):

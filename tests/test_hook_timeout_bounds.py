@@ -52,7 +52,7 @@ def _label(event, matcher, command):
 
 
 def _both_trees():
-    # This Claude Code-only edition ships one manifest; the Codex mirror is gone.
+    # This Claude Code-only edition ships one manifest.
     return [("root", HOOKS_JSON)]
 
 

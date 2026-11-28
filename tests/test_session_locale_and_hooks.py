@@ -4,9 +4,7 @@
 1. Under a non-English locale (e.g. he_IL.UTF-8) `ps` emits
    localized lstart dates, breaking measure.py's positional parser so every
    session is dropped. The `ps` subprocesses must force LC_ALL=C / LC_TIME=C.
-2. Codex async-hook bug — `measure.py setup-hook` writes a Claude Code hook
-   with {"async": true} into settings.json. Codex skips async hooks, so
-   setup-hook must no-op under any non-Claude runtime.
+2. `measure.py setup-hook` installs the Claude Code SessionEnd hook as async.
 3. Lean-output nudge: the gentle verbosity-steer tier must use
    SessionEfficiency for its degradation gate and displayed metric.
 
@@ -19,7 +17,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -77,35 +74,13 @@ def test_ps_calls_force_c_locale():
 
 def test_ps_source_documents_issue_73():
     src = _split_measure_source(MEASURE)
-    # Three ps calls parse/inspect lstart: the two production collectors plus
-    # the codex_doctor diagnostic probe. All must force C locale.
-    assert src.count('"LC_ALL": "C", "LC_TIME": "C"') >= 3, \
+    # The ps calls that parse/inspect lstart (at least the two production
+    # collectors) must all force C locale.
+    assert src.count('"LC_ALL": "C", "LC_TIME": "C"') >= 2, \
         "all ps subprocess calls that touch lstart must force C locale"
 
 
-# ---------- 2. Codex async-hook guard ----------
-
-def test_setup_hook_noop_under_codex():
-    with tempfile.TemporaryDirectory() as td:
-        cfg = Path(td) / "claude"
-        cfg.mkdir()
-        env = {
-            "TOKEN_OPTIMIZER_RUNTIME": "codex",
-            "CLAUDE_CONFIG_DIR": str(cfg),
-            "HOME": td,
-        }
-        r = subprocess.run(
-            [sys.executable, str(MEASURE), "setup-hook"],
-            cwd=str(SCRIPTS), env={**os.environ, **env, "PYTHONUTF8": "1"},
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
-        )
-        assert r.returncode == 0, f"setup-hook errored under codex: {r.stderr}"
-        assert "targets Claude Code" in r.stdout, f"missing guard message: {r.stdout!r}"
-        settings = cfg / "settings.json"
-        if settings.exists():
-            body = settings.read_text(encoding="utf-8")
-            assert '"async"' not in body, "setup-hook wrote an async hook under Codex"
-
+# ---------- 2. Async SessionEnd hook ----------
 
 def test_setup_hook_writes_async_for_claude():
     """Positive control: under Claude Code the hook IS async (correct there)."""
@@ -240,8 +215,8 @@ result = {
     # matches. `ps`/`/proc/<pid>/cmdline` never emit a literal `~`; they give an
     # absolute or relative real path, so an abbreviated-`~` case would be fake.
     "ccd_home_relative": m("/mnt/c/Users/alex/.claude/remote/ccd-cli/2.1.271 --model x", "claude"),
-    # NEGATIVE: must not satisfy a codex probe (no false cross-runtime match).
-    "ccd_not_codex": m("/home/user/.claude/remote/ccd-cli/2.1.271", "codex"),
+    # NEGATIVE: must not satisfy a probe for another program name.
+    "ccd_not_other": m("/home/user/.claude/remote/ccd-cli/2.1.271", "other-cli"),
     # NEGATIVE: the launcher path appearing only as an ARGUMENT must not match.
     "path_as_arg": m("/usr/bin/vim /home/user/.claude/remote/ccd-cli/notes.txt", "claude"),
     # NEGATIVE: a bundled/spawned binary UNDER the version dir (e.g. ripgrep)
@@ -269,7 +244,7 @@ def test_ccd_cli_launcher_detected_issue_192():
     res = json.loads(r.stdout.strip().splitlines()[-1])
     assert res["ccd_matches_claude"], "WSL 2 ccd-cli launcher not detected as a claude session"
     assert res["ccd_home_relative"], "non-standard-HOME absolute ccd-cli launcher not detected"
-    assert not res["ccd_not_codex"], "ccd-cli launcher wrongly matched a codex probe"
+    assert not res["ccd_not_other"], "ccd-cli launcher wrongly matched another program's probe"
     assert not res["path_as_arg"], "ccd-cli path matched when it was only an argument"
     assert not res["ccd_bundled_binary"], "bundled binary under the ccd-cli version dir wrongly matched"
     assert not res["ccd_helper_script"], "non-version ccd-cli helper file wrongly matched"

@@ -16,8 +16,8 @@ saw:
     Claude Code session: a suite run INSIDE Claude Code leaks CLAUDECODE=1 and
     CLAUDE_CODE_AUTO_COMPACT_WINDOW into every in-process test),
   * the user-visible outcome: which runtime home the state lands in, which
-    denominator the context % uses, and whether another harness's directory
-    was touched.
+    denominator the context % uses, and whether a directory outside it was
+    touched.
 
 Every fixture below is a complete host environment built from scratch (never
 os.environ), and the real hook command strings from hooks/hooks.json run it
@@ -51,8 +51,6 @@ field and repeated in REPORT-tests-env.md.
                  SessionStart never fires there. ASSUMED: whether Cowork also
                  sets CLAUDE_CODE_REMOTE / REMOTE_SESSION_ID /
                  REMOTE_ENVIRONMENT_TYPE (no Cowork probe since cloud split).
-  Codex          the hook command codex_install._managed_hooks() really writes
-                 (TOKEN_OPTIMIZER_RUNTIME=codex inline), CODEX_HOME set.
   CLAUDE_CONFIG_DIR  #198: a config dir outside HOME.
   autoCompactWindow  #249 (settings.json "autoCompactWindow": 600000 on a 1M
                  model) and #209 (CLAUDE_CODE_AUTO_COMPACT_WINDOW env).
@@ -114,22 +112,16 @@ class Machine:
     def path(self, rel: str) -> Path:
         return self.root / rel.lstrip("/")
 
-    def install_plugin(self, rel: str, src: str = "") -> Path:
-        """Copy a plugin build (hooks + scripts, no dashboard assets) to ``rel``.
-        ``src`` "" is the Claude Code plugin (the repo root), the only build
-        this edition ships."""
+    def install_plugin(self, rel: str) -> Path:
+        """Copy the Claude Code plugin (hooks + scripts, no dashboard assets)
+        to ``rel``."""
         dst = self.path(rel)
         dst.mkdir(parents=True, exist_ok=True)
-        base = REPO / src if src else REPO
         ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "assets")
-        shutil.copytree(base / "hooks", dst / "hooks", ignore=ignore)
-        # Scripts always come from the canonical skills/ tree: the Codex build's
-        # copy is byte-identical (scripts/check-mirror-sync.sh enforces it), and
-        # using the canonical bytes keeps a planted bug in skills/ visible here.
+        shutil.copytree(REPO / "hooks", dst / "hooks", ignore=ignore)
         shutil.copytree(REPO / "skills" / "token-optimizer", dst / "skills" / "token-optimizer", ignore=ignore)
-        for meta in (".claude-plugin", ".codex-plugin"):
-            if (base / meta).is_dir():
-                shutil.copytree(base / meta, dst / meta, ignore=ignore)
+        if (REPO / ".claude-plugin").is_dir():
+            shutil.copytree(REPO / ".claude-plugin", dst / ".claude-plugin", ignore=ignore)
         # A real install has run before: compile now so the first hook does not
         # spend the PostToolUse runner's 2.5s self-budget compiling measure.py
         # (on a slow CI runner it then rightly skips and prints nothing, which
@@ -145,9 +137,6 @@ class Machine:
             "PATH": f"{self.shims}:{PY_DIR}:/usr/bin:/bin:/usr/sbin:/sbin",
             "LANG": "en_US.UTF-8",
             "TMPDIR": str(self.tmp),
-            # The ancestor scan would see pytest's real parents; fixtures that
-            # model an OpenCode ancestor say so explicitly.
-            "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1",
         }
 
     def files(self) -> set[str]:
@@ -240,19 +229,16 @@ class Host:
     state_root: str                # where TO state must land (machine-relative)
     transcript_root: str = ""      # <claude home>/projects, for Claude hosts
     events: tuple = ("SessionStart", "UserPromptSubmit", "PostToolUse")
-    other_homes: tuple = ("{home}/.codex", "{home}/.config/opencode", "{home}/.copilot")
+    other_homes: tuple = ()        # dirs (machine-relative, may use {home}) that must stay untouched
     assumed: tuple = ()
     settings: dict = field(default_factory=dict)  # written to <claude home>/settings.json
-    plugin_src: str = ""           # "" Claude Code plugin; "plugins/token-optimizer" Codex build
     marketplace_install: bool = False  # registered in <claude home>/plugins/installed_plugins.json
-    codex_rollout: str = ""        # Codex: sessions dir for the rollout transcript
 
 
 CLI_PLUGIN = "home/alex/.claude/plugins/cache/alexgreensh-token-optimizer/token-optimizer/5.13.51"
 
 HOSTS = {
-    # Native Claude Code CLI on a desktop that also has Codex/OpenCode/Copilot
-    # installed (#120's leftover ~/.codex, #57's two-harness host).
+    # Native Claude Code CLI on a desktop.
     "cli": Host(
         name="cli",
         evidence="#176 live AI_AGENT capture; #120 env dump",
@@ -277,7 +263,7 @@ HOSTS = {
              "CLAUDE_PLUGIN_DATA": "{root}/srv/claude-config/plugins/data/" + PLUGIN_DATA_NAME},
         runtime="claude", host="", label="Claude Code",
         state_root="srv/claude-config", transcript_root="srv/claude-config/projects",
-        other_homes=("{home}/.claude", "{home}/.codex"), marketplace_install=True),
+        other_homes=("{home}/.claude",), marketplace_install=True),
     # #93-style unusual home plus a non-English user name (#127 #73 users):
     # spaces and non-ASCII in every path the hooks touch, Hebrew locale.
     "cli_unicode_home": Host(
@@ -323,7 +309,6 @@ HOSTS = {
         runtime="claude", host="cowork", label="Claude Code (Cowork)",
         state_root="root/.claude", transcript_root="root/.claude/projects",
         events=("UserPromptSubmit", "PostToolUse"),
-        other_homes=("{home}/.codex",),
         assumed=("CLAUDE_CODE_REMOTE / REMOTE_SESSION_ID / REMOTE_ENVIRONMENT_TYPE unset in Cowork "
                  "(not captured by the 2026-08-13 probe)",)),
 }
@@ -335,21 +320,7 @@ def materialize(m: Machine, h: Host) -> tuple[dict, Path, Path, Path]:
     project = m.path(h.project)
     home.mkdir(parents=True, exist_ok=True)
     project.mkdir(parents=True, exist_ok=True)
-    # Other harnesses present on the same machine (#120 #57): real, populated
-    # dirs that must come out byte-identical.
-    for d in (".codex", ".config/opencode", ".copilot"):
-        p = home / d
-        p.mkdir(parents=True, exist_ok=True)
-        (p / "config.toml" if d == ".codex" else p / "settings.json").write_text("{}\n")
-    if h.runtime != "claude":
-        # A real Claude Code install beside the other harness (#57): settings
-        # with a status line of its own, and a projects dir.
-        (home / ".claude" / "projects").mkdir(parents=True, exist_ok=True)
-        (home / ".claude" / "settings.json").write_text(json.dumps(
-            {"statusLine": {"type": "command", "command": "~/.claude/my-statusline.sh"}}))
-    if h.codex_rollout:
-        (home / ".codex" / "plugins" / "data" / PLUGIN_DATA_NAME).mkdir(parents=True, exist_ok=True)
-    plugin = m.install_plugin(h.plugin, h.plugin_src)
+    plugin = m.install_plugin(h.plugin)
     subs = {"plugin": str(plugin), "home": str(home), "root": str(m.root)}
     env = m.base_env(home)
     for k, v in h.env.items():
@@ -370,8 +341,6 @@ def materialize(m: Machine, h: Host) -> tuple[dict, Path, Path, Path]:
 
 
 def transcript_for(m: Machine, h: Host, project: Path) -> Path:
-    if h.codex_rollout:
-        return m.path(h.codex_rollout) / f"rollout-2026-10-19T10-00-00-{SID}.jsonl"
     enc = re.sub(r"[^A-Za-z0-9]", "-", str(project))
     return m.path(h.transcript_root) / enc / f"{SID}.jsonl"
 
@@ -391,10 +360,9 @@ def run_session(m: Machine, h: Host, env: dict, project: Path, transcript: Path,
                         "tool_input": {"command": "find . -name '*.py'"},
                         "tool_response": {"stdout": find_out, "stderr": "", "interrupted": False}},
     }
-    hooks_json = (REPO / h.plugin_src / "hooks" / "hooks.json") if h.plugin_src else HOOKS_JSON
     for event in h.events:
         tool = "Bash" if event == "PostToolUse" else None
-        for cmd in claude_hook_commands(event, tool, hooks_json):
+        for cmd in claude_hook_commands(event, tool):
             proc = run_shell(cmd, env, project, payloads[event])
             assert proc.returncode == 0, f"{h.name} {event} exit {proc.returncode}: {proc.stderr[-800:]}"
             out.setdefault(event, []).append(proc.stdout)
@@ -432,15 +400,8 @@ def test_session_state_stays_in_the_hosts_own_home(machine, name):
     transcript = transcript_for(machine, h, project)
     write_transcript(transcript, project)
     before = machine.files()
-    claude_settings = home / ".claude" / "settings.json"
-    settings_before = claude_settings.read_bytes() if h.runtime != "claude" else b""
     run_session(machine, h, env, project, transcript)
     new = machine.files() - before
-    if h.runtime != "claude":
-        # #57, user-visible: another harness's session must not rewrite Claude
-        # Code's settings (a Codex session used to point Claude Code's
-        # statusLine at the Codex plugin cache, which Codex deletes on update).
-        assert claude_settings.read_bytes() == settings_before, claude_settings.read_text()
     # The runtime home, plus the per-user cache dir (python-launcher's
     # interpreter cache, bytecode): both are the user's own, outside any repo.
     allowed = (h.state_root.rstrip("/") + "/", h.home + "/.cache/")
@@ -457,7 +418,7 @@ def test_session_state_stays_in_the_hosts_own_home(machine, name):
         rel = d.relative_to(machine.root).as_posix() + "/"
         wrote = [f for f in new if f.startswith(rel) and "/__pycache__/" not in f]
         assert not wrote, f"{name}: wrote into {rel}: {wrote[:5]}"
-    # Another harness's home is untouched.
+    # A home the host does not use is untouched.
     subs = {"home": str(home)}
     for other in h.other_homes:
         rel = Path(other.format(**subs)).relative_to(machine.root).as_posix() + "/"
@@ -566,123 +527,19 @@ def test_context_fill_uses_the_users_compact_window(machine, host_name, case):
 
 
 # --------------------------------------------------------------------------- #
-# 5. The skill/command shell preamble (#120 #57): what the MODEL's Bash tool runs
+# 5. The command shell preamble (#120): what the MODEL's Bash tool runs
 # --------------------------------------------------------------------------- #
-# /token-optimizer:quick, :health and the token-coach / fleet-auditor /
-# token-dashboard skills open with a bash block that picks the runtime and then
-# EXPORTS TOKEN_OPTIMIZER_RUNTIME, which overrides every Python-side signal.
-# The old test (test_command_runtime_detection.py) only checked the text order
-# of two `[ -n ...` snippets. These run the block.
-
-PREAMBLE_FILES = (
-    *(f"commands/{name}.md" for name in ("quick", "health", "next", "apply-safe")),
-    "skills/token-coach/SKILL.md",
-    "skills/fleet-auditor/SKILL.md",
-    "skills/token-dashboard/SKILL.md",
-)
 
 # The Bash-tool env of a live Claude Code 2.1.303 session (2026-10-19) and the
 # #120 dump: no CLAUDE_PLUGIN_ROOT / CLAUDE_PLUGIN_DATA in a Bash tool call.
 CC_BASH_TOOL_ENV = {"CLAUDECODE": "1", "CLAUDE_CODE_ENTRYPOINT": "cli", "CLAUDE_CODE_SESSION_ID": SID,
                     "CLAUDE_CODE_CHILD_SESSION": "1", "AI_AGENT": "claude-code_2-1-303_agent"}
 
-# name -> (env, dirs that exist under HOME, expected runtime)
-BASH_TOOL_HOSTS = {
-    # #120: Claude Code with a leftover ~/.codex (and OpenCode) on disk.
-    "claude_bash_tool_codex_on_disk": (CC_BASH_TOOL_ENV, (".codex", ".config/opencode", ".claude/projects"), "claude"),
-    "claude_hook_env": ({"CLAUDE_PLUGIN_ROOT": "{root}/plugin", "CLAUDECODE": "1"}, (".codex",), "claude"),
-    # Codex's own Bash tool: no Claude env; Codex is identified by its home.
-    "codex_bash_tool": ({}, (".codex", ".claude/projects"), "codex"),
-    "codex_home_set": ({"CODEX_HOME": "{home}/.codex"}, (".codex", ".claude/projects"), "codex"),
-    # Codex launched from a Claude Code Bash tool inherits CLAUDECODE=1.
-    "codex_nested_in_claude": ({"CODEX_HOME": "{home}/.codex", "CLAUDECODE": "1"}, (".codex",), "codex"),
-    # #57: OpenCode on a host that also has Claude Code (no Codex).
-    "opencode_beside_claude": ({}, (".config/opencode", ".claude/projects"), "opencode"),
-    "opencode_env_signal": ({"OPENCODE_CONFIG_DIR": "{home}/.config/opencode"},
-                            (".config/opencode", ".claude/projects", ".codex"), "opencode"),
-    # Harnesses Python names by their config-dir env. The preamble exports its
-    # answer as TOKEN_OPTIMIZER_RUNTIME, which overrides Python, so it must give
-    # the same name (it used to say codex/claude here).
-    "copilot_home": ({"COPILOT_HOME": "{home}/.copilot"}, (".copilot", ".claude/projects"), "copilot"),
-    "copilot_home_codex_on_disk": ({"COPILOT_HOME": "{home}/.copilot"}, (".copilot", ".codex"), "copilot"),
-    "copilot_nested_in_claude": ({"COPILOT_HOME": "{home}/.copilot", "CLAUDECODE": "1"},
-                                 (".copilot", ".claude/projects"), "copilot"),
-    "copilot_to_override": ({"TOKEN_OPTIMIZER_COPILOT_HOME": "{home}/.copilot"}, (".copilot", ".codex"), "copilot"),
-    "hermes_home_codex_on_disk": ({"HERMES_HOME": "{home}/.hermes"}, (".hermes", ".codex"), "hermes"),
-    "hermes_nested_in_claude": ({"HERMES_HOME": "{home}/.hermes", "CLAUDECODE": "1"},
-                                (".hermes", ".claude/projects", ".codex"), "hermes"),
-    "cursor_to_home": ({"TOKEN_OPTIMIZER_CURSOR_HOME": "{home}/.cursor"}, (".cursor", ".codex"), "cursor"),
-    "antigravity_to_home": ({"TOKEN_OPTIMIZER_ANTIGRAVITY_HOME": "{home}/.gemini/antigravity"},
-                            (".gemini/antigravity", ".codex"), "antigravity"),
-    "grok_home": ({"GROK_HOME": "{home}/.grok", "CLAUDECODE": "1"}, (".grok", ".codex"), "grok"),
-}
-
-
-def extract_preamble(rel: str) -> str:
-    """The runtime block, de-indented (two files nest it under a list item)."""
-    lines = (REPO / rel).read_text(encoding="utf-8").splitlines()
-    start = next(i for i, l in enumerate(lines) if l.strip() == 'RUNTIME="${TOKEN_OPTIMIZER_RUNTIME:-}"')
-    indent = len(lines[start]) - len(lines[start].lstrip())
-    out = []
-    for line in lines[start:]:
-        out.append(line[indent:])
-        if line.strip() == "fi" and len(line) - len(line.lstrip()) == indent:
-            break
-    return "\n".join(out) + "\n"
-
-
-def bash_tool_machine(root: Path, name: str) -> tuple[dict, Path]:
-    env_extra, dirs, _want = BASH_TOOL_HOSTS[name]
-    home = root / "home"
-    home.mkdir(parents=True, exist_ok=True)
-    for d in dirs:
-        (home / d).mkdir(parents=True, exist_ok=True)
-        (home / d / "state.json").write_text("{}")
-    if ".claude/projects" in dirs:
-        (home / ".claude" / "settings.json").write_text("{}")
-    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1"}
-    env.update({k: v.format(home=home, root=root) for k, v in env_extra.items()})
-    return env, home
-
-
-@pytest.mark.parametrize("rel", PREAMBLE_FILES)
-@pytest.mark.parametrize("name", list(BASH_TOOL_HOSTS))
-def test_skill_preamble_picks_the_running_harness(tmp_path, name, rel):
-    env, home = bash_tool_machine(tmp_path, name)
-    proc = subprocess.run(["bash", "-c", extract_preamble(rel) + 'printf %s "$RUNTIME"'],
-                          env=env, capture_output=True, text=True, timeout=30)
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == BASH_TOOL_HOSTS[name][2], f"{rel} under {name}: {proc.stdout!r}"
-
-
-# Rows with no env signal at all: there the preamble's directory heuristic is
-# the only signal (Python, with the process scan off, has nothing to go on), so
-# its answer is the one that should win. Every other row must agree.
-DIR_HEURISTIC_ONLY = {"codex_bash_tool", "opencode_beside_claude"}
-
-
-@pytest.mark.parametrize("name", [n for n in BASH_TOOL_HOSTS if n not in DIR_HEURISTIC_ONLY])
-def test_skill_preamble_agrees_with_python_detector(tmp_path, name):
-    """The preamble's RUNTIME is exported and wins over Python, so wherever
-    the host gives an env signal the two must name the same harness
-    (Copilot/Hermes used to differ)."""
-    env, home = bash_tool_machine(tmp_path, name)
-    got = probe(env, tmp_path, REPO / "skills" / "token-optimizer" / "scripts")
-    assert got["runtime"] == BASH_TOOL_HOSTS[name][2], (name, got)
-
-
-def test_python_detection_in_a_claude_bash_tool_ignores_codex_on_disk(tmp_path):
-    """#120, Python side: `python3 measure.py ...` typed in a Claude Code Bash
-    tool (no plugin env, ~/.codex on disk) must still be Claude."""
-    env, home = bash_tool_machine(tmp_path, "claude_bash_tool_codex_on_disk")
-    got = probe(env, tmp_path, REPO / "skills" / "token-optimizer" / "scripts")
-    assert got["runtime"] == "claude" and Path(got["home"]) == (home / ".claude").resolve(), got
-
 
 def test_quick_command_end_to_end_in_a_claude_bash_tool(machine):
     """#120 as the user hit it: /token-optimizer:quick run by the model's Bash
-    tool on a host with ~/.codex reported a Codex window. Runs the command's
-    own preamble and run line against an installed plugin."""
+    tool (no plugin env) must report Claude Code's window. Runs the command's
+    own resolver block and run line against an installed plugin."""
     h = HOSTS["cli"]
     env, home, project, plugin = materialize(machine, h)
     for k in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "AI_AGENT"):
@@ -690,19 +547,15 @@ def test_quick_command_end_to_end_in_a_claude_bash_tool(machine):
     env.update(CC_BASH_TOOL_ENV)
     transcript = transcript_for(machine, h, project)
     write_transcript(transcript, project)
-    codex_before = {p: p.read_bytes() for p in (home / ".codex").rglob("*") if p.is_file()}
-    script = extract_preamble("commands/quick.md")
     md = (REPO / "commands" / "quick.md").read_text(encoding="utf-8")
-    resolve = md[md.index("MEASURE_PY=\"\"; TO_LAUNCHER"):md.index('export TOKEN_OPTIMIZER_RUNTIME="$RUNTIME"')]
-    script += resolve + 'export TOKEN_OPTIMIZER_RUNTIME="$RUNTIME"\n'
-    script += 'TOKEN_OPTIMIZER_RUNTIME="$RUNTIME" bash "$TO_LAUNCHER" "$MEASURE_PY" quick --json\n'
+    end_marker = '[ -f "$TO_LAUNCHER" ] || TO_LAUNCHER=""'
+    script = md[md.index('MEASURE_PY=""; TO_LAUNCHER'):md.index(end_marker) + len(end_marker)] + "\n"
+    script += 'bash "$TO_LAUNCHER" "$MEASURE_PY" quick --json\n'
     proc = subprocess.run(["bash", "-c", script], env=env, cwd=str(project), capture_output=True,
                           text=True, timeout=120)
     assert proc.returncode == 0, proc.stderr[-1500:]
     out = json.loads(proc.stdout[proc.stdout.index("{"):])
     assert out["context_window"] == 1_000_000, out.get("context_source")
-    assert "codex" not in str(out.get("context_source", "")).lower(), out["context_source"]
-    assert {p: p.read_bytes() for p in (home / ".codex").rglob("*") if p.is_file()} == codex_before
 
 
 # --------------------------------------------------------------------------- #
@@ -795,26 +648,6 @@ def test_health_sees_terminal_and_desktop_wsl_sessions_in_any_locale(machine, lo
 
 
 # --------------------------------------------------------------------------- #
-# 8. #93: a container whose runtime home is a PARENT of $HOME (Umbrel)
-# --------------------------------------------------------------------------- #
-
-@pytest.mark.parametrize("opt_in,want_home", [("1", "opt/data"), ("", "opt/data/home/.hermes")])
-def test_umbrel_hermes_home_above_home(tmp_path, opt_in, want_home):
-    """#93's exact layout: HERMES_HOME=/opt/data, HOME=/opt/data/home. With the
-    documented opt-in TO uses /opt/data; without it, the guarded default."""
-    data = tmp_path / "opt" / "data"
-    home = data / "home"
-    (home / ".hermes").mkdir(parents=True)
-    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1",
-           "HERMES_HOME": str(data)}
-    if opt_in:
-        env["TOKEN_OPTIMIZER_ALLOW_UNSAFE_RUNTIME_HOME"] = opt_in
-    got = probe(env, home, REPO / "skills" / "token-optimizer" / "scripts")
-    assert got["runtime"] == "hermes", got
-    assert Path(got["home"]) == (tmp_path / want_home).resolve(), got
-
-
-# --------------------------------------------------------------------------- #
 # 9. Checkpoint git label: independent of repo size and branch-name script
 # --------------------------------------------------------------------------- #
 # git's --short abbreviation grows with the object count, so a test that
@@ -842,7 +675,7 @@ def test_checkpoint_git_label_ignores_abbrev_length_and_keeps_unicode_branch(tmp
     code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import measure;"
             "print(json.dumps(measure._capture_git_state(cwd=sys.argv[2]), ensure_ascii=False))")
     proc = subprocess.run([sys.executable, "-I", "-c", code, str(REPO / "skills" / "token-optimizer" / "scripts"),
-                           str(repo)], env={**env, "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1"},
+                           str(repo)], env=env,
                           capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert proc.returncode == 0, proc.stderr[-500:]
     branch, sha = json.loads(proc.stdout.strip().splitlines()[-1])
@@ -886,11 +719,6 @@ def test_every_hook_envelope_names_the_event_that_fired_it(machine, name):
     # (no event name).
     want = {"PostToolUse"} if name == "cowork" else {"PostToolUse", "UserPromptSubmit"}
     assert want <= seen, f"{name}: envelopes seen only for {sorted(seen)}"
-    # Nothing a hook says tells the user to drive another harness's UI.
-    if h.runtime != "claude":
-        said = "".join(o for outs_ in outs.values() for o in outs_)
-        assert "In Claude Code" not in said, said[:400]
-        assert "/plugin  ->" not in said, said[:400]
 
 
 @pytest.mark.parametrize("name", ["cli", "cli_config_dir", "cli_unicode_home"])
@@ -915,240 +743,14 @@ def test_worktree_isolated_session_bash_commands_pass_through(machine, name):
     assert proc.stdout.strip() == "", proc.stdout
 
 
-# --------------------------------------------------------------------------- #
-# 11. Installed layout != repo layout: Copilot / Cursor / Antigravity / Grok
-# --------------------------------------------------------------------------- #
-# These installers copy a hand-kept list of modules next to the hook bridge.
-# In the repo every module sits in one directory, so a module missing from the
-# list imports fine in every repo-based test and fails only on users' machines
-# (#148 was this for Hermes). The bridges catch the ImportError and degrade
-# silently: Copilot shipped without spawn_utils / hook_runtime (Cursor and Grok
-# had already been fixed), so every Copilot hook logged "spawn_utils import
-# failed" and its Stop-hook spawn did not detach.
-
 SCRIPTS = REPO / "skills" / "token-optimizer" / "scripts"
-INSTALLERS = ("copilot_install", "cursor_install", "antigravity_install", "grok_install")
-
-_IMPORT_PROBE = r'''
-import builtins, importlib, json, sys
-local = set(json.loads(sys.argv[2]))
-missing = set()
-real = builtins.__import__
-def tracking_import(name, *a, **k):
-    try:
-        return real(name, *a, **k)
-    except ImportError:
-        if name.split(".")[0] in local:
-            missing.add(name.split(".")[0])
-        raise
-builtins.__import__ = tracking_import
-sys.path.insert(0, sys.argv[1])
-for mod in json.loads(sys.argv[3]):
-    try:
-        importlib.import_module(mod)
-    except Exception as exc:
-        missing.add(mod + ": " + type(exc).__name__)
-print(json.dumps(sorted(missing)))
-'''
-
-
-def _payload(installer: str) -> tuple:
-    code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import importlib;"
-            "print(json.dumps(importlib.import_module(sys.argv[2])._PAYLOAD_MODULES))")
-    proc = subprocess.run([sys.executable, "-I", "-c", code, str(SCRIPTS), installer], capture_output=True,
-                          text=True, timeout=60, env={"HOME": os.environ.get("HOME", "/nonexistent"),
-                                                      "PATH": "/usr/bin:/bin"})
-    assert proc.returncode == 0, proc.stderr[-500:]
-    return tuple(json.loads(proc.stdout.strip().splitlines()[-1]))
-
-
-@pytest.mark.parametrize("installer", INSTALLERS)
-def test_installed_bridge_payload_imports_without_the_repo(tmp_path, installer):
-    """Import every shipped module from a directory holding exactly what the
-    installer ships, with nothing else on sys.path, and record any Token
-    Optimizer module that failed to import (caught or not)."""
-    payload = _payload(installer)
-    plugin = tmp_path / "plugin"
-    plugin.mkdir()
-    for name in payload:
-        (plugin / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(SCRIPTS / name, plugin / name)
-    local = sorted(p.stem for p in SCRIPTS.glob("*.py"))
-    proc = subprocess.run([sys.executable, "-I", "-c", _IMPORT_PROBE, str(plugin), json.dumps(local),
-                           json.dumps([n[:-3].replace("/", ".").removesuffix(".__init__") for n in payload])], capture_output=True, text=True,
-                          timeout=120, cwd=str(tmp_path),
-                          env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "TOKEN_OPTIMIZER_NO_PROC_SCAN": "1"})
-    assert proc.returncode == 0, proc.stderr[-500:]
-    assert json.loads(proc.stdout.strip().splitlines()[-1]) == [], (installer, proc.stdout, proc.stderr[-300:])
-
-
-def _py_trust(path: str):
-    """The product's own interpreter gate (py_trust), run out of process so the
-    test never imports product modules into pytest."""
-    code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import py_trust;"
-            "print(json.dumps(py_trust.py_trust_reason(sys.argv[2])))")
-    proc = subprocess.run([sys.executable, "-I", "-c", code, str(SCRIPTS), path],
-                          capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr[-500:]
-    return json.loads(proc.stdout.strip().splitlines()[-1])
-
-
-def _owner_only_venv(where: Path) -> tuple[str, dict]:
-    """A `venv --copies` interpreter the current user owns, mode 0755 in a
-    0700 dir: what a user on a host with a world-writable system Python (the
-    GitHub hosted toolcache) points TOKEN_OPTIMIZER_PYTHON at. Returns the
-    interpreter and any extra env it needs to start (a shared-libpython build
-    copied out of its tree needs LD_LIBRARY_PATH to find libpython)."""
-    import sysconfig
-    subprocess.run([sys.executable, "-m", "venv", "--copies", "--without-pip", str(where)],
-                   check=True, capture_output=True, timeout=120)
-    os.chmod(where, 0o700)
-    py = where / "bin" / "python3"
-    for f in (where / "bin").iterdir():
-        if f.is_file() and not f.is_symlink():
-            os.chmod(f, 0o755)
-    extra = {}
-    if subprocess.run([str(py), "-c", "pass"], capture_output=True, timeout=60).returncode != 0:
-        libdir = sysconfig.get_config_var("LIBDIR") or ""
-        extra = {"LD_LIBRARY_PATH": libdir, "DYLD_LIBRARY_PATH": libdir}
-        probe_env = {**os.environ, **extra}
-        assert subprocess.run([str(py), "-c", "pass"], env=probe_env, capture_output=True,
-                              timeout=60).returncode == 0, "venv --copies interpreter cannot start"
-    return str(py), extra
-
-
-def _trusted_python(where: Path) -> tuple[str, dict]:
-    """sys.executable when the product trusts it, else an owner-only venv."""
-    if _py_trust(sys.executable) is None:
-        return sys.executable, {}
-    py, extra = _owner_only_venv(where)
-    assert _py_trust(py) is None, _py_trust(py)
-    return py, extra
-
-
-def _copilot_install(env: dict, project: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([env["TOKEN_OPTIMIZER_PYTHON"], str(SCRIPTS / "measure.py"), "copilot-install"],
-                          env={**env, "TOKEN_OPTIMIZER_RUNTIME": "copilot"}, cwd=str(project),
-                          capture_output=True, text=True, timeout=120)
-
-
-def test_copilot_install_refuses_a_world_writable_interpreter(machine):
-    """The security gate behind the Copilot hook: a group/world-writable
-    python is never baked into the hooks file, and the refusal says why.
-    (GitHub's hosted toolcache Python is world-writable, so CI hits this for
-    real; here it is planted on every host.)"""
-    home = machine.path("home/alex")
-    (home / ".copilot").mkdir(parents=True)
-    project = machine.path("home/alex/work/app")
-    project.mkdir(parents=True)
-    py, extra = _owner_only_venv(machine.path("ww-venv"))
-    for f in Path(py).parent.iterdir():
-        if f.is_file() and not f.is_symlink():
-            os.chmod(f, 0o777)
-    real = os.path.realpath(py)
-    env = {**machine.base_env(home), **extra, "TOKEN_OPTIMIZER_PYTHON": py,
-           # Keep every fallback candidate untrusted too, so only the gate decides.
-           "PATH": f"{Path(py).parent}:{machine.base_env(home)['PATH']}"}
-    proc = subprocess.run([py, str(SCRIPTS / "measure.py"), "copilot-install"],
-                          env={**env, "TOKEN_OPTIMIZER_RUNTIME": "copilot"}, cwd=str(project),
-                          capture_output=True, text=True, timeout=120)
-    out = proc.stdout + proc.stderr
-    assert proc.returncode != 0, out[-800:]
-    assert "no trusted python interpreter found" in out and f"{real} is world-writable" in out, out[-800:]
-    assert not (home / ".copilot" / "hooks" / "token-optimizer.json").exists()
-
-
-def test_copilot_install_then_hooks_run_clean_and_leave_claude_alone(machine):
-    """Copilot CLI on a machine that also has Claude Code: install through the
-    real CLI, then run the hook commands Copilot reads from its hooks file.
-    Uses an interpreter the product's gate trusts: sys.executable, or on a
-    host whose system Python is world-writable (GitHub runners) an owner-only
-    venv passed as TOKEN_OPTIMIZER_PYTHON, the documented escape hatch."""
-    home = machine.path("home/alex")
-    (home / ".claude" / "projects").mkdir(parents=True)
-    claude_settings = home / ".claude" / "settings.json"
-    claude_settings.write_text(json.dumps({"statusLine": {"type": "command", "command": "~/.claude/s.sh"}}))
-    (home / ".copilot").mkdir()
-    project = machine.path("home/alex/work/app")
-    project.mkdir(parents=True)
-    py, extra = _trusted_python(machine.path("venv"))
-    env = {**machine.base_env(home), **extra, "TOKEN_OPTIMIZER_PYTHON": py}
-    proc = _copilot_install(env, project)
-    assert proc.returncode == 0, proc.stderr[-800:]
-    hooks = json.loads((home / ".copilot" / "hooks" / "token-optimizer.json").read_text())["hooks"]
-    # The hook bakes in exactly the trusted interpreter, never a PATH lookup.
-    assert os.path.realpath(py) in hooks["sessionEnd"][0]["bash"], hooks["sessionEnd"][0]["bash"]
-    before = machine.files()
-    settings_before = claude_settings.read_bytes()
-    sid = "c0b1107a-0000-4000-8000-000000000001"
-    payloads = {
-        "sessionStart": {"sessionId": sid, "cwd": str(project), "timestamp": 1760860800000, "source": "new"},
-        "postToolUse": {"sessionId": sid, "cwd": str(project), "toolName": "bash",
-                        "toolArgs": json.dumps({"command": "find . -name '*.py'"}),
-                        "toolResult": {"resultType": "success",
-                                       "textResultForLlm": "\n".join(f"./m{i}.py" for i in range(500))}},
-        "sessionEnd": {"sessionId": sid, "cwd": str(project), "timestamp": 1760860900000, "reason": "complete"},
-    }
-    for event, payload in payloads.items():
-        for entry in hooks[event]:
-            res = run_shell(entry["bash"], env, project, payload)
-            assert res.returncode == 0, (event, res.stderr[-500:])
-            assert "import failed" not in res.stderr, (event, res.stderr[-500:])
-    new = machine.files() - before
-    assert claude_settings.read_bytes() == settings_before
-    assert not [f for f in new if f.startswith("home/alex/.claude/")], sorted(new)
-    assert any(f.startswith("home/alex/.copilot/token-optimizer/") for f in new), sorted(new)
 
 
 # --------------------------------------------------------------------------- #
-# 12. #57: OpenCode on a machine that also has Claude Code
-# --------------------------------------------------------------------------- #
-# OpenCode loads ~/.claude/skills, so Token Optimizer's skill runs inside it.
-# The ground-truth signal is an `opencode` ancestor process; here a real one:
-# a shell started under the name `opencode` (a symlink to /bin/sh, so ps shows
-# `.../opencode -c ...` like the installed binary). The trailing `; :` keeps
-# the shell alive as the parent instead of exec-ing the command. A stray
-# CLAUDE_PLUGIN_ROOT (KTD-3 in runtime_env) must not pull it back to Claude.
-
-def test_opencode_session_beside_claude_code_leaves_claude_untouched(tmp_path):
-    home = tmp_path / "home"
-    (home / ".claude" / "projects").mkdir(parents=True)
-    (home / ".claude" / "settings.json").write_text(json.dumps({"statusLine": {"type": "command", "command": "x"}}))
-    (home / ".config" / "opencode").mkdir(parents=True)
-    (home / ".config" / "opencode" / "opencode.json").write_text("{}")
-    launcher = tmp_path / "bin" / "opencode"
-    launcher.parent.mkdir()
-    launcher.symlink_to("/bin/sh")
-    env = {"HOME": str(home), "PATH": f"{PY_DIR}:/usr/bin:/bin", "TMPDIR": str(tmp_path),
-           "CLAUDE_PLUGIN_ROOT": str(tmp_path / "stray-claude-plugin")}
-    claude_before = {p: p.read_bytes() for p in (home / ".claude").rglob("*") if p.is_file()}
-    scripts = REPO / "skills" / "token-optimizer" / "scripts"
-    detect = ("import json, sys; sys.path.insert(0, sys.argv[1]); import runtime_env as r;"
-              "print(json.dumps([r.detect_runtime(), str(r.runtime_home())]))")
-    # Positive control: the same process WITHOUT the opencode parent is Claude.
-    direct = subprocess.run([sys.executable, "-I", "-c", detect, str(scripts)], env=env,
-                            capture_output=True, text=True, timeout=60)
-    assert json.loads(direct.stdout.strip().splitlines()[-1])[0] == "claude", direct.stderr
-    under = subprocess.run([str(launcher), "-c", '"$@"; :', "opencode", sys.executable, "-I", "-c", detect,
-                            str(scripts)], env=env, capture_output=True, text=True, timeout=60)
-    runtime, rt_home = json.loads(under.stdout.strip().splitlines()[-1])
-    assert runtime == "opencode", under.stderr
-    assert not Path(rt_home).resolve().is_relative_to((home / ".claude").resolve())
-    # The skill's own entry point, run by the model inside OpenCode.
-    quick = subprocess.run([str(launcher), "-c", '"$@"; :', "opencode", sys.executable,
-                            str(scripts / "measure.py"), "quick", "--json"], env=env, cwd=str(tmp_path),
-                           capture_output=True, text=True, timeout=120)
-    assert "OpenCode" in quick.stdout + quick.stderr, (quick.stdout[-400:], quick.stderr[-400:])
-    assert {p: p.read_bytes() for p in (home / ".claude").rglob("*") if p.is_file()} == claude_before
-
-
-# --------------------------------------------------------------------------- #
-# Repairing users the Codex-plugin bug already hit: Claude Code's statusLine
-# pointing into ~/.codex/plugins/cache/... (or at a statusline.js that is gone)
+# Repairing a statusLine that points at a statusline.js that is gone
 # --------------------------------------------------------------------------- #
 
 SL_JS = "skills/token-optimizer/scripts/statusline.js"
-CODEX_CACHE_SL = "{home}/.codex/plugins/cache/alexgreensh-token-optimizer/token-optimizer/{ver}/" + SL_JS
 # A script (install.sh) install: not under /plugins/cache/, so the old
 # cache-root heal never applied to it.
 SCRIPT_INSTALL = replace(HOSTS["cli"], name="cli_script_install",
@@ -1182,7 +784,7 @@ def _assert_healed(home, plugin, before, after):
     cmd = after["statusLine"]["command"]
     path = re.search(r"'([^']*statusline\.js)'", cmd).group(1)
     assert Path(path).is_file(), cmd
-    assert ".codex" not in path and Path(path).resolve().is_relative_to((home / ".claude").resolve()), cmd
+    assert Path(path).resolve().is_relative_to((home / ".claude").resolve()), cmd
     assert cmd.startswith("node '") and cmd.endswith("'"), cmd
     # Every other key, and every other statusLine key, unchanged.
     # (SessionStart's own unrelated heals may ADD keys such as cleanupPeriodDays.)
@@ -1190,16 +792,6 @@ def _assert_healed(home, plugin, before, after):
         {k: v for k, v in before.items() if k != "statusLine"}
     assert {k: v for k, v in after["statusLine"].items() if k != "command"} == \
         {k: v for k, v in before["statusLine"].items() if k != "command"}
-
-
-@pytest.mark.parametrize("h", [HOSTS["cli"], SCRIPT_INSTALL], ids=["plugin_cache", "script_install"])
-def test_claude_session_repoints_statusline_from_codex_cache(machine, h):
-    """Bug 1's victims: the Codex copy still exists (Codex hasn't updated yet),
-    so nothing looks broken until Codex prunes it. Re-point it now."""
-    home, plugin, before, after = _sl_session(
-        machine, h, lambda home, plugin: "node '" + CODEX_CACHE_SL.format(home=home, ver="5.13.49") + "'",
-        make_file=CODEX_CACHE_SL)
-    _assert_healed(home, plugin, before, after)
 
 
 @pytest.mark.parametrize("h", [HOSTS["cli"], SCRIPT_INSTALL], ids=["plugin_cache", "script_install"])

@@ -101,43 +101,6 @@ def test_name_only_recommendation_no_trends_fallback_for_claude(monkeypatch):
     assert "name-only" in plan
 
 
-def test_codex_runtime_never_claims_name_only(monkeypatch):
-    """Codex has no per-skill name-only primitive. Its recommendations must NOT
-    claim a `disable-model-invocation` name-only option exists."""
-    monkeypatch.setattr(measure, "detect_runtime", lambda: "codex")
-    trends = {
-        "skills": {
-            "never_used": ["linkedin", "my-notes", "deep-research", "old-thing", "extra-a"],
-            "installed_count": 40,
-        }
-    }
-    components = {"skills": {"count": 40, "tokens": 8000}}
-    plan, _count = measure.generate_auto_recommendations(components, trends=trends, days=30)
-    assert "disable-model-invocation" not in plan
-    assert "name-only" not in plan
-
-
-def test_other_foreign_runtime_is_qualitative_no_false_claim(monkeypatch):
-    """Non-Claude, non-Codex runtimes get a qualitative 'slim it' note and must
-    NOT falsely claim the Claude-only levers (name-only / disable-model-invocation)
-    work there. 'name-only' and 'disable-model-invocation' are Claude-specific."""
-    monkeypatch.setattr(measure, "detect_runtime", lambda: "opencode")
-    trends = {
-        "skills": {
-            "never_used": ["linkedin", "my-notes", "deep-research", "old-thing", "extra-a"],
-            "installed_count": 40,
-        }
-    }
-    components = {"skills": {"count": 40, "tokens": 8000}}
-    plan, _count = measure.generate_auto_recommendations(components, trends=trends, days=30)
-    # qualitative softer-than-archive note present, naming the runtime
-    assert "Softer than archiving" in plan
-    assert "opencode" in plan
-    # but NO false claim that the Claude-only levers work here
-    assert "disable-model-invocation" not in plan
-    assert "skillOverrides" not in plan
-
-
 def test_resume_checkpoint_is_protected_own_skill(monkeypatch):
     """resume-checkpoint is one of our own skills and must never be surfaced for
     trimming/archiving (regression: it was missing from _OWN_TOOL_SKILLS)."""

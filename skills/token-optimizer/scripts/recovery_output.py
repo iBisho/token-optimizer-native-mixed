@@ -40,8 +40,8 @@ _EXPAND_VALUE_FLAGS = frozenset({
     '--session', '--lines', '--start', '--chars',
     '--match', '--context', '--skip',
 })
-# A printed hint may pin its runtime with a leading `--runtime NAME` (Hermes and
-# Codex archives live under their own homes; see refetch_fingerprint.expand_command).
+# A command may still carry a leading `--runtime NAME` (measure.py accepts it via
+# runtime_env.consume_runtime_flag, and older archived pointers printed it).
 _RUNTIME_PIN = re.compile(r'--runtime [a-z][a-z0-9-]{0,31} ')
 _RUNTIME_NAME = re.compile(r'[a-z][a-z0-9-]{0,31}')
 # Shell operators that split a command even when glued to a word (`--match a;b`

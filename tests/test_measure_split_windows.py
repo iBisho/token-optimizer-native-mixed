@@ -3,10 +3,10 @@
 CI run 42124039503 (8aa1464d) failed the Windows golden and pytest legs on
 four harness gaps: text-mode stdout turned the seed marker into CRLF, a
 dashboard case reached the real ``os.startfile`` (Edge opened inside the
-fixture home), comparator names used backslashes so the two verified Devin
-artifacts were not recognized, and BASE's own SIGPIPE crash in
-``devin_compress`` aborted capture. Each test below reproduces one of these
-without Windows.
+fixture home), comparator names used backslashes, and a listed BASE SIGPIPE
+crash aborted capture. Each test below reproduces one of these without
+Windows. The listed-crash tests use a synthetic entry: the shipped list is
+empty since the adapters whose crashes it named were removed.
 """
 import importlib.util
 import json
@@ -29,8 +29,8 @@ SIGPIPE_STDERR = (
     b'  File "D:\\a\\x\\scripts\\measure_split_probe.py", line 374, in <module>\r\n'
     b"    runpy.run_path(str(path), run_name='__main__')\r\n"
     b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\measure.py", line %d, in <module>\r\n'
-    b'    sys.exit(devin_compress.main(args[1:]))\r\n'
-    b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\devin_compress.py", line 707, in main\r\n'
+    b'    sys.exit(fixture_filter.main(args[1:]))\r\n'
+    b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\fixture_filter.py", line 707, in main\r\n'
     b'    signal.signal(signal.SIGPIPE, signal.SIG_IGN)\r\n'
     b'                  ^^^^^^^^^^^^^^\r\n'
     b"AttributeError: module 'signal' has no attribute 'SIGPIPE'. Did you mean: 'SIGFPE'?\r\n")
@@ -39,20 +39,37 @@ SIGPIPE_STDERR = (
 O_NONBLOCK_STDERR = (
     b'Traceback (most recent call last):\r\n'
     b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\measure.py", line %d, in <module>\r\n'
-    b'    sys.exit(devin_doctor.main(args[1:]))\r\n'
-    b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\devin_doctor.py", line 107, in local_agent_surfaces\r\n'
+    b'    sys.exit(fixture_doctor.main(args[1:]))\r\n'
+    b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\fixture_doctor.py", line 107, in local_agent_surfaces\r\n'
     b'    fd = os.open(product, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)\r\n'
     b'                                        ^^^^^^^^^^^^^\r\n'
     b"AttributeError: module 'os' has no attribute 'O_NONBLOCK'\r\n")
 
+FILTER = 'cli-fixture-filter---quiet'
+LISTED = (
+    {'name': 'fixture-sigpipe-windows', 'platform': 'nt', 'case_prefix': 'cli-fixture-',
+     'frame_file': 'fixture_filter.py', 'frame_source': b'signal.signal(signal.SIGPIPE, signal.SIG_IGN)',
+     'final_prefix': b"AttributeError: module 'signal' has no attribute 'SIGPIPE'",
+     'why': 'synthetic: a Windows-only SIGPIPE crash in BASE and candidate alike'},
+    {'name': 'fixture-doctor-o-nonblock-windows', 'platform': 'nt', 'case_prefix': 'cli-fixture-doctor',
+     'frame_file': 'fixture_doctor.py',
+     'frame_source': b'fd = os.open(product, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)',
+     'final_prefix': b"AttributeError: module 'os' has no attribute 'O_NONBLOCK'",
+     'why': 'synthetic: a Windows-only os.O_NONBLOCK crash in BASE and candidate alike'},
+)
 
-def test_devin_doctor_crash_is_listed_only_for_its_cases_and_platform():
+
+@pytest.fixture(autouse=True)
+def _listed_crashes(monkeypatch):
+    monkeypatch.setattr(crashes, 'KNOWN_BASE_CRASHES', LISTED)
+
+
+def test_doctor_crash_is_listed_only_for_its_cases_and_platform():
     stderr = O_NONBLOCK_STDERR % 64088
-    assert crashes.known_crash('cli-devin-doctor---json', stderr, platform='nt')['name'] == 'devin-doctor-o-nonblock-windows'
-    assert crashes.known_crash('cli-devin-doctor---json', stderr, platform='posix') is None
-    assert crashes.known_crash('cli-devin-filter---quiet', stderr, platform='nt') is None
-    assert crashes.known_crash('cli-devin-doctor', stderr.replace(b'O_NONBLOCK\'', b'O_BINARY\''), platform='nt') is None
-    assert [entry['name'] for entry in crashes.KNOWN_BASE_CRASHES] == ['devin-sigpipe-windows', 'devin-doctor-o-nonblock-windows']
+    assert crashes.known_crash('cli-fixture-doctor---json', stderr, platform='nt')['name'] == 'fixture-doctor-o-nonblock-windows'
+    assert crashes.known_crash('cli-fixture-doctor---json', stderr, platform='posix') is None
+    assert crashes.known_crash(FILTER, stderr, platform='nt') is None
+    assert crashes.known_crash('cli-fixture-doctor', stderr.replace(b'O_NONBLOCK\'', b'O_BINARY\''), platform='nt') is None
 
 def test_seed_marker_survives_text_mode_newline_translation(monkeypatch):
     """Windows stdout writes '\\r\\n' for '\\n'; the seed handshake must not care."""
@@ -106,13 +123,13 @@ def test_comparator_names_are_portable(tmp_path):
 
 def test_known_base_crash_matches_only_the_reviewed_signature():
     stderr = SIGPIPE_STDERR % 64099
-    assert crashes.known_crash('cli-devin-filter---quiet', stderr, platform='nt')['name'] == 'devin-sigpipe-windows'
-    assert crashes.known_crash('cli-devin-filter---quiet', stderr, platform='posix') is None
+    assert crashes.known_crash(FILTER, stderr, platform='nt')['name'] == 'fixture-sigpipe-windows'
+    assert crashes.known_crash(FILTER, stderr, platform='posix') is None
     assert crashes.known_crash('cli-dashboard', stderr, platform='nt') is None
     other_final = stderr.replace(b"no attribute 'SIGPIPE'", b"no attribute 'SIGHUP'")
-    assert crashes.known_crash('cli-devin-filter---quiet', other_final, platform='nt') is None
+    assert crashes.known_crash(FILTER, other_final, platform='nt') is None
     other_frame = stderr.replace(b'signal.signal(signal.SIGPIPE, signal.SIG_IGN)', b'signal.alarm(1)')
-    assert crashes.known_crash('cli-devin-filter---quiet', other_frame, platform='nt') is None
+    assert crashes.known_crash(FILTER, other_frame, platform='nt') is None
 
 
 def _case(root, name, stderr, stdout=b'', exit_code=b'1\n'):
@@ -124,19 +141,19 @@ def _case(root, name, stderr, stdout=b'', exit_code=b'1\n'):
 
 
 def test_known_crash_normalizes_measure_line_numbers(tmp_path):
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     _case(tmp_path / 'base', name, SIGPIPE_STDERR % 64099)
     _case(tmp_path / 'candidate', name, SIGPIPE_STDERR % 63813)
     raw = golden.compare(tmp_path / 'base', tmp_path / 'candidate')
     assert raw == ['bytes differ: ' + name + '/stderr']
     remaining, normalized = crashes.normalize_known_crashes(raw, tmp_path / 'base', tmp_path / 'candidate', platform='nt')
-    assert remaining == [] and normalized == [name + '/stderr: devin-sigpipe-windows']
+    assert remaining == [] and normalized == [name + '/stderr: fixture-sigpipe-windows']
     assert crashes.normalize_known_crashes(raw, tmp_path / 'base', tmp_path / 'candidate', platform='posix') == (raw, [])
 
 
 @pytest.mark.parametrize('change', ['stdout', 'exit', 'frame'])
 def test_known_crash_never_hides_other_differences(tmp_path, change):
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     _case(tmp_path / 'base', name, SIGPIPE_STDERR % 64099)
     stderr = SIGPIPE_STDERR % 63813
     if change == 'frame':
@@ -148,7 +165,7 @@ def test_known_crash_never_hides_other_differences(tmp_path, change):
     if change == 'frame':
         assert remaining == raw and normalized == []
     else:
-        assert remaining == ['bytes differ: ' + name + '/' + change] and normalized == [name + '/stderr: devin-sigpipe-windows']
+        assert remaining == ['bytes differ: ' + name + '/' + change] and normalized == [name + '/stderr: fixture-sigpipe-windows']
 
 
 @pytest.mark.parametrize('platform', ['nt', 'posix'])
@@ -156,17 +173,17 @@ def test_capture_accepts_the_listed_crash_only_on_its_platform(platform, monkeyp
     source = REPO / '.scratch-u0' / ('crash-source-' + uuid.uuid4().hex)
     scripts = source / 'skills/token-optimizer/scripts'
     scripts.mkdir(parents=True)
-    (scripts / 'devin_compress.py').write_text(
+    (scripts / 'fixture_filter.py').write_text(
         'import types\n'
         'signal = types.ModuleType("signal")\n'
         'signal.signal = lambda *args: None\n'
         'signal.SIG_IGN = 1\n'
         'def main(argv=None):\n'
         '    signal.signal(signal.SIGPIPE, signal.SIG_IGN)\n', encoding='utf-8')
-    (scripts / 'measure.py').write_text('import sys\nimport devin_compress\nsys.exit(devin_compress.main([]))\n',
+    (scripts / 'measure.py').write_text('import sys\nimport fixture_filter\nsys.exit(fixture_filter.main([]))\n',
                                         encoding='utf-8')
     monkeypatch.setattr(crashes, 'PLATFORM', platform)
-    row = {'id': 'cli-devin-filter-synthetic', 'entry': 'cli', 'argv': [], 'runtime': 'claude',
+    row = {'id': 'cli-fixture-filter-synthetic', 'entry': 'cli', 'argv': [], 'runtime': 'claude',
            'fixture': 'synthetic-current', 'stdin_base64': ''}
     work = REPO / '.scratch-u0' / ('crash-capture-' + uuid.uuid4().hex)
     if platform == 'nt':
@@ -275,15 +292,15 @@ _PREFIX_DIAGNOSTIC = b'diagnostic: File "D:\\payload\\measure.py", line %d\r\n'
 def test_known_crash_normalizes_only_traceback_frame_headers(tmp_path, variant):
     """Astra U0-final2 #1: frame-shaped text outside the traceback frames (a diagnostic line
     before the block, the final exception line) must stay raw. Every frame is identical."""
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     frames = SIGPIPE_STDERR % 64099
 
     def side(number):
         if variant == 'diagnostic':
             return _PREFIX_DIAGNOSTIC % number + frames
         if variant == 'source':
-            return frames.replace(b'    sys.exit(devin_compress.main(args[1:]))\r\n',
-                                  b'    sys.exit(devin_compress.main(args[1:]))  # File "D:\\x\\measure.py", line %d\r\n' % number)
+            return frames.replace(b'    sys.exit(fixture_filter.main(args[1:]))\r\n',
+                                  b'    sys.exit(fixture_filter.main(args[1:]))  # File "D:\\x\\measure.py", line %d\r\n' % number)
         return frames.replace(b"Did you mean: 'SIGFPE'?", b'File "D:\\x\\measure.py", line %d' % number)
 
     before, after = side(100), side(101)
@@ -298,7 +315,7 @@ def test_known_crash_normalizes_only_traceback_frame_headers(tmp_path, variant):
 
 def test_known_crash_normalizes_every_measure_frame_in_chained_tracebacks(tmp_path):
     """Frames normalize in both blocks of a chained traceback; its exception lines stay exact."""
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     chained = (b'Traceback (most recent call last):\r\n'
                b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\measure.py", line %d, in helper\r\n'
                b'    raise KeyError(1)\r\n'
@@ -308,7 +325,7 @@ def test_known_crash_normalizes_every_measure_frame_in_chained_tracebacks(tmp_pa
     _case(tmp_path / 'candidate', name, chained % 12 + SIGPIPE_STDERR % 63813)
     raw = golden.compare(tmp_path / 'base', tmp_path / 'candidate')
     remaining, normalized = crashes.normalize_known_crashes(raw, tmp_path / 'base', tmp_path / 'candidate', platform='nt')
-    assert remaining == [] and normalized == [name + '/stderr: devin-sigpipe-windows']
+    assert remaining == [] and normalized == [name + '/stderr: fixture-sigpipe-windows']
     # The intermediate exception line of a chained traceback is outside every frame: exact.
     _case(tmp_path / 'other', name, (chained % 10).replace(b'KeyError: 1', b'KeyError: 2') + SIGPIPE_STDERR % 64099)
     raw = golden.compare(tmp_path / 'base', tmp_path / 'other')
@@ -316,15 +333,15 @@ def test_known_crash_normalizes_every_measure_frame_in_chained_tracebacks(tmp_pa
 
 
 _CLI_FRAME = (b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\_measure\\cli.py", line 412, in main\r\n'
-              b'    return devin_compress.main(args[1:])\r\n'
+              b'    return fixture_filter.main(args[1:])\r\n'
               b'           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^\r\n')
-_DEVIN_FRAME = b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\devin_compress.py"'
+_TOOL_FRAME = b'  File "D:\\a\\x\\payload\\skills\\token-optimizer\\scripts\\fixture_filter.py"'
 
 
 def _with_cli_frame(stderr):
-    """Candidate shape after the CLI move: one more frame (cli.py) before devin_compress."""
-    assert stderr.count(_DEVIN_FRAME) == 1
-    return stderr.replace(_DEVIN_FRAME, _CLI_FRAME + _DEVIN_FRAME)
+    """Candidate shape after the CLI move: one more frame (cli.py) before fixture_filter."""
+    assert stderr.count(_TOOL_FRAME) == 1
+    return stderr.replace(_TOOL_FRAME, _CLI_FRAME + _TOOL_FRAME)
 
 
 def _normalize(tmp_path, name, before, after, platform='nt'):
@@ -337,32 +354,32 @@ def _normalize(tmp_path, name, before, after, platform='nt'):
 
 def test_listed_crash_ignores_an_extra_traceback_frame(tmp_path):
     """decisions-U9 F2: the CLI move adds a cli.py frame to the listed SIGPIPE traceback."""
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     after = _with_cli_frame(SIGPIPE_STDERR % 63813)
     raw, result = _normalize(tmp_path, name, SIGPIPE_STDERR % 64099, after)
-    assert result == ([], [name + '/stderr: devin-sigpipe-windows'])
+    assert result == ([], [name + '/stderr: fixture-sigpipe-windows'])
 
 
 def test_listed_crash_ignores_changed_frame_source_lines(tmp_path):
     """Source lines belong to the ignored frame pairs (formerly a negative under the
     line-number-only policy; the F2 decision ignores whole frames)."""
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     stderr = SIGPIPE_STDERR % 64099
-    after = stderr.replace(b'    sys.exit(devin_compress.main(args[1:]))\r\n',
+    after = stderr.replace(b'    sys.exit(fixture_filter.main(args[1:]))\r\n',
                            b'    sys.exit(_measure_cli.main(args))\r\n')
     raw, result = _normalize(tmp_path, name, stderr, after)
-    assert result == ([], [name + '/stderr: devin-sigpipe-windows'])
+    assert result == ([], [name + '/stderr: fixture-sigpipe-windows'])
 
 
 def test_listed_crash_with_a_changed_exception_message_stays_a_difference(tmp_path):
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     after = _with_cli_frame(SIGPIPE_STDERR % 63813).replace(b"Did you mean: 'SIGFPE'?", b"Did you mean: 'SIGINT'?")
     assert crashes.known_crash(name, after, platform='nt') is not None
     raw, result = _normalize(tmp_path, name, SIGPIPE_STDERR % 64099, after)
     assert result == (raw, [])
 
 
-@pytest.mark.parametrize('name, platform', [('cli-dashboard', 'nt'), ('cli-devin-filter---quiet', 'posix')])
+@pytest.mark.parametrize('name, platform', [('cli-dashboard', 'nt'), (FILTER, 'posix')])
 def test_unlisted_crash_with_an_extra_frame_stays_a_difference(tmp_path, name, platform):
     """Frames are ignored only for a listed crash on its platform."""
     stderr = SIGPIPE_STDERR % 64099
@@ -371,7 +388,7 @@ def test_unlisted_crash_with_an_extra_frame_stays_a_difference(tmp_path, name, p
 
 
 def test_listed_crash_bytes_outside_the_traceback_block_stay_exact(tmp_path):
-    name = 'cli-devin-filter---quiet'
+    name = FILTER
     before = b'warning: fixture\r\n' + SIGPIPE_STDERR % 64099
     after = b'warning: fixturE\r\n' + _with_cli_frame(SIGPIPE_STDERR % 63813)
     raw, result = _normalize(tmp_path, name, before, after)

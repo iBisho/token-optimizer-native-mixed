@@ -29,7 +29,7 @@ def _iter_tail_lines(filepath, tail_lines, chunk_size=None):
             candidates = lines if pos == 0 else lines[1:]
             valid = 0
             for line in reversed(candidates):
-                if len(line) > _measure_facade.codex_session.MAX_JSONL_LINE_CHARS:
+                if len(line) > transcript_stream.MAX_JSONL_LINE_CHARS:
                     continue
                 try:
                     _measure_facade.json.loads(line)
@@ -85,7 +85,7 @@ def _first_task_user_message(filepath):
                 if idx >= 400 or total > 8 * 1024 * 1024:
                     break
                 total += len(line)
-                if len(line) > _measure_facade.codex_session.MAX_JSONL_LINE_CHARS:
+                if len(line) > transcript_stream.MAX_JSONL_LINE_CHARS:
                     continue
                 try:
                     rec = _measure_facade.json.loads(line)
@@ -117,9 +117,6 @@ def _extract_session_state(filepath, tail_lines=None):
     Returns a dict, or None if file is empty/unreadable.
     """
     _measure_facade = _compat.facade()
-    if _measure_facade._use_codex_session_adapter(filepath):
-        return _measure_facade.codex_session.extract_session_state(filepath, tail_lines=tail_lines, max_files=_measure_facade._CHECKPOINT_MAX_FILES)
-
     question_re = _measure_facade.re.compile(r'\?|TODO|FIXME|HACK|XXX', _measure_facade.re.IGNORECASE)
 
     # Redact each transcript string where it ENTERS the state, before any of
@@ -155,7 +152,7 @@ def _extract_session_state(filepath, tail_lines=None):
     records = _measure_facade.deque(maxlen=tail_lines)
     try:
         for line in _measure_facade._iter_tail_lines(filepath, tail_lines):
-            if len(line) > _measure_facade.codex_session.MAX_JSONL_LINE_CHARS:
+            if len(line) > transcript_stream.MAX_JSONL_LINE_CHARS:
                 continue
             try:
                 records.append(_measure_facade.json.loads(line))
@@ -313,7 +310,7 @@ def _extract_session_state(filepath, tail_lines=None):
     objective = {"text": _ingest_redact(_obj_text), "source": {"kind": "user_message", "id": _obj_id}} if _obj_text else None
     _, direction, constraints = checkpoint_direction.scan(
         filepath, _measure_facade._task_user_text, _ingest_redact,
-        _measure_facade.checkpoint_state, _measure_facade.codex_session.MAX_JSONL_LINE_CHARS)
+        _measure_facade.checkpoint_state, transcript_stream.MAX_JSONL_LINE_CHARS)
 
     task_state = _measure_facade.checkpoint_state.build_task_state(
         user_texts=user_texts,
@@ -395,8 +392,8 @@ def _confine_transcript_path(transcript_path):
     Its contents flow into a checkpoint that SessionStart restores into the
     NEXT session's context, so an arbitrary path is a prompt-injection and
     state-tampering channel, not just an information leak. Confine the
-    resolved path to the session-log roots (Claude: ~/.claude/projects, Codex:
-    the codex_session roots) and reject symlinks outright — mirrors
+    resolved path to the session-log root (~/.claude/projects) and reject
+    symlinks outright — mirrors
     detectors' _safe_read_text, which refuses to follow a link that could
     point outside the tree or at a hostile file.
     """
@@ -411,19 +408,7 @@ def _confine_transcript_path(transcript_path):
         resolved = raw.resolve()
     except OSError:
         return None
-    # Path-aware, like the parser that reads it: the Codex marketplace plugin
-    # runs these hooks with CLAUDE_PLUGIN_ROOT set and no Codex marker, so
-    # detect_runtime() says "claude" there while transcript_path is a Codex
-    # rollout under ~/.codex/sessions. Judging by runtime alone refused it and
-    # every Codex plugin Stop exited 0 with no checkpoint (#253 class). Still
-    # confined: only the Codex session roots, and only for a path inside them.
-    if _measure_facade._use_codex_session_adapter(resolved):
-        try:
-            roots = [r.resolve() for r in _measure_facade.codex_session.session_roots()]
-        except Exception:
-            return None
-    else:
-        roots = [(_measure_facade.CLAUDE_DIR / "projects").resolve()]
+    roots = [(_measure_facade.CLAUDE_DIR / "projects").resolve()]
     try:
         if not any(resolved.is_relative_to(root) for root in roots):
             return None
@@ -743,9 +728,10 @@ def compact_capture(transcript_path=None, session_id=None, trigger=None, cwd=Non
     Progressive checkpoints pass fill_pct and trigger="progressive-{band}".
 
     ``_trusted_transcript`` is for internal callers only: a transcript Token
-    Optimizer built itself in its own private directory (the Hermes adapter
-    translates Hermes's state.db messages into one). It skips the confinement
-    meant for hook-supplied paths. Never pass hook input through it.
+    Optimizer built itself in its own private directory. It skips the
+    confinement meant for hook-supplied paths. Never pass hook input through it.
+
+    ``backfill_tools`` is accepted for caller compatibility and has no effect.
 
     Returns the checkpoint file path, or None on failure.
     """
@@ -789,20 +775,6 @@ def compact_capture(transcript_path=None, session_id=None, trigger=None, cwd=Non
     trigger_suffix = f"-{trigger}" if trigger and trigger != "auto" else ""
 
     if not filepath or not filepath.exists():
-        if _measure_facade._use_codex_session_adapter(transcript_path or None):
-            # Codex with no readable transcript: a "No transcript data
-            # available" placeholder (named "unknown" when the host sent no
-            # session id) holds nothing to restore, can outrank real
-            # checkpoints, and hides that capture failed (issue #278). Say
-            # why instead, for the doctor; never the id or path themselves.
-            _measure_facade._record_hook_status(
-                "stop_capture" if trigger in ("stop", "end") else "checkpoint_capture",
-                "skipped: " + (
-                    "the transcript path the host sent is outside the Codex sessions folder or unreadable"
-                    if transcript_path else
-                    "no Codex transcript matches the session id the host sent" if session_id else
-                    "the hook payload and environment carried no session id"))
-            return None
         # Write minimal checkpoint with safe permissions
         sid = _measure_facade.sanitize_session_id(session_id)
         checkpoint_path = _measure_facade.CHECKPOINT_DIR / f"{sid}-{ts_file}{trigger_suffix}.md"
@@ -904,11 +876,6 @@ def compact_capture(transcript_path=None, session_id=None, trigger=None, cwd=Non
             quality_summary = _cp_redact_deep(quality_summary)
         except Exception:
             quality_summary = None
-    if backfill_tools:
-        try:
-            _measure_facade._codex_backfill_tool_archive(filepath=filepath, session_id=sid)
-        except Exception:
-            pass
     fill_info = f" | Fill: {fill_pct:.0f}%" if fill_pct is not None else ""
     quality_info = f" | Quality: {quality_score:.1f}" if quality_score is not None else ""
     if _trusted_transcript is not None and not cwd:
@@ -1519,8 +1486,6 @@ def _emit_additional_context(text, event=None):
     ``additionalContext`` into the model's context. Two callers need the wrapped
     form rather than raw text:
 
-      * Codex SessionStart: Codex REQUIRES empty-or-valid-JSON stdout,
-        so a raw ``[Token Optimizer] …`` block is rejected.
       * Cowork UserPromptSubmit (fix): raw-text stdout injection is tolerated on
         native desktop Claude Code but is NOT documented for the Cowork cloud
         host -- only the JSON ``additionalContext`` field is -- so wrap TO's
@@ -1530,7 +1495,7 @@ def _emit_additional_context(text, event=None):
     -> passthrough (a caller like ``prompt-continuity``/``verbosity-steer``
     already emitted the contract shape). Otherwise -> wrap as ``additionalContext``.
     Native desktop Claude keeps its raw-text stream unchanged (it tolerates raw
-    text); this is only invoked on the Codex and Cowork paths.
+    text); this is only invoked on the Cowork path.
     """
     _measure_facade = _compat.facade()
     text = (text or "").strip()
@@ -1552,20 +1517,12 @@ def _emit_additional_context(text, event=None):
     }))
 
 
-def _emit_codex_session_start(text):
-    """Codex SessionStart wrapper. Thin alias over the shared emitter
-    ``_emit_additional_context`` so the Codex and Cowork paths cannot diverge."""
-    _measure_facade = _compat.facade()
-    _measure_facade._emit_additional_context(text, event="SessionStart")
-
-
 def _sanitize_hook_output_payload(obj, event):
-    """Strip a hook-output dict down to the keys both hosts accept.
+    """Strip a hook-output dict down to the keys the host accepts.
 
-    Codex's wire structs are ``deny_unknown_fields``: a stray top-level key
-    ("decision", "reason", ...) fails the whole payload. ``hookEventName`` is
-    REQUIRED inside ``hookSpecificOutput``; it is filled from ``event`` when the
-    emitter left it out.
+    A stray top-level key ("decision", "reason", ...) is dropped.
+    ``hookEventName`` is REQUIRED inside ``hookSpecificOutput``; it is filled
+    from ``event`` when the emitter left it out.
     """
     _measure_facade = _compat.facade()
     out = {}
@@ -2446,20 +2403,6 @@ def checkpoint_relevance_score(text, checkpoint_path, pool=None, cwd=None):
     return min(score, 1.0)
 
 
-def codex_prompt_hints(prompt_text=None, session_id=None, cwd=None, max_age_minutes=None):
-    """Return short topic-relevant continuity hints for Codex UserPromptSubmit.
-
-    Thin runtime gate over the shared matcher; Claude Code uses the same engine
-    via `_continuity_prompt_hint` (wired through the `prompt-continuity` hook).
-    """
-    _measure_facade = _compat.facade()
-    if _measure_facade.detect_runtime() != "codex":
-        return ""
-    return _measure_facade._continuity_prompt_hint(
-        prompt_text=prompt_text, session_id=session_id, cwd=cwd, max_age_minutes=max_age_minutes
-    )
-
-
 def _extract_session_id_from_prompt(text):
     """Return a session id token the user named in the prompt, or None.
 
@@ -2503,9 +2446,8 @@ def _topic_token_kept(w):
 def _topic_tokens(text, stopwords=None):
     """Distinctive topic tokens: two-branch tokenizer + script-aware length floor.
 
-    The one place the non-English topic tokenizer lives on the Python side. OpenClaw and
-    OpenCode mirror it as ``extractTopicTokens``; the shared parity fixture
-    (tests/fixtures/i18n_topic_score_parity.json) proves all three agree.
+    The one place the non-English topic tokenizer lives on the Python side; the
+    parity fixture is tests/fixtures/i18n_topic_score_parity.json.
     """
     _measure_facade = _compat.facade()
     return {
@@ -3804,13 +3746,7 @@ def checkpoint_trigger(milestone=None, session_id=None, transcript_path=None, qu
             or hook_input.get("transcript")
         )
 
-    filepath = None
-    if transcript_path and _measure_facade.codex_session.is_codex_session_path(transcript_path):
-        candidate = _measure_facade.Path(transcript_path)
-        if candidate.exists():
-            filepath = candidate
-    if filepath is None:
-        filepath = _measure_facade._current_jsonl_for_hook(session_id)
+    filepath = _measure_facade._current_jsonl_for_hook(session_id)
 
     if filepath is None:
         return None

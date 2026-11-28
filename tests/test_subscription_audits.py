@@ -1,4 +1,4 @@
-"""Tests for B3 subscription-limit advisory audits (items 1, 4, 5, 6) and verbosity-steer gating."""
+"""Tests for B3 subscription-limit advisory audits (items 1, 4, 6) and verbosity-steer gating."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -22,24 +22,22 @@ def isolated_env(tmp_path, monkeypatch):
     """Isolate HOME, CLAUDE_DIR, RUNTIME_DIR, TRENDS_DB, and cwd for each test."""
     home = tmp_path / "home"
     claude_dir = home / ".claude"
-    codex_dir = home / ".codex"
     proj_dir = tmp_path / "repo"
-    for d in (claude_dir, codex_dir, proj_dir):
+    for d in (claude_dir, proj_dir):
         d.mkdir(parents=True, exist_ok=True)
 
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("CLAUDE_CODE_EFFORT_LEVEL", raising=False)
     monkeypatch.setattr(measure, "HOME", home)
     monkeypatch.setattr(measure, "CLAUDE_DIR", claude_dir)
-    monkeypatch.setattr(measure, "RUNTIME_DIR", codex_dir)
+    monkeypatch.setattr(measure, "RUNTIME_DIR", claude_dir)
     monkeypatch.setattr(measure, "TRENDS_DB", tmp_path / "trends.db")
-    monkeypatch.setattr(measure, "_codex_config_cache", None)
     monkeypatch.chdir(proj_dir)
-    return {"home": home, "claude_dir": claude_dir, "codex_dir": codex_dir, "proj_dir": proj_dir}
+    return {"home": home, "claude_dir": claude_dir, "proj_dir": proj_dir}
 
 
 # ---------------------------------------------------------------------------
-# 1. Effort audit (Claude settings, env var, Codex config.toml, subagents)
+# 1. Effort audit (Claude settings, env var, subagents)
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("level", ["xhigh", "max"])
@@ -85,22 +83,6 @@ def test_claude_subagent_effort_flagged_without_mutation(isolated_env):
     assert agent_md.read_text(encoding="utf-8") == raw
 
 
-def test_codex_effort_flags_xhigh_and_allows_medium(isolated_env):
-    cfg_path = isolated_env["codex_dir"] / "config.toml"
-    raw = 'model = "gpt-5.4"\nmodel_reasoning_effort = "xhigh"\n'
-    cfg_path.write_text(raw, encoding="utf-8")
-
-    findings = sa.audit_codex_effort(measure, cwd=isolated_env["proj_dir"])
-    assert len(findings) == 1
-    assert findings[0]["kind"] == "codex_model_reasoning_effort"
-    assert "weekly" in findings[0]["markdown"].lower()
-    assert cfg_path.read_text(encoding="utf-8") == raw
-
-    cfg_path.write_text('model_reasoning_effort = "medium"\n', encoding="utf-8")
-    measure._codex_config_cache = None
-    assert sa.audit_codex_effort(measure, cwd=isolated_env["proj_dir"]) == []
-
-
 # ---------------------------------------------------------------------------
 # 4. Monorepo CLAUDE.md stack
 # ---------------------------------------------------------------------------
@@ -132,38 +114,6 @@ def test_monorepo_claude_md_suggests_rules_and_excludes(isolated_env):
     assert len(findings_after) == 1
     assert findings_after[0]["has_claude_md_excludes"] is True
     assert "claudeMdExcludes" not in findings_after[0]["markdown"]
-
-
-# ---------------------------------------------------------------------------
-# 5. Codex MCP unused servers
-# ---------------------------------------------------------------------------
-
-def test_codex_mcp_unused_servers_flagged_from_session_logs(isolated_env):
-    cfg_path = isolated_env["codex_dir"] / "config.toml"
-    cfg_path.write_text(
-        '[mcp_servers.docs]\ncommand = "npx"\n\n'
-        '[mcp_servers.legacy_jira]\ncommand = "npx"\n\n'
-        '[mcp_servers.turned_off]\ncommand = "npx"\nenabled = false\n',
-        encoding="utf-8",
-    )
-
-    log_file = isolated_env["codex_dir"] / "sessions" / "rollout-1.jsonl"
-    log_file.parent.mkdir(parents=True)
-    log_file.write_text(
-        json.dumps({"type": "response_item", "payload": {"type": "function_call", "name": "mcp__docs__search"}}) + "\n"
-        + json.dumps({"type": "event_msg", "payload": {"type": "mcp_tool_call_end", "server": "docs", "tool": "search"}}) + "\n",
-        encoding="utf-8",
-    )
-
-    findings = sa.audit_codex_mcp_unused(measure, cwd=isolated_env["proj_dir"], session_files=[log_file])
-    assert len(findings) == 1
-    unused_names = [u["name"] for u in findings[0]["unused_servers"]]
-    assert unused_names == ["legacy_jira"]
-    assert "enabled_tools" in findings[0]["markdown"]
-    assert "disabled_tools" in findings[0]["markdown"]
-
-    # Zero session logs -> no false positives
-    assert sa.audit_codex_mcp_unused(measure, cwd=isolated_env["proj_dir"], session_files=[]) == []
 
 
 # ---------------------------------------------------------------------------
@@ -230,10 +180,8 @@ def test_corrupt_files_fail_open_and_strip_ansi(isolated_env):
     agents_dir = isolated_env["proj_dir"] / ".claude" / "agents"
     agents_dir.mkdir(parents=True)
     (agents_dir / "bad.md").write_text("---\nname: \x1b[31mred-agent\x1b[0m\neffort: max\n---\nbody\n", encoding="utf-8")
-    (isolated_env["codex_dir"] / "config.toml").write_text("not valid = [toml\n", encoding="utf-8")
 
-    assert sa.audit_codex_effort(measure, cwd=isolated_env["proj_dir"]) == []
-    eff = sa.audit_claude_effort({"settings_local": {}}, measure, cwd=isolated_env["proj_dir"])
+    eff =sa.audit_claude_effort({"settings_local": {}}, measure, cwd=isolated_env["proj_dir"])
     assert len(eff) == 1
     assert "\x1b" not in eff[0]["markdown"]
     assert "red-agent" in eff[0]["markdown"]
@@ -276,11 +224,3 @@ def test_end_to_end_recommendations_and_coach_integration(isolated_env, monkeypa
     bad_names = [p["name"] for p in coach["patterns_bad"]]
     assert any("effortLevel" in n for n in bad_names)
     assert any("Concise" in n for n in bad_names)
-
-    # Codex runtime: model_reasoning_effort=xhigh
-    (isolated_env["codex_dir"] / "config.toml").write_text('model_reasoning_effort = "xhigh"\n', encoding="utf-8")
-    measure._codex_config_cache = None
-    monkeypatch.setattr(measure, "detect_runtime", lambda: "codex")
-    codex_md, codex_count = measure.generate_auto_recommendations({}, trends={})
-    assert codex_count >= 1
-    assert "model_reasoning_effort" in codex_md

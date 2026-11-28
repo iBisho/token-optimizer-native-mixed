@@ -2,8 +2,8 @@
 """Issue #303: prompt-continuity re-injected the same Cold-resume lean block on
 every subagent <task-notification>.
 
-Two guards, both inside ``_continuity_prompt_hint`` so the hook entry, the
-consolidated UserPromptSubmit runner and Codex all get them:
+Two guards, both inside ``_continuity_prompt_hint`` so the hook entry and the
+consolidated UserPromptSubmit runner both get them:
   1. harness-generated prompts (``_HARNESS_TASK_PREFIXES``) never resume anything
   2. an identical resume block is injected once per session; compaction / clear
      re-arms it; a different block still injects; no session id fails open.

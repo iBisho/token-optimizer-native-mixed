@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Token Optimizer** is a source-available developer tool that runs entirely on your local machine. It optimizes AI coding assistant context windows across Claude Code, Codex, OpenClaw, OpenCode, Hermes, and Google Antigravity.
+**Token Optimizer** is a source-available developer tool that runs entirely on your local machine. It optimizes AI coding assistant context windows in Claude Code (including Claude Cowork, Claude Code cloud and Claude Desktop).
 
 ## No External Data Transmission
 
@@ -19,12 +19,6 @@ To perform its analysis, Token Optimizer reads files that already exist on your 
 - `~/.claude/CLAUDE.md`, project-level `CLAUDE.md`, and `~/.claude/MEMORY.md`
 - Skill and command directories under `~/.claude/`
 - MCP server configurations
-- Google Antigravity's `~/.gemini/{antigravity-cli,antigravity,antigravity-ide}/`
-  conversation stores: only `gen_metadata.data`, `steps.step_type` and step
-  timestamps, and a fixed set of summaries columns (`title`, `workspace_uris`,
-  `killed`, `not_fully_idle`, `last_modified_time`, `nesting_depth`). Prompt
-  text (`history.jsonl` `display`, summaries `preview`), tool arguments in step
-  metadata, and `trajectory_metadata_blob` are never read or stored.
 
 These files are read locally and never transmitted.
 
@@ -81,21 +75,6 @@ JSON files with per-session quality score snapshots (6-signal metric).
 - **Daemon token:** `<plugin-data>/data/daemon-token` (32-byte random secret, 0600 permissions on macOS and Linux)
 - **Daemon logs:** `<plugin-data>/data/logs/` (stdout/stderr from dashboard server)
 
-### Antigravity adapter data
-
-The Google Antigravity adapter keeps its own minimal state under
-`~/.gemini/token-optimizer/`:
-
-- **Consent record:** `config.json` with the `antigravity_consent` flag (R20)
-- **Continuity restore:** `restore-context.md`, a capped summary of the most
-  recent session (model, token totals, and — title/workspace permitting — a
-  200-character topic and workspace path). Titles and workspace paths originate
-  from Antigravity's own summaries and are filtered to printable characters
-  before this file is written.
-
-The installed plugin payload lives at `~/.gemini/config/plugins/token-optimizer/`
-and is removed by `antigravity-uninstall`.
-
 ## Credential Handling
 
 Token Optimizer scans for 28 credential patterns (AWS keys, API tokens, GitHub PATs, database URIs, JWTs, PEM keys, URL query/fragment auth params, and more) and replaces them with `[CREDENTIAL REDACTED: <type>]` before writing to the session store and tool archive. This redaction is one-way and permanent in stored content.
@@ -106,7 +85,7 @@ Bash compression output preserves credential-containing lines verbatim (not reda
 
 ### Custom redaction patterns
 
-You can add your own secret shapes (internal API keys, service tokens, record identifiers) to the built-in list without editing code. Put them in `~/.claude/token-optimizer/redact-patterns.json` (on other platforms, `token-optimizer/redact-patterns.json` under that platform's home, e.g. `~/.codex/`), or set `TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE` to the path of the file, either in your environment or in the `env` block of your global `settings.json` (`~/.claude/settings.json`; hooks do not read project-level settings):
+You can add your own secret shapes (internal API keys, service tokens, record identifiers) to the built-in list without editing code. Put them in `~/.claude/token-optimizer/redact-patterns.json`, or set `TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE` to the path of the file, either in your environment or in the `env` block of your global `settings.json` (`~/.claude/settings.json`; hooks do not read project-level settings):
 
 ```json
 {
@@ -164,7 +143,7 @@ On Claude Code, a daily background measurement reads your own session transcript
 
 ## Data Deletion
 
-To delete all Token Optimizer data across all platforms:
+To delete all Token Optimizer data:
 
 ```
 python3 measure.py purge            # dry-run: shows what would be deleted
@@ -175,10 +154,6 @@ Manual deletion: remove the following directories:
 - `~/.claude/token-optimizer/`
 - `~/.claude/plugins/data/token-optimizer-*/`
 - `~/.claude/_backups/token-optimizer/`
-- For Codex: `~/.codex/token-optimizer/`
-- For OpenCode: `~/.local/share/opencode/token-optimizer/`
-- For Cursor: `~/.cursor/token-optimizer/`
-- For Antigravity: `~/.gemini/token-optimizer/` (and, to also remove the hook wiring, `~/.gemini/config/plugins/token-optimizer/`)
 
 ## Claude Code Cloud Sessions
 
@@ -188,13 +163,11 @@ The cloud setup script (`measure.py cloud-setup-script`) runs inside your cloud 
 - **Nothing in your repository**: nothing is written to the working tree, including Python bytecode (redirected to the cache directory).
 - **Nothing persists**: all of it is deleted with the VM. Nothing is carried to the next session or to your machine.
 
-## Cross-Platform
+## Local Extensions
 
 Locally installed extensions (see `docs/local-extensions.md`) may run inside the session-end flush worker; Token Optimizer ships none by default.
 
-The same privacy guarantees apply across all supported platforms (Claude Code, Codex, OpenCode, Hermes, Copilot, Cursor, Google Antigravity). Data paths vary by platform but the architecture is identical: local-only, zero network, credential-redacted storage.
-
-Consent is tracked per-runtime. A user running both Claude Code and Codex must acknowledge consent separately in each runtime. Antigravity collection is additionally gated by the bridge itself (R20): the Antigravity hooks and rollup no-op until `~/.gemini/token-optimizer/config.json` records `antigravity_consent: true`.
+The same privacy guarantees apply to Claude Code, Claude Cowork, Claude Code cloud and Claude Desktop: local-only, zero network, credential-redacted storage.
 
 ## Source Available
 

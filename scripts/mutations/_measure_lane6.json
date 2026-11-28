@@ -87,14 +87,6 @@
     "new": "_tool_call_warn_thresholds = _measure_compat.bind(_measure_providers['quality_archive']._tool_call_warn_thresholds, __name__)\n\n_TOOL_CALL_WARN, _TOOL_CALL_CRITICAL = _scaled_tool_call_thresholds()\n\n# Configurable via env vars\n"
   },
   {
-    "mutation": "#278 Codex Stop writes a 'No transcript data available' placeholder",
-    "edit": 0,
-    "file": "skills/token-optimizer/scripts/measure.py",
-    "old": "        if _measure_facade._use_codex_session_adapter(transcript_path or None):\n",
-    "new": "        if not session_id and _measure_facade._use_codex_session_adapter():\n",
-    "symbol": "compact_capture"
-  },
-  {
     "mutation": "purge --force on Windows asks POSIX ps and never stops the daemon",
     "edit": 0,
     "file": "skills/token-optimizer/scripts/measure.py",

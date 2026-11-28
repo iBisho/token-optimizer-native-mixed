@@ -15,7 +15,7 @@ The same command under another event or matcher is a different entry and is
 not proven by either. Ledger records from before contexts existed (command
 digests under "files") prove nothing for settings.json: the fail-safe choice.
 Their in-context cases are exactly the shipped-template cases, which still
-prove by template. Codex hooks.json keeps command-keyed records ("files").
+prove by template.
 
 There is deliberately no regex, shlex, quote stripping, separator rewriting,
 case folding or prefix test anywhere on the removal path: every text
@@ -68,7 +68,6 @@ except ImportError:  # loaded by path under python -I (cloud_kit): the sibling, 
 
 LEDGER_NAME = "hook_provenance.json"
 LEDGER_VERSION = 1
-CODEX_LEDGER_NAME = "hook_provenance.json"  # in <CODEX_HOME>/token-optimizer/
 
 # The exact version resolver every current installer-written command carries
 # (hooks/hooks.json). Removing ONE exact copy before the subshell test keeps
@@ -864,15 +863,3 @@ class Provenance:
                         reason="not recorded by Token Optimizer and not a shipped template; left in place")
         except Exception:
             return
-
-
-def write_codex_hooks(path, data, proof, writer, extra=(), source="codex_install"):
-    """Codex installer: write hooks.json via ``writer`` (raises on failure, as
-    before), then record in the Codex ledger every entry ``proof``
-    (codex_hook_provenance.CodexProof) owns plus ``extra``, the entries
-    (contexts) this run just rewrote."""
-    writer(path, data)
-    try:
-        proof.record_present(data, extra, source)
-    except Exception:
-        pass

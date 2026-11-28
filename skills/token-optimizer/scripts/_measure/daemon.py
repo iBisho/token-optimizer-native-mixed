@@ -175,7 +175,7 @@ def _command_matches_process(command, process_name):
     version dir (``.../ccd-cli/<version>/rg``), helper scripts
     (``.../ccd-cli/helper.sh``), ``.download`` partials, and the bare directory,
     inflating the session count. Restricted to ``process_name == "claude"``
-    (Codex is not launched this way) and to ``argv[0]`` (so the path appearing
+    and to ``argv[0]`` (so the path appearing
     only as an argument does not match), which keeps the match from catching
     unrelated processes. See issue #192.
     """
@@ -543,7 +543,7 @@ def _posix_ancestor_pids(pid):
 
 
 def _collect_posix_claude_sessions(process_name=None):
-    """Collect running Claude/Codex CLI sessions via `ps` on macOS/Linux.
+    """Collect running Claude CLI sessions via `ps` on macOS/Linux.
 
     Returns a list of session dicts. Returns None if `ps` itself raises a
     subprocess or OS error -- the caller treats None as "health check
@@ -553,8 +553,7 @@ def _collect_posix_claude_sessions(process_name=None):
     For `claude`, every session carries ``identity`` ("terminal_cli",
     "orphan_cli", "embedded_session" or "unknown") and ``identity_source: "ps"``; Electron
     helpers and the desktop app's own process are dropped. See
-    `_classify_posix_claude_process`. Codex inventories are untagged: the Codex
-    path never terminates by age (see `_collect_health_data`/`kill_stale_sessions`).
+    `_classify_posix_claude_process`.
     """
     _measure_facade = _compat.facade()
     try:
@@ -1231,7 +1230,7 @@ def _collect_windows_claude_sessions(process_name=None, creation_fallback=None):
     import csv as _csv
     import io as _io
 
-    if process_name not in ("claude", "codex"):
+    if process_name != "claude":
         raise ValueError("Unsupported runtime process name")
     sessions = []
     ps_cmd = (
@@ -1280,11 +1279,10 @@ def _collect_windows_claude_sessions(process_name=None, creation_fallback=None):
         start_time = (row.get("StartTime") or "").strip()
         image_lower = image_name.lower()
         # Strict image-name match only. See docstring invariants.
-        matches = image_lower in ("codex", "codex.exe") if process_name == "codex" else (
-                image_lower == "claude.exe"
-                or image_lower == "claude"
-                or image_lower.startswith("claude.")
-                or image_lower.startswith("claude-"))
+        matches = (image_lower == "claude.exe"
+                   or image_lower == "claude"
+                   or image_lower.startswith("claude.")
+                   or image_lower.startswith("claude-"))
         if not matches:
             continue
         try:
@@ -1332,7 +1330,7 @@ def _collect_windows_claude_sessions(process_name=None, creation_fallback=None):
 
 
 def _resolve_runtime_bin(process_name):
-    """Resolve a runtime CLI (`claude`/`codex`) to an absolute path, or None.
+    """Resolve the `claude` CLI to an absolute path, or None.
 
     LIVE BUG: the dashboard's "installed version" showed `unknown` whenever
     `_collect_health_data` ran from a minimal-PATH context. The auto-refresh
@@ -1408,29 +1406,7 @@ def _collect_health_data():
     """
     _measure_facade = _compat.facade()
     system = _measure_facade.platform.system()
-    runtime = _measure_facade.detect_runtime()
-    # Hermes: Hermes sessions are not `claude` processes.
-    # Probing `claude --version` and `ps | grep claude` under hermes is
-    # semantically wrong and would report stale/empty data. Return a
-    # hermes-mode minimal dict so the dashboard's health row renders
-    # without probing the Claude CLI.
-    if runtime == "hermes":
-        return {
-            "installed_version": None,
-            "running_sessions": [],
-            "automated": [],
-            "runtime": "hermes",
-        }
-    # Cursor: sessions are not `claude` processes either; probing the Claude
-    # CLI and `ps | grep claude` under a Cursor pin reports wrong data.
-    if runtime == "cursor":
-        return {
-            "installed_version": None,
-            "running_sessions": [],
-            "automated": [],
-            "runtime": "cursor",
-        }
-    process_name = "codex" if runtime == "codex" else "claude"
+    process_name = "claude"
 
     installed_version = None
     try:
@@ -1440,13 +1416,12 @@ def _collect_health_data():
         )
         if result.returncode == 0:
             raw_version = result.stdout.strip()
-            installed_version = raw_version if runtime == "codex" else (raw_version.split()[0] if raw_version else None)
+            installed_version = raw_version.split()[0] if raw_version else None
     except (_measure_facade.subprocess.SubprocessError, FileNotFoundError, OSError):
         pass
 
     if system == "Windows":
-        running_sessions = (_measure_facade._collect_windows_claude_sessions(process_name="codex")
-                            if runtime == "codex" else _measure_facade._collect_windows_claude_sessions())
+        running_sessions = _measure_facade._collect_windows_claude_sessions()
     else:
         running_sessions = _measure_facade._collect_posix_claude_sessions(process_name=process_name)
         if running_sessions is None:
@@ -1455,7 +1430,7 @@ def _collect_health_data():
     # Version enrichment per session. _find_session_version_for_pid relies
     # on POSIX /proc-style discovery, so on Windows we set version=None.
     # Future: Windows version probe via Get-Process ProductVersion.
-    if system == "Windows" or runtime == "codex":
+    if system == "Windows":
         for session in running_sessions:
             session["version"] = None
     else:
@@ -1467,7 +1442,7 @@ def _collect_health_data():
     # carry the exact version that wrote them -- which IS the installed CLI.
     # Use the highest detected session version so the dashboard never shows
     # "unknown" while a Claude session is demonstrably running.
-    if not installed_version and runtime != "codex":
+    if not installed_version:
         detected = [(key, session["version"]) for session in running_sessions
                     if (key := _measure_facade._semver_key(session.get("version"))) is not None]
         if detected:
@@ -1479,11 +1454,6 @@ def _collect_health_data():
     from . import session_activity as _session_activity
     _activity_now = _measure_facade.time.time()
     for s in running_sessions:
-        if runtime == "codex":
-            # Desktop app-server lifetime is not task age or evidence of an
-            # abandoned session. Never recommend killing shared Codex hosts.
-            s["flags"] = ["RUNNING"]
-            continue
         flags = []
         session_key = _measure_facade._semver_key(s.get("version"))
         if session_key is not None and installed_key is not None and session_key < installed_key:
@@ -1536,7 +1506,7 @@ def _collect_health_data():
             )
             if result.returncode == 0:
                 for line in result.stdout.strip().split("\n"):
-                    needles = ("codex", "token-optimizer.codex", "tokenoptimizer.codex") if runtime == "codex" else ("claude", "anthropic")
+                    needles = ("claude", "anthropic")
                     if any(needle in line.lower() for needle in needles):
                         automated.append(line.strip())
         except (_measure_facade.subprocess.SubprocessError, OSError):
@@ -1556,7 +1526,7 @@ def _collect_health_data():
                         continue
                     name = row[0]
                     lname = name.lower()
-                    needles = ("codex", "token-optimizer.codex", "tokenoptimizer.codex") if runtime == "codex" else ("claude", "token-optimizer", "tokenoptimizer", "anthropic")
+                    needles = ("claude", "token-optimizer", "tokenoptimizer", "anthropic")
                     if any(tok in lname for tok in needles):
                         automated.append(name.strip())
         except (_measure_facade.subprocess.SubprocessError, OSError, FileNotFoundError):
@@ -1665,15 +1635,13 @@ def health_selfcheck():
         and _m("claude --resume abc", "claude")
         and _m("/usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/claude", "claude")
         and _m("/usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe --resume abc", "claude")
-        and _m("/opt/homebrew/bin/codex serve", "codex")
         # Claude Desktop / WSL 2 launcher: versioned ccd-cli binary (issue #192)
         and _m("/home/user/.claude/remote/ccd-cli/2.1.271 --output-format stream-json --verbose", "claude")
         and not _m("/Applications/Claude.app/Contents/MacOS/Claude", "claude")
         and not _m("/usr/bin/vim claude.py", "claude")
         and not _m("node /path/to/app.js", "claude")
-        # ccd-cli launcher must NOT satisfy a codex probe, and must NOT match
-        # when the path appears only as an argument.
-        and not _m("/home/user/.claude/remote/ccd-cli/2.1.271", "codex")
+        # ccd-cli launcher must NOT match when the path appears only as an
+        # argument.
         and not _m("/usr/bin/vim /home/user/.claude/remote/ccd-cli/notes.txt", "claude")
         and not _m("", "claude")
     )
@@ -1918,9 +1886,6 @@ def kill_stale_sessions(threshold_hours=None, dry_run=None, include_orphans=None
     _measure_facade = _compat.facade()
     import signal
 
-    if _measure_facade.detect_runtime() == "codex":
-        print("\n  Codex processes can host multiple active tasks. Process age cannot identify stale tasks; automatic termination is disabled.")
-        return
     health = _measure_facade._collect_health_data()
     if health is None:
         print("\n  Session health check is not supported on this platform.")
@@ -2113,7 +2078,7 @@ def _scheduler_names_to_sweep(this_install_only: bool, all_names, active_name):
     scheduler loops, so a "just this install" uninstall still booted out every
     runtime's LaunchAgent/unit/task -- leaving siblings half-dead (files
     intact, registration gone) and silently tearing down a co-installed
-    Codex/Hermes dashboard. Honor the flag on both halves.
+    dashboard. Honor the flag on both halves.
     """
     _measure_facade = _compat.facade()
     return (active_name,) if this_install_only else tuple(all_names)
@@ -2406,9 +2371,8 @@ def _persist_dashboard_host(persist=None):
     persist=False resolves without writing (dry-run path), so the env > file >
     default chain lives in exactly one place.
 
-    The setting is per-runtime: each daemon (Claude/Codex/Hermes/Copilot) has
-    its own DAEMON_HOST_PATH and persists independently, so run setup-daemon
-    under each runtime you want to expose on the network.
+    The setting lives in DAEMON_HOST_PATH and persists independently of other
+    installs.
 
     Returns the effective host for messaging (env var > file > '127.0.0.1').
     """
@@ -2492,10 +2456,10 @@ def _generate_daemon_script():
     dashboard_literal = repr(str(_measure_facade.DASHBOARD_PATH))
     measure_path = _measure_facade.Path(_measure_facade.__file__).resolve()
     measure_py_literal = repr(str(measure_path))
-    # A daemon can be generated by a runtime cache (for example .codex) while
-    # serving another runtime's plugin-data directory (for example .claude).
-    # Keep the marketplace identity so the generated resolver can select the
-    # unversioned source belonging to the served runtime before using this path.
+    # A daemon can be generated by one install's cache while serving another
+    # install's plugin-data directory. Keep the marketplace identity so the
+    # generated resolver can select the unversioned source belonging to the
+    # served install before using this path.
     measure_marketplace = "alexgreensh-token-optimizer"
     try:
         cache_index = measure_path.parts.index("cache")
@@ -2773,7 +2737,7 @@ def _resolve_measure_py():
     #   - the resolved path is containment-checked before it is ever executed
     fallback = MEASURE_PY_FALLBACK
     # Resolve against the install whose dashboard is actually being served.
-    # A .claude data dashboard may be generated by a .codex measure.py process;
+    # A data dashboard may be generated by another install's measure.py process;
     # executing the fallback in that case writes a different snapshot and makes
     # POST /api/regenerate return success without changing the visible file.
     # The marketplace clone is version-independent and remains inside the same
@@ -2788,8 +2752,8 @@ def _resolve_measure_py():
         if data_idx >= 1:
             plugins_root = os.sep.join(dashboard_parts[:data_idx])
             marketplaces_root = os.path.realpath(os.path.join(plugins_root, "marketplaces"))
-            # 5.13.3: a daemon generated by one runtime (.codex) can serve
-            # another runtime's (.claude) data dir. The baked MEASURE_PY_MARKETPLACE
+            # 5.13.3: a daemon generated by one install can serve another
+            # install's data dir. The baked MEASURE_PY_MARKETPLACE
             # is the GENERATING runtime's identity, so under the SERVED runtime it
             # may name a marketplace dir that does not exist -- the lookup missed
             # and fell through to the stale cross-runtime fallback, so regenerate
@@ -3771,14 +3735,11 @@ def _daemon_ports_to_reclaim(this_install_only: bool):
     A running-process kill was added on uninstall because
     ``launchctl bootout`` / ``systemctl disable`` unregister the job without
     stopping the child, leaving a daemon serving its port with the 0600 CSRF
-    token live in memory. But a sweep-all uninstall tears down EVERY runtime's
-    scheduler unit and EVERY identity's files, while the reclaim helper defaults
-    to ``DAEMON_PORT`` -- the RESOLVED runtime's port only. So a sibling
-    runtime's daemon (e.g. Codex on 24843 when cleanup runs from Claude) kept
-    running its token-authed mutating API after a reported uninstall.
+    token live in memory. A sweep-all uninstall tears down EVERY scheduler
+    unit and EVERY identity's files, so it reclaims every known daemon port.
 
-    Scoped (``this_install_only``): just the resolved runtime's port. Sweep-all:
-    every runtime's port (claude 24842 + codex/hermes/copilot/cursor).
+    Scoped (``this_install_only``): just the resolved port. Sweep-all:
+    24842 (the Claude Code dashboard port).
     ``script_name``
     in the reclaim helper is runtime-generic, so this only ever kills our own
     ``dashboard-server.py`` bound to one of these ports.
@@ -3786,9 +3747,7 @@ def _daemon_ports_to_reclaim(this_install_only: bool):
     _measure_facade = _compat.facade()
     if this_install_only:
         return (_measure_facade.DAEMON_PORT,)
-    ports = {24842}
-    ports.update(_measure_facade._DAEMON_PORT_BY_RUNTIME.values())
-    return tuple(sorted(ports))
+    return (24842,)
 
 
 def _reclaim_daemon_ports(this_install_only: bool):
@@ -5878,7 +5837,7 @@ def _ensure_dashboard_daemon(force=None):
     handles the ABSENT / dead-service case. Run this AFTER the update block so
     update owns has-daemon and ensure owns no-daemon.
 
-    Returns one of: 'noop-foreign', 'noop-disabled', 'noop-install-failed',
+    Returns one of: 'noop-disabled', 'noop-install-failed',
     'noop-unsupported', 'noop-healthy', 'noop-throttled', 'installed',
     'install-failed', 'restarted', 'restart-stale', 'restart-failed'.
     ('restart-stale' propagates up from _restart_dashboard_daemon's
@@ -5897,8 +5856,6 @@ def _ensure_dashboard_daemon(force=None):
     if _measure_facade._remote_lean_profile():
         return "noop-remote"
     # Cheapest gates first -- all pure/stat, no subprocess.
-    if _measure_facade._is_foreign_runtime() or _measure_facade.detect_runtime() != "claude":
-        return "noop-foreign"
     if _measure_facade._read_config_flag("daemon_disabled", False):
         return "noop-disabled"
     # A prior install/self-heal failed for a DEFINITIVE reason.
@@ -6104,10 +6061,7 @@ def _daemon_midsession_pulse():
         # SAFETY gates run EVERY turn, BEFORE the probe throttle: a
         # disabled/uninstalled/thrashing daemon must NEVER be revived, not even on
         # the 59/60 throttled turns. All below are cheap (a stat + a small config
-        # read + platform.system(); no scheduler query); detect_runtime is paid
-        # by quality-cache regardless.
-        if _measure_facade._is_foreign_runtime() or _measure_facade.detect_runtime() != "claude":
-            return "noop-foreign"
+        # read + platform.system(); no scheduler query).
         # Filesystem tombstone is AUTHORITATIVE and independent of config.json: a
         # corrupt config would make `daemon_disabled` read False and defeat the
         # opt-out (CORR-1). The breadcrumb is present after uninstall (size 0) or
@@ -6664,7 +6618,7 @@ def _restart_dashboard_daemon(system):
 
     WHY REAP FIRST: `launchctl kickstart -k` only restarts the launchd job's OWN
     child. An orphaned dashboard-server.py -- from a prior label, a manual
-    launch, or ANOTHER runtime (Codex/OpenCode) on the same port -- survives the
+    launch, or another install on the same port -- survives the
     restart and keeps binding DAEMON_PORT, serving the dashboard from its old
     hardcoded measure.py path (the silent version-skew drift). Reaping the port
     holder BEFORE restart frees the port so the service manager's fresh child
@@ -6769,8 +6723,8 @@ def _apply_daemon_restart_outcome(restart_status):
     without the reap.
 
     DO-NO-HARM GATE: only escalate when the forced reinstall can ACTUALLY run.
-    _ensure_dashboard_daemon early-returns a noop under a non-Claude runtime
-    (e.g. Codex, which has its own daemon), a `daemon_disabled` opt-out, or an
+    _ensure_dashboard_daemon early-returns a noop under a foreign runtime,
+    a `daemon_disabled` opt-out, or an
     unsupported platform -- and `force` bypasses only the throttle, not those
     gates. Reaping and then no-op'ing the reinstall would leave the user with NO
     daemon (worse than a stale-but-alive one). In those cases, leave the running
@@ -6780,9 +6734,7 @@ def _apply_daemon_restart_outcome(restart_status):
     if restart_status == "restarted":
         return ("ok", f"Auto-updated daemon to v{_measure_facade.TOKEN_OPTIMIZER_VERSION}")
     if restart_status == "restart-stale":
-        if (_measure_facade._is_foreign_runtime()
-                or _measure_facade.detect_runtime() != "claude"
-                or _measure_facade._read_config_flag("daemon_disabled", False)
+        if (_measure_facade._read_config_flag("daemon_disabled", False)
                 or _measure_facade._normalized_platform() not in ("Darwin", "Linux", "Windows")):
             # A forced reinstall would no-op here -- do not reap a daemon we
             # cannot replace. Leave the stale-but-alive daemon running.

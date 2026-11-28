@@ -44,7 +44,7 @@
     "edit": 0,
     "file": "skills/token-optimizer/scripts/measure.py",
     "symbol": "_get_model_cost",
-    "old": "(_measure_facade._normalize_openai_model_name,",
-    "new": "(lambda _model: None,"
+    "old": "_measure_facade._claude_price_key(model, tier_data[\"claude_models\"])",
+    "new": "(lambda _model, _table: None)(model, tier_data[\"claude_models\"])"
   }
 ]

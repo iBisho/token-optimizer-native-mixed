@@ -101,7 +101,7 @@ def _set_nt_spawn_utils(monkeypatch):
     The helpers read ``os.name`` and flag constants from their OWN namespace
     (``spawn_utils.os``, ``spawn_utils.subprocess``), not the caller's. We
     replace ``spawn_utils.os`` with a fake that has ``name='nt'`` but keeps
-    ``posixpath`` so ``pathlib`` in the CALLER (measure, hermes, copilot) is
+    ``posixpath`` so ``pathlib`` in the CALLER (measure) is
     unaffected -- ``spawn_utils`` only reads ``os.name``, never touches paths.
     """
     import spawn_utils
@@ -122,8 +122,8 @@ def _set_nt(monkeypatch, mod):
     """Patch *mod* so ``os.name == 'nt'`` and Windows flag constants exist.
 
     Use ``_set_nt_spawn_utils`` instead for modules that route spawns through
-    ``spawn_detached()`` and don't have inline ``os.name`` checks (measure,
-    hermes, copilot). This heavier helper replaces ``mod.os`` with a fake that
+    ``spawn_detached()`` and don't have inline ``os.name`` checks (measure).
+    This heavier helper replaces ``mod.os`` with a fake that
     has ``name='nt'`` but keeps ``posixpath`` -- needed for run.py which has
     inline ``os.name == 'nt'`` branches AND must not break pathlib.
     """
@@ -173,7 +173,6 @@ def m(monkeypatch):
         del sys.modules["measure"]
     mod = importlib.import_module("measure")
     importlib.reload(mod)
-    monkeypatch.setattr(mod, "_is_foreign_runtime", lambda: False)
     monkeypatch.setattr(mod, "detect_runtime", lambda: "claude")
     yield mod
     if "measure" in sys.modules:
@@ -576,184 +575,6 @@ def test_ensure_health_auto_update_posix_uses_start_new_session(m, monkeypatch, 
     _stub_ensure_health(m, monkeypatch, tmp_path)
     cap = _capture_spawn_detached_popen(monkeypatch)
     m.run_ensure_health()
-    assert cap.get("start_new_session") is True
-    assert "creationflags" not in cap
-
-
-# ---------------------------------------------------------------------------
-# hermes_hook_bridge.py: run_rollup (~185) and run_dashboard (~226) -- spawn_detached
-# ---------------------------------------------------------------------------
-@pytest.fixture()
-def hermes(monkeypatch):
-    for _mod in ("hermes_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-    mod = importlib.import_module("hermes_hook_bridge")
-    mod._locate_measure_py_cache = mod._SENTINEL
-    yield mod
-    for _mod in ("hermes_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-
-
-def test_hermes_rollup_nt_uses_creationflags(hermes, monkeypatch):
-    _set_nt_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    hermes.run_rollup("sid", "hermes", "stop")
-    assert "creationflags" in cap
-    assert cap["creationflags"] == _DETACH_FLAGS
-    assert "start_new_session" not in cap
-
-
-def test_hermes_rollup_posix_uses_start_new_session(hermes, monkeypatch):
-    _set_posix_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    hermes.run_rollup("sid", "hermes", "stop")
-    assert cap.get("start_new_session") is True
-    assert "creationflags" not in cap
-
-
-def test_hermes_dashboard_nt_uses_creationflags(hermes, monkeypatch):
-    _set_nt_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    hermes.run_dashboard("sid", 24844)
-    assert "creationflags" in cap
-    assert "start_new_session" not in cap
-
-
-def test_hermes_dashboard_posix_uses_start_new_session(hermes, monkeypatch):
-    _set_posix_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    hermes.run_dashboard("sid", 24844)
-    assert cap.get("start_new_session") is True
-    assert "creationflags" not in cap
-
-
-# ---------------------------------------------------------------------------
-# copilot_hook_bridge.py: handle_stop (~589) -- spawn_detached
-# ---------------------------------------------------------------------------
-@pytest.fixture()
-def copilot(monkeypatch):
-    for _mod in ("copilot_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-    mod = importlib.import_module("copilot_hook_bridge")
-    yield mod
-    for _mod in ("copilot_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-
-
-def test_copilot_stop_nt_uses_creationflags(copilot, monkeypatch):
-    _set_nt_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    monkeypatch.setattr(copilot, "_to_dir", lambda: None)
-    copilot.handle_stop({"sessionId": "sid", "toolName": "stop"})
-    assert "creationflags" in cap
-    assert cap["creationflags"] == _DETACH_FLAGS
-    assert "start_new_session" not in cap
-
-
-def test_copilot_stop_posix_uses_start_new_session(copilot, monkeypatch):
-    _set_posix_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    monkeypatch.setattr(copilot, "_to_dir", lambda: None)
-    copilot.handle_stop({"sessionId": "sid", "toolName": "stop"})
-    assert cap.get("start_new_session") is True
-    assert "creationflags" not in cap
-
-
-# ---------------------------------------------------------------------------
-# cursor_hook_bridge.py: handle_stop -- spawn_detached
-# ---------------------------------------------------------------------------
-@pytest.fixture()
-def cursor(monkeypatch):
-    for _mod in ("cursor_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-    mod = importlib.import_module("cursor_hook_bridge")
-    yield mod
-    for _mod in ("cursor_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-
-
-# ---------------------------------------------------------------------------
-# grok_hook_bridge.py: _spawn_rollup / _spawn_dashboard -- spawn_detached
-# ---------------------------------------------------------------------------
-@pytest.fixture()
-def grok(monkeypatch):
-    for _mod in ("grok_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-    mod = importlib.import_module("grok_hook_bridge")
-    yield mod
-    for _mod in ("grok_hook_bridge", "spawn_utils", "runtime_env"):
-        if _mod in sys.modules:
-            del sys.modules[_mod]
-
-
-def _cursor_stop_payload():
-    return {"hook_event_name": "stop", "conversation_id": "sid"}
-
-
-def _silence_cursor_stop_side_effects(cursor, monkeypatch):
-    # Isolate the spawn behaviour: the tally/ledger/throttle writes are covered
-    # in test_cursor_hook_bridge.py; force the stop throttle past so the two
-    # detached spawns actually run.
-    monkeypatch.setattr(cursor, "_update_tally", lambda fields, **k: {})
-    monkeypatch.setattr(cursor, "_record_observed", lambda event, **k: None)
-    monkeypatch.setattr(cursor, "_stop_rollup_due", lambda: True)
-
-
-def test_cursor_stop_nt_uses_creationflags(cursor, monkeypatch):
-    _set_nt_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    _silence_cursor_stop_side_effects(cursor, monkeypatch)
-    cursor.handle_stop(_cursor_stop_payload())
-    assert "creationflags" in cap
-    assert cap["creationflags"] == _DETACH_FLAGS
-    assert "start_new_session" not in cap
-
-
-def test_grok_rollup_nt_uses_creationflags(grok, monkeypatch):
-    _set_nt_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    grok._spawn_rollup()
-    assert "creationflags" in cap
-    assert cap["creationflags"] == _DETACH_FLAGS
-    assert "start_new_session" not in cap
-
-
-def test_cursor_stop_posix_uses_start_new_session(cursor, monkeypatch):
-    _set_posix_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    _silence_cursor_stop_side_effects(cursor, monkeypatch)
-    cursor.handle_stop(_cursor_stop_payload())
-    assert cap.get("start_new_session") is True
-    assert "creationflags" not in cap
-
-
-def test_grok_rollup_posix_uses_start_new_session(grok, monkeypatch):
-    _set_posix_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    grok._spawn_rollup()
-    assert cap.get("start_new_session") is True
-    assert "creationflags" not in cap
-
-
-def test_grok_dashboard_nt_uses_creationflags(grok, monkeypatch):
-    _set_nt_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    grok._spawn_dashboard()
-    assert "creationflags" in cap
-    assert "start_new_session" not in cap
-
-
-def test_grok_dashboard_posix_uses_start_new_session(grok, monkeypatch):
-    _set_posix_spawn_utils(monkeypatch)
-    cap = _capture_spawn_detached_popen(monkeypatch)
-    grok._spawn_dashboard()
     assert cap.get("start_new_session") is True
     assert "creationflags" not in cap
 

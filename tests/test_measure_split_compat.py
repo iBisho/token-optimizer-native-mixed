@@ -56,23 +56,24 @@ def test_same_domain_and_cross_domain_price_patch_and_undo(m, monkeypatch, tmp_p
 
 def test_moved_price_lookup_uses_live_helper_and_shared_dictionary(m, monkeypatch):
     fake = Mock(return_value='fixture-model')
-    monkeypatch.setattr(m, '_normalize_openai_model_name', fake)
-    monkeypatch.setitem(m.OPENAI_MODEL_PRICING, 'fixture-model', {'input': 7, 'output': 11, 'cache_read': 2})
+    monkeypatch.setattr(m, '_claude_price_key', fake)
+    claude_models = m.PRICING_TIERS['anthropic']['claude_models']
+    monkeypatch.setitem(claude_models, 'fixture-model',
+                        {'input': 7, 'output': 11, 'cache_read': 2, 'cache_write': 3})
     assert m._get_model_cost('anything', 1_000_000, 1_000_000, tier='anthropic') == 18
     assert fake.call_count == 1
-    m.OPENAI_MODEL_PRICING['fixture-model']['input'] = 9
+    claude_models['fixture-model']['input'] = 9
     assert m._get_model_cost('anything', 1_000_000, 0, tier='anthropic') == 9
 
 
-def test_cache_writes_stay_on_facade(m, tmp_path, monkeypatch):
-    config = tmp_path / 'config.toml'
-    config.write_text('model = "test-model"\n', encoding='utf-8')
-    monkeypatch.setattr(m, 'RUNTIME_DIR', tmp_path)
-    monkeypatch.setattr(m, '_codex_config_cache', None)
-    data = m._read_codex_config()
-    assert data == {'model': 'test-model'}
-    assert m._codex_config_cache[1] is data
-    assert m._codex_config_model() == 'test-model'
+def test_cache_writes_stay_on_facade(m, monkeypatch):
+    monkeypatch.delenv('CLAUDE_CODE_DISABLE_1M_CONTEXT', raising=False)
+    monkeypatch.setenv('TOKEN_OPTIMIZER_CONTEXT_SIZE', '123456')
+    monkeypatch.setattr(m, '_context_window_cache', None)
+    value = m.detect_context_window()
+    assert value == (123456, 'env: TOKEN_OPTIMIZER_CONTEXT_SIZE')
+    assert m._context_window_cache[1] is value
+    assert m.detect_context_window() is value
 
 
 def test_facade_file_and_imported_os_are_live(m, tmp_path, monkeypatch):
@@ -117,16 +118,16 @@ def test_a_b_a_restore_preserves_functions_defaults_and_paths(tmp_path):
     with isolated_measure(name='measure_fixture_a', env=env('A')) as a:
         function = a._get_model_cost
         defaults = function.__defaults__
-        a._codex_config_cache = ('A', {'model': 'A'})
+        a._context_window_cache = ('A', (1, 'A'))
         with isolated_measure(name='measure_fixture_b', env=env('B')) as b:
             assert sys.modules['measure'] is b
             assert a.RUNTIME_DIR != b.RUNTIME_DIR
-            assert b._codex_config_cache is None
+            assert b._context_window_cache is None
             assert b._get_model_cost is not function
         assert sys.modules['measure'] is a
         assert a._get_model_cost is function
         assert function.__defaults__ is defaults
-        assert a._codex_config_cache[0] == 'A'
+        assert a._context_window_cache[0] == 'A'
         assert a._bundled_prices_path().parent.name == 'pricing'
 
 
@@ -146,13 +147,14 @@ def test_all_frozen_exports_remain_reachable(m):
 
 def test_bypass_negative_control_breaks_live_lookup(m, monkeypatch):
     """A deliberately stale same-domain alias must fail the sentinel assertion."""
-    captured = m._normalize_openai_model_name
+    captured = m._claude_price_key
     fake = Mock(return_value='fixture-model')
-    monkeypatch.setattr(m, '_normalize_openai_model_name', fake)
-    monkeypatch.setitem(m.OPENAI_MODEL_PRICING, 'fixture-model', {'input': 7, 'output': 0, 'cache_read': 0})
+    monkeypatch.setattr(m, '_claude_price_key', fake)
+    monkeypatch.setitem(m.PRICING_TIERS['anthropic']['claude_models'], 'fixture-model',
+                        {'input': 7, 'output': 0, 'cache_read': 0, 'cache_write': 0})
     assert m._get_model_cost('anything', 1_000_000, 0, tier='anthropic') == 7
     with pytest.raises(AssertionError):
-        assert captured('anything') == 'fixture-model'
+        assert captured('anything', m.PRICING_TIERS['anthropic']['claude_models']) == 'fixture-model'
 
 
 def _moved_consumer(name, domain, tmp_path):

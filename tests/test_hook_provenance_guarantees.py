@@ -271,7 +271,7 @@ def test_ledger_record_from_one_context_does_not_prove_another(m, hp, installed)
     assert command in _commands(installed)
 
 
-def test_devin_foreign_context_copy_kept_shipped_copy_removed(m, hp, installed):
+def test_foreign_context_copy_kept_shipped_copy_removed(m, hp, installed):
     """End to end: the same old template bytes in their shipped
     context and in a foreign Notification[*] group with a foreign sibling.
     Only the shipped-context copy goes."""
@@ -525,32 +525,3 @@ def test_sessionend_fossil_rewrite_records_hook_command_in_its_entry(m, hp, inst
     mine = hp.context_digest(("SessionEnd", "", "command", m.HOOK_COMMAND))
     assert mine in entries and entries[mine]["source"] == "sessionend_fossil_reconcile"
     assert hp.context_digest(("Notification", "", "command", m.HOOK_COMMAND)) not in entries
-
-
-def test_codex_launcher_repair_never_rewrites_or_records_a_foreign_handler(hp, tmp_path):
-    """Pin (already true since d7fed0d1): the Codex launcher repair touches a
-    group only when EVERY handler in it is proven ours, and records only
-    the commands it rewrote there."""
-    sys.path.insert(0, str(SCRIPTS))
-    import codex_install
-    path = tmp_path / ".codex" / "hooks.json"
-    path.parent.mkdir()
-    ours = '"C:\\\\Py\\\\python.exe" "C:\\\\TO\\\\%s.py" --baked-root "C:\\\\TO\\\\5.13.0" stop' % (
-        codex_install._LAUNCHER_MARKER)
-    ours2, foreign = ours.replace("stop", "start"), ours.replace("stop", "theirs")
-    path.write_text(json.dumps({"hooks": {
-        "Stop": [{"hooks": [{"type": "command", "command": ours}]}],
-        "SessionStart": [{"hooks": [{"type": "command", "command": ours2},
-                                    {"type": "command", "command": foreign}]}]}}))
-    led = codex_install._codex_proof(path).ledger_path
-    assert hp.record_contexts(led, path, [("Stop", "", "command", ours),
-                                          ("SessionStart", "", "command", ours2)], "codex_install")
-    assert codex_install.heal_quoted_launcher_commands(paths=[path]) == 1
-    after = json.loads(path.read_text())
-    fixed = after["hooks"]["Stop"][0]["hooks"][0]["command"]
-    assert fixed == codex_install._WIN_UNQUOTED_PREFIX + " " + ours
-    assert [h["command"] for h in after["hooks"]["SessionStart"][0]["hooks"]] == [ours2, foreign]
-    recorded = set(hp.load_ledger(led)[0]["contexts"][hp.settings_key(path)])
-    assert hp.context_digest(("Stop", "", "command", fixed)) in recorded
-    for command in (foreign, codex_install._WIN_UNQUOTED_PREFIX + " " + foreign):
-        assert hp.context_digest(("SessionStart", "", "command", command)) not in recorded
