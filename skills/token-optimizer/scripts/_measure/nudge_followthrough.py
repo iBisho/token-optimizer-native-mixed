@@ -232,6 +232,10 @@ def resolve(facade, conn=None):
             _schema(conn)
             conn.commit()
             events = conn.execute('SELECT id,session_uuid,ts,context_tokens,transcript_path,savings_event_id FROM nudge_events').fetchall()
+            # Fork: the write loop below only touches rows still pending with no
+            # savings event; with none, skip indexing every project's transcripts.
+            if not conn.execute("SELECT 1 FROM nudge_events WHERE status='pending' AND savings_event_id IS NULL LIMIT 1").fetchone():
+                return
             projects = {Path(path).parent for _, _, _, _, path, _ in events if path}
             indexes = {}
             for project in projects:

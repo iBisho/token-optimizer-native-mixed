@@ -486,6 +486,31 @@ def _score_verified_event(row, m, tier_data, compactions=None):
     return result
 
 
+_SCORE_MEMO = {}
+
+
+def _memo_score(row, m, tier_data, compactions):
+    """Fork: a dashboard regen calls verified_summary up to four times (one per
+    _get_merged_savings window) and scored the same events each time. The score
+    is a function of the row, both transcripts (keyed by size and mtime), the
+    price tier and the compaction history, so it is computed once per key."""
+    import re
+    match = re.search(r'(?:^|\s)receiver=([0-9a-fA-F-]{36})(?:\s|$)', row.get('detail') or '')
+    stats = []
+    for sid in (_sid_for(row, m), match.group(1) if match else None):
+        path = _transcript_for(sid, m) if sid else None
+        try:
+            st = path.stat() if path else None
+        except OSError:
+            st = None
+        stats.append((str(path), st.st_size, st.st_mtime_ns) if st else (str(path),))
+    key = (repr(sorted(row.items(), key=repr)), tuple(stats), id(m), id(tier_data), repr(compactions),
+           _score_verified_event)
+    if key not in _SCORE_MEMO:
+        _SCORE_MEMO[key] = _score_verified_event(row, m, tier_data, compactions)
+    return dict(_SCORE_MEMO[key])
+
+
 def verified_summary(days=30, since=None, db_path=None):
     """Estimated reload and carry only for receiver-linked, stopped sessions."""
     m = _m()
@@ -508,7 +533,7 @@ def verified_summary(days=30, since=None, db_path=None):
             if not receiver:
                 continue
             row = dict(row, detail=(row.get('detail') or '') + ' receiver=' + receiver)
-        score = _score_verified_event(row, m, tier_data, compactions)
+        score = _memo_score(row, m, tier_data, compactions)
         if not score['eligible']:
             continue
         out['events'] += 1

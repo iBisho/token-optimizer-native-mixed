@@ -270,6 +270,14 @@ Native layer:
   fully indexed large transcript.
 - `_measure/nudge_followthrough.py`: `_project_index` warms, `_rows` reads `nudge`.
 - `_measure/daemon.py`: `_native_procs_csv` replaces the three PowerShell calls.
+- `native/toidx/compute_cache.go`: `toidx compute` keeps ok results on disk,
+  keyed by binary + ctx + job and named by the source's size and mtime
+  (`TOIDX_COMPUTE_CACHE=0` turns it off); `_tz_table` ends on a day boundary
+  so the ctx changes once a day.
+- `_measure/native_compute.py`: the Codex-path check resolves each directory
+  once instead of three paths per file.
+- `_measure/nudge_followthrough.py`: `resolve` returns before indexing when no
+  event is pending. `lean_resume_carry.py`: each event is scored once per key.
 - `_measure/cache_policy.py`: `coach` warms the native parsers for 30 days
   first (`native_index.warm_window`), as a dashboard regen does.
 - `detectors/`: `run_all_detectors` parses a transcript once (up to 64 MB)

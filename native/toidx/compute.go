@@ -401,6 +401,7 @@ func runCompute(args []string) int {
 	for _, n := range ctx.Skills.Names {
 		ctx.installed[n] = true
 	}
+	initComputeCache(cacheDir, data)
 
 	var list []computeJob
 	sc := bufio.NewScanner(os.Stdin)
@@ -471,6 +472,11 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 	if j.kind != "product" && st.Size() > largeBytes {
 		return header(j, "fallback", obj{{"reason", jsonStr("large transcript")}})
 	}
+	size, mtime := st.Size(), st.ModTime().UnixNano()
+	if b, ok := cachedResult(j, size, mtime); ok {
+		h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
+		return append(append(h, '\t'), b...)
+	}
 	dir := filepath.Join(cacheDir, profName, fmt.Sprintf("v%d", formatVersion))
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return header(j, "fallback", obj{{"reason", jsonStr("cache dir")}})
@@ -479,7 +485,6 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 	if err != nil || status == "changed" {
 		return header(j, "fallback", obj{{"reason", jsonStr("projection")}})
 	}
-	size, mtime := st.Size(), st.ModTime().UnixNano()
 	proj := filepath.Join(dir, cacheName(profName, j.src, size, mtime))
 	f, err := os.Open(proj)
 	if err != nil {
@@ -518,6 +523,7 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 		}
 		return header(j, "need_models", obj{{"models", encodeArr(items)}})
 	}
+	storeResult(j, size, mtime, result)
 	h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
 	return append(append(h, '\t'), result...)
 }

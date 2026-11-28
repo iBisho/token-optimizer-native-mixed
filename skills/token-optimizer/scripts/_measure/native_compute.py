@@ -130,7 +130,9 @@ def _tz_table():
     def offset(t):
         return calendar.timegm(time.localtime(t)) - t
     start = calendar.timegm((2015, 1, 1, 0, 0, 0))
-    end = int(time.time()) + 400 * 86400
+    # Day-aligned (still >= now + 400 days): the ctx file, part of toidx's
+    # result-cache key, then changes once a day instead of every run.
+    end = (int(time.time()) // 86400 + 401) * 86400
     t, cur = start, offset(start)
     table = [[start, cur]]
     while t < end:
@@ -219,6 +221,29 @@ def _window_iso(value):
 
 
 _CODEX = {}  # path key -> _use_codex_session_adapter(path); it resolves the path each call
+_CODEX_DIRS = {}  # (Codex roots, parent dir) -> resolved parent lies under a resolved root
+
+
+def _is_codex(f, path):
+    """f._use_codex_session_adapter(path) with one resolve per directory instead of
+    three per file (~1,100 files a regen). A file that is not a link lies under a
+    Codex root exactly when its resolved parent does; links take the original call."""
+    from pathlib import Path
+    if f.detect_runtime() == "codex":
+        return True
+    p = Path(path).expanduser()
+    try:
+        if os.path.islink(p):
+            return bool(f._use_codex_session_adapter(path))
+        roots = tuple(f.codex_session.session_roots())
+        ck = (roots, p.parent)
+        hit = _CODEX_DIRS.get(ck)
+        if hit is None:
+            rp = p.parent.resolve(strict=False)
+            hit = _CODEX_DIRS[ck] = any(rp.is_relative_to(r.resolve(strict=False)) for r in roots)
+        return hit
+    except (OSError, ValueError):
+        return False
 
 
 def _job(f, kind, path, window_start=None, window_end=None):
@@ -231,7 +256,7 @@ def _job(f, kind, path, window_start=None, window_end=None):
             return None
     codex = _CODEX.get(key)
     if codex is None:
-        codex = _CODEX[key] = bool(f._use_codex_session_adapter(path))
+        codex = _CODEX[key] = bool(_is_codex(f, path))
     if codex:
         return None
     try:
