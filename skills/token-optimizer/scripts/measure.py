@@ -3905,7 +3905,7 @@ _read_plugin_version = _measure_compat.bind(_measure_providers['daemon']._read_p
 
 
 TOKEN_OPTIMIZER_VERSION = _read_plugin_version()
-_DASHBOARD_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+_DASHBOARD_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 # Daemon identity (port + label).
 DAEMON_LABEL = "com.token-optimizer.dashboard"
 DAEMON_PORT = 24842
