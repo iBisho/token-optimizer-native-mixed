@@ -109,3 +109,30 @@ def test_ttl_waste_matches_a_cold_run_for_each_window(measure, tmp_path, monkeyp
     r7, r30 = json.loads(cold[7]), json.loads(cold[30])
     assert r7["wasted_tokens"] < r30["wasted_tokens"]
     assert r30["wasted_tokens"] > 0
+
+
+def test_project_walk_skips_the_real_home_when_home_is_redirected(measure, tmp_path, monkeypatch):
+    real_home = tmp_path / "realhome"
+    project = real_home / "work" / "proj"
+    (real_home / ".claude").mkdir(parents=True)
+    (real_home / ".claude" / "CLAUDE.md").write_text("real home instructions\n" * 50)
+    (real_home / "CLAUDE.md").write_text("real home root\n" * 50)
+    project.mkdir(parents=True)
+    (project / "CLAUDE.md").write_text("project rules\n" * 5)
+    monkeypatch.setattr(measure, "_real_account_home", lambda: real_home)
+    monkeypatch.chdir(project)
+
+    opened = []
+    real_open = Path.open
+
+    def tracking_open(self, *a, **k):
+        opened.append(str(self))
+        return real_open(self, *a, **k)
+
+    monkeypatch.setattr(Path, "open", tracking_open)
+    components = measure.measure_components()
+    paths = {c.get("path") for c in components.values() if isinstance(c, dict)}
+    assert str(project / "CLAUDE.md") in paths  # project files are still counted
+    for leaked in (real_home / ".claude" / "CLAUDE.md", real_home / "CLAUDE.md"):
+        assert str(leaked) not in paths
+        assert str(leaked) not in opened
