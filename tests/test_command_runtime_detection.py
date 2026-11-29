@@ -23,23 +23,41 @@ COMMAND_FILES = [
     "commands/pilot-report.md",
     "commands/apply-safe.md",
 ]
-PREAMBLE_FILES = COMMAND_FILES + [
+# Files on the short resolver: the plugin's own root, then the newest plugin
+# cache install, then the ~/.claude/skills symlink; every run goes through the
+# python launcher (pythonw.exe on Windows, no console window).
+SHORT_RESOLVER_FILES = COMMAND_FILES + ["skills/token-dashboard/SKILL.md"]
+SEARCH_LOOP_FILES = [
     "skills/token-coach/SKILL.md",
     "skills/fleet-auditor/SKILL.md",
-    "skills/token-dashboard/SKILL.md",
 ]
+PREAMBLE_FILES = SHORT_RESOLVER_FILES + SEARCH_LOOP_FILES
 
 
 def _read(rel):
     return (REPO / rel).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("rel", PREAMBLE_FILES)
+@pytest.mark.parametrize("rel", SEARCH_LOOP_FILES)
 def test_search_loop_covers_the_claude_locations(rel):
     text = _read(rel)
     for loc in ('"$HOME/.claude/skills"', '"$HOME/.claude/plugins/cache"',
                 '"$HOME/.claude/token-optimizer"'):
         assert loc in text, f"{rel}: script-search loop lost {loc}"
+
+
+@pytest.mark.parametrize("rel", SHORT_RESOLVER_FILES)
+def test_short_resolver_prefers_the_plugin_root_and_uses_the_launcher(rel):
+    text = _read(rel)
+    assert 'TO_ROOT="${CLAUDE_PLUGIN_ROOT}"' in text, f"{rel}: lost the plugin-root lookup"
+    assert '/plugins/cache/*/token-optimizer/*/' in text, f"{rel}: lost the plugin-cache fallback"
+    assert 'skills/token-optimizer/../..' in text, f"{rel}: lost the ~/.claude/skills fallback"
+    assert 'TO_LAUNCHER="$TO_ROOT/hooks/python-launcher.sh"' in text
+    assert "find -L" not in text, f"{rel}: the long search loop is back"
+    for line in text.splitlines():
+        s = line.strip()
+        assert not re.match(r'(?:\S+=\S+\s+)*"?\$PY"?\s', s), f"{rel}: bare interpreter call: {s}"
+        assert not re.match(r'python3?\s+"\$MEASURE_PY"', s), f"{rel}: bare python call: {s}"
 
 
 @pytest.mark.parametrize("rel", PREAMBLE_FILES)

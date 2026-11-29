@@ -213,20 +213,13 @@ def test_candidate_probe_keeps_c6_timeout_semantics():
 @pytest.mark.parametrize("doc", ["health.md", "quick.md", "next.md", "apply-safe.md", "pilot-report.md"])
 def test_command_doc_routes_standalone_python_through_launcher(doc):
     text = (REPO / "commands" / doc).read_text(encoding="utf-8")
-    assert 'TO_LAUNCHER="$_root/hooks/python-launcher.sh"' in text, (
+    assert 'TO_LAUNCHER="$TO_ROOT/hooks/python-launcher.sh"' in text, (
         f"{doc} must resolve the launcher beside the selected measure.py"
     )
-    if doc in ("next.md", "apply-safe.md", "pilot-report.md"):
-        block = text.split("```bash", 1)[1].split("```", 1)[0]
-        assert 'bash "$TO_LAUNCHER" "$MEASURE_PY"' in block
-        return
-    run_lines = [l for l in text.splitlines() if "Standalone install" in l]
-    assert run_lines, f"{doc} lost its standalone-install invocation line"
-    for line in run_lines:
-        assert 'bash "$TO_LAUNCHER"' in line, (
-            f"{doc} documents a bare console spawn for a standalone install "
-            f"(the no-flash concern): {line!r}"
-        )
+    block = text.split("```bash", 1)[1].split("```", 1)[0]
+    assert 'bash "$TO_LAUNCHER" "$MEASURE_PY"' in block
+    # No bare console spawn anywhere (the no-flash concern).
+    assert 'python3 "$MEASURE_PY"' not in text, f"{doc} documents a bare python3 spawn"
 
 
 @requires_bash

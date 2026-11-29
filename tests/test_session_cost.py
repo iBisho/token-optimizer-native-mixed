@@ -435,7 +435,7 @@ def _skill_blocks():
             cur = None
         elif cur is not None:
             cur.append(line)
-    preamble = next(b for b in blocks if 'MEASURE_PY=""; _best_ver=""' in b)
+    preamble = next(b for b in blocks if 'TO_ROOT="${CLAUDE_PLUGIN_ROOT}"' in b)
     ask = next(b for b in blocks if "session-cost" in b)
     return text, preamble, ask
 
