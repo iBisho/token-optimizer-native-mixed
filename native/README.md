@@ -293,7 +293,7 @@ Native layer:
   the `product` projection.
 - `_measure/transcript_stream.py`: `open_transcript` keeps the lines of a
   fully indexed large transcript.
-- `_measure/nudge_followthrough.py`: `_project_index` warms, `_rows` reads `nudge`.
+- `_measure/nudge_followthrough.py`: `_rows` reads `nudge`.
 - `_measure/daemon.py`: `_native_procs_csv` replaces the three PowerShell calls.
 - `native/toidx/compute_cache.go`: `toidx compute` keeps ok results on disk,
   keyed by binary + ctx + job and named by the source's size and mtime
