@@ -67,7 +67,7 @@ def main():
     settings = home / ".claude" / "settings.json"
     out = base / "probe.json"
     clean = {k: v for k, v in os.environ.items()
-             if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON", "CODEX"))}
+             if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON"))}
     trace = base / "trace.txt"
     clean.update(USERPROFILE=str(home), HOME=str(home), CLAUDE_PLUGIN_ROOT=str(root), PROBE_OUT=str(out),
                  TOKEN_OPTIMIZER_NO_PROC_SCAN="1", TOIDX_HOOK_TRACE=str(trace))

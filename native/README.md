@@ -138,9 +138,10 @@ Now `hooks/python-launcher.sh` first runs `native/bin/toidx.exe hook <run.py>
   prefix, the child environment and the Claude runtime export. It then starts
   `module_runner.py` directly, detached from any console, with the same
   120 s ceiling: one Python per event instead of two.
-- Anything it cannot decide exactly like `run.py` (another runtime, an
-  unusual `CLAUDE_CONFIG_DIR`, a config `json` would parse differently, the
-  consent backfill that rewrites `config.json`) runs `python run.py` instead.
+- Anything it cannot decide exactly like `run.py` (a `TOKEN_OPTIMIZER_RUNTIME`
+  other than `claude`, which Python ignores with a warning, an unusual
+  `CLAUDE_CONFIG_DIR`, a config `json` would parse differently, the consent
+  backfill that rewrites `config.json`) runs `python run.py` instead.
 - `toidx.exe` is built for the Windows GUI subsystem (`-H windowsgui`), like
   `pythonw.exe`, so it never opens a console window.
 - The release binary reaches `native/bin/` as a copy made by `native_index`
@@ -149,8 +150,8 @@ Now `hooks/python-launcher.sh` first runs `native/bin/toidx.exe hook <run.py>
 
 `native/tests/hook_equivalence.py` (run by CI on Windows) runs the same
 scenarios through `run.py` and `toidx hook` and compares what the handler
-received. POSIX keeps the launcher: there `run.py`'s runtime detection scans
-the process tree for OpenCode, which is not ported.
+received. POSIX keeps the launcher: there `run.py` stamps the Stop hook's
+parent start time (`process_identity`), which is not ported.
 
 ### 6. Hook handlers (Python only)
 
@@ -281,6 +282,8 @@ Native layer:
   and download trigger.
 - `scripts/toidx_fetch.py` (new): hash-checked release download.
 - `hooks/python-launcher.sh`: tries `toidx hook` first (Windows).
+- `native/toidx/hook.go`: no Codex checks (`CODEX_HOME`, `~/.codex/plugins`);
+  the runtime is always Claude Code, as in `runtime_env.detect_runtime`.
 - `hooks/run.py`: records its interpreter for `toidx hook` (Windows).
 - `PRIVACY.md`: the one network request (the binary download).
 - `_measure/native_compute.py` (new): native parser client (context, jobs, results).

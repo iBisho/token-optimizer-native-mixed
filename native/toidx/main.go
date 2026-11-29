@@ -45,7 +45,7 @@ const (
 	// transcript_stream.LINE_BYTES: the binary-mode raw reader skips lines
 	// longer than this, newline included.
 	lineBytes = 16 * 1024 * 1024
-	// codex_session.MAX_JSONL_LINE_CHARS: parse_session_turns and
+	// _measure/transcript_stream.MAX_JSONL_LINE_CHARS: parse_session_turns and
 	// _parse_session_jsonl skip decoded lines with more characters than this
 	// (newline included).
 	maxLineChars = 8 * 1024 * 1024

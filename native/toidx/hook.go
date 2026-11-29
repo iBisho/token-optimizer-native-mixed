@@ -13,8 +13,9 @@ package main
 //   - fast:   run.py would start module_runner.py: start it directly, with the
 //             environment run.py builds.
 //   - medium: anything this port is not certain to decide exactly like run.py
-//             (another runtime, an unusual config, a consent backfill that
-//             writes): start `python run.py ...` and let it decide.
+//             (a TOKEN_OPTIMIZER_RUNTIME value Python warns about, an unusual
+//             config, a consent backfill that writes): start
+//             `python run.py ...` and let it decide.
 //
 // The interpreter comes from a record run.py writes for its own sys.executable
 // (the launcher's validated choice), keyed by PATH and TOKEN_OPTIMIZER_PYTHON.
@@ -470,9 +471,6 @@ func checkConsent() (allowed, sure bool) {
 		}
 	}
 	if configPath == "" {
-		if os.Getenv("CODEX_HOME") != "" {
-			return false, false
-		}
 		dir, ok := claudeConfigDir()
 		if !ok {
 			return false, false
@@ -508,42 +506,13 @@ func checkConsent() (allowed, sure bool) {
 	return false, true
 }
 
-// runtimeIsClaude reports whether runtime_env.detect_runtime() returns
-// "claude" here, as far as this port can tell without a process scan
-// (Windows only: the scan is disabled there).
-func runtimeIsClaude(home string) bool {
+// runtimeOverrideQuiet: runtime_env.detect_runtime() always returns "claude"
+// (Claude Code only), but a TOKEN_OPTIMIZER_RUNTIME other than "" or
+// "claude" makes it print a warning on run.py's stderr. That case is left to
+// run.py so the stderr stays the same.
+func runtimeOverrideQuiet() bool {
 	ov := strings.ToLower(pyStrip(os.Getenv("TOKEN_OPTIMIZER_RUNTIME")))
-	if ov == "claude" {
-		return true
-	}
-	if ov != "" || runtime.GOOS != "windows" {
-		return false
-	}
-	if os.Getenv("CODEX_HOME") != "" {
-		return false
-	}
-	codexPlugins, changed := resolvePlain(filepath.Join(home, ".codex", "plugins"))
-	if changed {
-		return false
-	}
-	found := false
-	for _, k := range []string{"CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA"} {
-		if os.Getenv(k) != "" {
-			found = true
-		}
-		raw := pyStrip(os.Getenv(k))
-		if raw == "" {
-			continue
-		}
-		if strings.HasPrefix(raw, "~") {
-			return false
-		}
-		res, changed := resolvePlain(raw)
-		if changed || isRelativeTo(res, codexPlugins) {
-			return false
-		}
-	}
-	return found
+	return ov == "" || ov == "claude"
 }
 
 // ---- run.py main() -------------------------------------------------------------
@@ -691,10 +660,8 @@ func planHook(runPy, scriptRel string, scriptArgs []string) hookPlan {
 		return exit
 	}
 
-	// The consent check resolves the plugin data dir through runtime_env,
-	// so the runtime must be known (and Claude) before it can be ported.
-	home, err := os.UserHomeDir()
-	if err != nil || !runtimeIsClaude(home) {
+	// run.py imports runtime_env here (consent check, runtime export).
+	if !runtimeOverrideQuiet() {
 		return medium
 	}
 

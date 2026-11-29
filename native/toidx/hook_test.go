@@ -35,7 +35,7 @@ func fakePlugin(t *testing.T) (string, string) {
 	write(t, filepath.Join(root, "hooks", "probe_runner.py"), "")
 	write(t, filepath.Join(root, ".claude-plugin", "plugin.json"), `{"name": "token-optimizer"}`)
 	write(t, filepath.Join(root, ".claude-plugin", "marketplace.json"), `{"name": "mkt"}`)
-	for _, k := range []string{"TOKEN_OPTIMIZER_RUNTIME", "CLAUDE_PLUGIN_DATA", "CLAUDE_CONFIG_DIR", "CODEX_HOME",
+	for _, k := range []string{"TOKEN_OPTIMIZER_RUNTIME", "CLAUDE_PLUGIN_DATA", "CLAUDE_CONFIG_DIR",
 		"PYTHONPYCACHEPREFIX", "TOKEN_OPTIMIZER_HOOKS_USERPROMPTSUBMIT", "CLAUDE_CODE_REMOTE"} {
 		t.Setenv(k, "")
 	}
@@ -149,17 +149,17 @@ func TestTargetPathRules(t *testing.T) {
 	}
 }
 
-func TestOtherRuntimesDefer(t *testing.T) {
+func TestRuntimeOverride(t *testing.T) {
 	onlyWindows(t)
 	root, _ := fakePlugin(t)
-	t.Setenv("TOKEN_OPTIMIZER_RUNTIME", "codex")
+	// Python ignores any other value with a warning on stderr: run.py decides.
+	t.Setenv("TOKEN_OPTIMIZER_RUNTIME", "opencode")
 	if got := plan(root, "hooks/probe_runner.py").kind; got != planMedium {
-		t.Fatalf("codex override: kind = %v", got)
+		t.Fatalf("unknown override: kind = %v", got)
 	}
-	t.Setenv("TOKEN_OPTIMIZER_RUNTIME", "")
-	t.Setenv("CODEX_HOME", "x")
-	if got := plan(root, "hooks/probe_runner.py").kind; got != planMedium {
-		t.Fatalf("CODEX_HOME: kind = %v", got)
+	t.Setenv("TOKEN_OPTIMIZER_RUNTIME", " Claude ")
+	if got := plan(root, "hooks/probe_runner.py").kind; got != planFast {
+		t.Fatalf("claude override: kind = %v", got)
 	}
 }
 
