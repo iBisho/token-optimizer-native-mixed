@@ -281,7 +281,7 @@ SERIAL_FILES = frozenset({
     "test_credential_patterns_url_hardening.py", "test_credential_redaction_gating.py",
     "test_daemon_regenerate_served_path.py", "test_daemon_threading.py",
     "test_dashboard_selfheal_on_timeout.py", "test_hook_entry_budgets.py",
-    "test_hook_latency_budget.py", "test_hook_runtime_parity.py",
+    "test_hook_latency_budget.py", "test_hook_runtime_parity.py", "test_hook_skip_log.py",
     "test_hook_timeout_bounds.py", "test_keepwarm_rearm.py",
     "test_keepwarm_writer_races.py", "test_quality_cache_release_on_timeout.py",
     "test_redaction_assignment_rule.py", "test_redaction_speed.py",
