@@ -290,6 +290,14 @@ SERIAL_FILES = frozenset({
     "test_stdout_error_patterns_perf.py", "test_stuck_session_compact_restore_budget.py",
     "test_thrash_guard.py", "test_upgrade_drain_and_remeasure.py",
     "test_windows_detached_child_e2e.py",
+    # Assert monotonic()/time() deltas or elapsed budgets too.
+    "test_big_transcripts.py", "test_cold_guard.py", "test_concurrency_upgrade_drain.py",
+    "test_cost_accuracy_200.py", "test_dashfix_async_regen.py", "test_fable_regressions.py",
+    "test_hook_ownership.py", "test_hook_pipe_eof_on_parent_kill.py",
+    "test_hook_provenance_guarantees.py", "test_hook_robustness_regressions.py",
+    "test_leaselock_acquire_free_retry.py", "test_posttooluse_runner.py",
+    "test_quality_cache_gate.py", "test_sessionstart_runner.py", "test_stop_runner.py",
+    "test_tail_window_capture.py",
 })
 
 
