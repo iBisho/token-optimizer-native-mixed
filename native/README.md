@@ -390,6 +390,13 @@ Native layer:
 - `native/toidx/counted.go`: `counted` compute kind; `_measure/counted_subagents.py`:
   `walk` / `index_results` return it or an in-process memo ("Counted savings
   walks" above); `native_index.warm_window` prepares all kinds in one run.
+- `_measure/savings.py`: `build_memo`, entered by `generate_standalone_dashboard`
+  around the savings card and the runway: `_get_merged_savings`,
+  `_get_savings_summary` and the model-routing recipe are computed once per
+  argument set per build and handed out as deep copies (a regen computed
+  `_get_merged_savings(days=30)` twice and the summary twice per merged call).
+  Off with `TOKEN_OPTIMIZER_BUILD_MEMO=0` or `TOKEN_OPTIMIZER_NATIVE_INDEX=0`;
+  `tests/test_savings_build_memo.py`.
 
 Packaging (Claude Code only):
 

@@ -1521,45 +1521,49 @@ def generate_standalone_dashboard(days=None, quiet=None, force=None):
     except Exception:
         pass
 
-    # Merged savings (measured + realized + opportunity + estimated, tier-labelled).
-    # Wrapped so a slow/failed eval never breaks the SessionEnd dashboard regen.
-    savings_data = _measure_facade._dashboard_savings_data(days=30, include_billing_mode=True)
-    if savings_data != {"total_tokens": 0, "total_cost_usd": 0.0, "by_category": {}}:
+    # fork: the savings card, the since-install card and the runway compute
+    # the same merged-savings sub-results; each once per build (savings.build_memo).
+    from . import savings as _savings_provider
+    with _savings_provider.build_memo():
+        # Merged savings (measured + realized + opportunity + estimated, tier-labelled).
+        # Wrapped so a slow/failed eval never breaks the SessionEnd dashboard regen.
+        savings_data = _measure_facade._dashboard_savings_data(days=30, include_billing_mode=True)
+        if savings_data != {"total_tokens": 0, "total_cost_usd": 0.0, "by_category": {}}:
+            try:
+                savings_data["billing_mode"] = _measure_facade.keepwarm_billing_mode()
+            except Exception:
+                pass
+
+        # Cache-TTL watchdog (opportunity tier — observed waste, potential recovery).
+        # Standalone analysis; never reaches the realized savings headline. Fail-open.
+        # Mirrors generate_dashboard's cache_health wiring so the standalone/daemon
+        # dashboard renders the same cache-health panel as the full audit dashboard.
         try:
-            savings_data["billing_mode"] = _measure_facade.keepwarm_billing_mode()
+            cache_health = _measure_facade._cache_ttl_waste_cached(days=30)
+        except Exception:
+            cache_health = {"available": False, "tier": "opportunity"}
+
+        # U7: keep-warm cache-automation sub-block carried inside the cache-health
+        # payload (realized vs spend vs NET, tripwire ratio, the 5 tile states,
+        # predictor transparency). Fail-open so it never blocks dashboard regen.
+        try:
+            if isinstance(cache_health, dict):
+                from . import keepwarm_auto
+                cache_health["keepwarm"] = _measure_facade.keepwarm_cache_health_block(days=30)
+                cache_health["keepwarm_auto"] = keepwarm_auto.health_block(_measure_facade)
         except Exception:
             pass
 
-    # Cache-TTL watchdog (opportunity tier — observed waste, potential recovery).
-    # Standalone analysis; never reaches the realized savings headline. Fail-open.
-    # Mirrors generate_dashboard's cache_health wiring so the standalone/daemon
-    # dashboard renders the same cache-health panel as the full audit dashboard.
-    try:
-        cache_health = _measure_facade._cache_ttl_waste_cached(days=30)
-    except Exception:
-        cache_health = {"available": False, "tier": "opportunity"}
-
-    # U7: keep-warm cache-automation sub-block carried inside the cache-health
-    # payload (realized vs spend vs NET, tripwire ratio, the 5 tile states,
-    # predictor transparency). Fail-open so it never blocks dashboard regen.
-    try:
-        if isinstance(cache_health, dict):
-            from . import keepwarm_auto
-            cache_health["keepwarm"] = _measure_facade.keepwarm_cache_health_block(days=30)
-            cache_health["keepwarm_auto"] = keepwarm_auto.health_block(_measure_facade)
-    except Exception:
-        pass
-
-    # Subscription runway. This generator produces the dashboard the CLI writes,
-    # so the key must be assembled here too: the template gates the card on
-    # `data.runway` and silently renders nothing when it is absent, which is
-    # indistinguishable from the card being switched off. None on API-billed
-    # setups or when the meter has never been read (a stale-but-present reading is
-    # kept and dated on the card), and the template omits the card.
-    try:
-        runway = _measure_facade.runway_snapshot(days=30, token_headline=savings_data.get("token_headline"))
-    except Exception:
-        runway = None
+        # Subscription runway. This generator produces the dashboard the CLI writes,
+        # so the key must be assembled here too: the template gates the card on
+        # `data.runway` and silently renders nothing when it is absent, which is
+        # indistinguishable from the card being switched off. None on API-billed
+        # setups or when the meter has never been read (a stale-but-present reading is
+        # kept and dated on the card), and the template omits the card.
+        try:
+            runway = _measure_facade.runway_snapshot(days=30, token_headline=savings_data.get("token_headline"))
+        except Exception:
+            runway = None
 
     data = {
         "runway": runway,

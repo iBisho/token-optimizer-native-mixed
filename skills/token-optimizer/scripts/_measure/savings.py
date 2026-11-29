@@ -1,6 +1,67 @@
 """Definition-only implementations; mutable state belongs to measure."""
 from __future__ import annotations
+import contextvars as _contextvars
 from . import _compat, install_baseline, baseline_provenance, own_price_card, like_for_like, counted_orphans, counted_subagents, headline, structural_report, savings_story, transcript_stream, token_type_split, upgrade_drain_control, limit_units, capacity_gain
+
+# fork: per-build memo of savings sub-results (see build_memo).
+_BUILD_MEMO = _contextvars.ContextVar("token_optimizer_savings_build_memo", default=None)
+
+
+class build_memo:
+    """fork: inside the block, one dashboard build computes each savings
+    sub-result once per argument set.
+
+    A regen calls _get_merged_savings(days=30) twice (the savings card and the
+    runway's extra-work line), _get_savings_summary twice per merged call
+    (once more inside the before/after comparison) and the model-routing
+    recipe up to four times (runway lever, merged savings, reprice ratio).
+    Within the block these return a deep copy of the first result for the
+    same arguments and the same since-install context, so callers may still
+    mutate what they get. The figures are a snapshot taken during the build:
+    a ledger row written while it runs shows up in the next build, as rows
+    written after the first of two calls did before. Nested blocks share the
+    outer memo, other threads never see it, and it is off with
+    TOKEN_OPTIMIZER_NATIVE_INDEX=0 or TOKEN_OPTIMIZER_BUILD_MEMO=0.
+    """
+
+    def __enter__(self):
+        import os
+        self._token = None
+        if (_BUILD_MEMO.get() is None and os.environ.get("TOKEN_OPTIMIZER_NATIVE_INDEX", "1") != "0"
+                and os.environ.get("TOKEN_OPTIMIZER_BUILD_MEMO", "1") != "0"):
+            self._token = _BUILD_MEMO.set({})
+        return self
+
+    def __exit__(self, *exc):
+        if self._token is not None:
+            _BUILD_MEMO.reset(self._token)
+        return False
+
+
+def _build_memoized(name, key, compute):
+    """compute(), or a deep copy of its first result in this build_memo block."""
+    memo = _BUILD_MEMO.get()
+    if memo is None:
+        return compute()
+    import copy
+    full = (name, key, bool(savings_story.skip_comparison()), savings_story.install_anchor())
+    try:
+        if full in memo:
+            return copy.deepcopy(memo[full])
+    except TypeError:  # unhashable arguments: no memo
+        return compute()
+    value = compute()
+    try:
+        memo[full] = copy.deepcopy(value)
+    except Exception:
+        pass
+    return value
+
+
+def _routing_recipe(days=None, since=None):
+    """_compute_model_routing_savings(days, since), once per build_memo block."""
+    return _build_memoized("model_routing", (days, since or None),
+                           lambda: _compat.facade()._compute_model_routing_savings(days=days, since=since))
 
 def _counted_event_utc(ts):
     """Convert local event timestamps to UTC, respecting local DST."""
@@ -1328,6 +1389,11 @@ def _get_savings_summary(days=None, since=None):
     boundary (e.g. the subscription limit reset). When *since* is None / empty,
     the rolling cutoff is computed from *days* as before.
     """
+    return _build_memoized("savings_summary", (days, since or None), lambda: _savings_summary_uncached(days, since))
+
+
+def _savings_summary_uncached(days=None, since=None):
+    """_get_savings_summary itself (which memoizes it within a build_memo block)."""
     _measure_facade = _compat.facade(); from . import keepwarm_economics, mod_fresh_booking, mod_compaction_booking, nudge_followthrough, autocompact_advice; autocompact_advice.refresh_if_allowed(_measure_facade)
     try:
         conn = _measure_facade._init_trends_db()
@@ -2058,7 +2124,7 @@ def _runway_routing_lever(days=None):
     """
     _measure_facade = _compat.facade()
     try:
-        r = _measure_facade._compute_model_routing_savings(days=days) or {}
+        r = _routing_recipe(days) or {}
     except Exception:
         r = {}
     out = {
@@ -2117,7 +2183,7 @@ def _routing_mix_reprice_ratio(model_routing=None, days=None, since=None):
     try:
         r = model_routing
         if r is None:
-            r = _measure_facade._compute_model_routing_savings(days=days, since=since) or {}
+            r = _routing_recipe(days, since) or {}
         if not isinstance(r, dict) or r.get("evidence") != "estimated":
             return 1.0
         base = float(r.get("standardized_baseline_cost_usd") or 0.0)
@@ -5177,7 +5243,7 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
         routing_payload = model_routing
         if routing_payload is None:
             try:
-                routing_payload = (_measure_facade._compute_model_routing_savings(days=days, since=since)
+                routing_payload = (_routing_recipe(days, since)
                                    or {})
             except Exception:
                 routing_payload = {}
@@ -5962,6 +6028,12 @@ def _get_merged_savings(days=None, since=None):
     come from compression_events. If a key somehow appears in both, savings_events
     wins — compression_events rows are skipped for that key.
     """
+    return _build_memoized("merged", (days, since or savings_story.install_anchor()),
+                           lambda: _merged_savings_uncached(days, since))
+
+
+def _merged_savings_uncached(days=None, since=None):
+    """_get_merged_savings itself (which memoizes it within a build_memo block)."""
     from . import cold_guard
     _measure_facade = _compat.facade()
     since = since or savings_story.install_anchor()
@@ -6012,7 +6084,7 @@ def _get_merged_savings(days=None, since=None):
     contamination_exit = _measure_facade._estimate_contamination_exit_savings(days=days)
     handover_rerun = _measure_facade._estimate_handover_rerun_savings(days=days)
     retrieval_serve = _measure_facade._estimate_retrieval_serve_savings(days=days)
-    model_routing = _measure_facade._compute_model_routing_savings(days=days, since=since)
+    model_routing = _routing_recipe(days, since)
     model_routing["baseline_provenance"] = baseline_provenance.routing(_measure_facade, model_routing)
     output_waste = _measure_facade._estimate_output_waste(days=days)
     import large_transcripts
