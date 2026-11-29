@@ -3253,6 +3253,57 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     _regen_job.update(state="failed", progress="Could not start the update. Please try again.")
             self._json_response(202, {{"ok": True, "job_id": job_id}})
             return
+        if clean == "api/session-turns":
+            # Per-turn rows for the daily drill-down, loaded on demand: a page
+            # served here carries no preloaded session_turns. Same response
+            # shape as `dashboard --serve`: {{"ok": True, "turns": [...]}}.
+            # Only the session id is passed on; measure.py looks the transcript
+            # up under its own projects dir, so no caller-chosen path is read.
+            import re as _re, subprocess
+            length = int(self.headers.get("Content-Length", 0))
+            if length < 0 or length > 65536:
+                self._json_response(413, {{"error": "Request body too large"}})
+                return
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {{}}
+            except (ValueError, UnicodeDecodeError):
+                body = {{}}
+            raw_path = body.get("jsonl_path", "") if isinstance(body, dict) else ""
+            if not raw_path or not isinstance(raw_path, str):
+                self._json_response(400, {{"error": "Missing 'jsonl_path' field"}})
+                return
+            name = os.path.basename(raw_path)
+            stem = name[:-len(".jsonl")] if name.endswith(".jsonl") else ""
+            if not _re.match(r'^[A-Za-z0-9][A-Za-z0-9_-]{{5,127}}$', stem):
+                self._json_response(403, {{"error": "Forbidden: invalid session path"}})
+                return
+            try:
+                result = subprocess.run(
+                    [sys.executable, _resolve_measure_py(), "conversation", stem, "--json"],
+                    capture_output=True, text=True, timeout=60,
+                    creationflags=_NO_WINDOW
+                )
+            except (subprocess.TimeoutExpired, OSError):
+                self._json_response(500, {{"error": "Failed to load per-turn breakdown"}})
+                return
+            if result.returncode:
+                self._json_response(404, {{"error": "Session log not found"}})
+                return
+            out = result.stdout or ""
+            turns = None
+            # The JSON array starts a line; skip any notice printed before it.
+            for start in [0] + [i + 1 for i, ch in enumerate(out) if ch == chr(10)]:
+                if out.startswith("[", start):
+                    try:
+                        turns = json.loads(out[start:])
+                        break
+                    except ValueError:
+                        continue
+            if not isinstance(turns, list):
+                self._json_response(500, {{"error": "Failed to load per-turn breakdown"}})
+                return
+            self._json_response(200, {{"ok": True, "turns": turns}})
+            return
         self.send_error(403, "Forbidden")
 
     def do_GET(self):

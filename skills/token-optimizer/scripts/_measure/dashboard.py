@@ -1411,7 +1411,18 @@ def generate_standalone_dashboard(days=None, quiet=None, force=None):
     # transcript. Cap total preloaded sessions so a fresh (cold-cache) dashboard gen in
     # the deferred flush worker never turns this into a multi-second parse storm. Older
     # rows are fetched on demand in served mode.
-    _turn_preload_budget = _measure_facade._int_env("TOKEN_OPTIMIZER_TURN_PRELOAD_MAX", 40)
+    # When the daemon serves the page it answers POST /api/session-turns, so the
+    # page loads each session's rows on demand and the preload (about 60% of the
+    # page's data) is skipped. The env knob still wins when set.
+    _turn_preload_default = 40
+    if (not _measure_facade.os.environ.get("TOKEN_OPTIMIZER_TURN_PRELOAD_MAX", "").strip()
+            and (trends or {}).get("daily")):
+        try:
+            if _measure_facade._daemon_is_running():
+                _turn_preload_default = 0
+        except Exception:
+            pass
+    _turn_preload_budget = _measure_facade._int_env("TOKEN_OPTIMIZER_TURN_PRELOAD_MAX", _turn_preload_default)
     # Also bound per-file size: parse_session_turns reads a whole transcript, and a
     # single long session JSONL can reach 100MB+. Preloading 40 of those under the
     # 45s regen-step / 20s flush budget trips REGEN_STEP_TIMEOUT and can kill a
