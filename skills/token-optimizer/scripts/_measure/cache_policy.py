@@ -654,7 +654,7 @@ def compact_keepwarm_sidecar(path=None, now=None):
         if not path.exists() and not kept:
             return 0, dropped
         try:
-            from codex_io import atomic_write
+            from atomic_io import atomic_write
             atomic_write(path, ''.join(_measure_facade.json.dumps(r) + "\n" for r in kept), replace_symlink=True)
         except OSError:
             return 0, 0
@@ -2245,7 +2245,7 @@ def keepwarm_tick(now=None, dry_run=None, env=None, runner=None,
 
 def _keepwarm_rewrite_records(records, now=None):
     """Merge replayed ping counters with Stops published after the tick's read."""
-    from codex_io import atomic_write
+    from atomic_io import atomic_write
     facade = _compat.facade()
     try:
         with facade._keepwarm_lock() as held:

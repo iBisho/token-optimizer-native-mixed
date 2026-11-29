@@ -168,7 +168,7 @@ def retry_due_stop(facade, record, path):
 
 
 def _import_legacy(facade, now):
-    from codex_io import atomic_write_json
+    from atomic_io import atomic_write_json
     from .mod_action_booking import _append
 
     directory = facade.SNAPSHOT_DIR

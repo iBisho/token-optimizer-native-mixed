@@ -184,7 +184,7 @@ def session_owner(directory, session_id, now=None, *, parent_pid=None, parent_st
     eligible = owner_eligible(process['pid'])
     if path is not None:
         try:
-            from codex_io import atomic_write_json
+            from atomic_io import atomic_write_json
             with keepwarm_rearm.state_lock(path.parent, 0) as held:
                 if held:
                     atomic_write_json(path, {'process': process, 'eligible': eligible, 'ts': now}, replace_symlink=True)
@@ -209,7 +209,7 @@ def mark_ended(directory, session_id):
     if not session_id:
         return False
     try:
-        from codex_io import atomic_write
+        from atomic_io import atomic_write
         path = _end_path(directory, session_id)
         stamp = time.time()
         with keepwarm_rearm.state_lock(path.parent, 0) as held:
