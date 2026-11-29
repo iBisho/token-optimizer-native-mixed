@@ -2059,8 +2059,17 @@ def _read_plugin_version(default=None):
     """
     _measure_facade = _compat.facade()
     here = _measure_facade.Path(_measure_facade.__file__).resolve()
-    for base in here.parents:
-        candidate = base / ".claude-plugin" / "plugin.json"
+    # In every shipped layout (repo checkout, installed plugin) this script sits
+    # at <plugin root>/skills/token-optimizer/scripts/measure.py and the manifest
+    # lives at <plugin root>/.claude-plugin/plugin.json. Derive the plugin root
+    # from that fixed relative location instead of walking every ancestor: an
+    # unbounded walk stats real home directories (pytest tmp on Windows lives
+    # under the user profile, so tests/_home_guard.py flags it) and can select
+    # an unrelated parent project's manifest. Anything that does not match the
+    # shipped layout is a skill-only install and falls back to the default.
+    if here.parts[-4:] != ("skills", "token-optimizer", "scripts", "measure.py"):
+        return default
+    for candidate in (here.parents[3] / ".claude-plugin" / "plugin.json",):
         try:
             if candidate.is_file():
                 value = _measure_facade.json.loads(candidate.read_text(encoding="utf-8")).get("version")
