@@ -1,17 +1,18 @@
 """Fail-closed liveness checks for paused Claude sessions."""
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shlex
 import shutil
-import stat
 import subprocess
 import sys
 import time
 
-from process_identity import process_start
+from process_identity import process_parent, process_start
+from . import keepwarm_rearm
 
 
 def process_info(pid):
@@ -119,6 +120,7 @@ def owner_eligible(pid):
 def _find_claude_process(pid=None, lookup=None):
     pid = os.getppid() if pid is None else pid
     lookup = process_info if lookup is None else lookup
+    children = []
     for _ in range(16):
         if pid <= 1:
             break
@@ -126,7 +128,12 @@ def _find_claude_process(pid=None, lookup=None):
         if not info:
             break
         if is_claude_command(info['command']):
+            for child, start, parent in children:
+                current = lookup(child)
+                if not current or (current['start'], current['ppid']) != (start, parent):
+                    return None
             return {'pid': pid, 'start': info['start']}
+        children.append((pid, info['start'], info['ppid']))
         pid = info['ppid']
     return None
 
@@ -141,20 +148,7 @@ _NO_OWNER_TTL = 300.0
 
 def _owner_cache_path(directory, session_id):
     name = hashlib.sha256(str(session_id).encode('utf-8')).hexdigest()
-    return Path(directory) / ('keepwarm-owner-' + name)
-
-
-def _pid_exists(pid):
-    """Check whether a process may still be running."""
-    if os.name != 'posix':
-        return False
-    try:
-        os.kill(int(pid), 0)
-    except PermissionError:
-        return True
-    except (OSError, ValueError, TypeError):
-        return False
-    return True
+    return Path(directory) / ('kw2-owner-' + name)
 
 
 def session_owner(directory, session_id, now=None, *, parent_pid=None, parent_start=None):
@@ -190,10 +184,10 @@ def session_owner(directory, session_id, now=None, *, parent_pid=None, parent_st
     eligible = owner_eligible(process['pid'])
     if path is not None:
         try:
-            Path(directory).mkdir(parents=True, exist_ok=True)
-            fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0), 0o600)
-            with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-                json.dump({'process': process, 'eligible': eligible, 'ts': now}, stream)
+            from codex_io import atomic_write_json
+            with keepwarm_rearm.state_lock(path.parent, 0) as held:
+                if held:
+                    atomic_write_json(path, {'process': process, 'eligible': eligible, 'ts': now}, replace_symlink=True)
         except OSError:
             pass
     return process if eligible else None
@@ -208,36 +202,72 @@ def owner_alive(owner, lookup=process_info, eligibility=owner_eligible):
 
 def _end_path(directory, session_id):
     name = hashlib.sha256(str(session_id).encode('utf-8')).hexdigest()
-    return Path(directory) / ('keepwarm-ended-' + name)
+    return Path(directory) / ('kw2-ended-' + name)
 
 
 def mark_ended(directory, session_id):
     if not session_id:
         return False
     try:
-        Path(directory).mkdir(parents=True, exist_ok=True)
+        from codex_io import atomic_write
         path = _end_path(directory, session_id)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0)
-        fd = os.open(str(path), flags, 0o600)
-        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
-            if hasattr(os, 'fchmod'):
-                os.fchmod(stream.fileno(), 0o600)
-            stream.write(str(time.time()))
+        stamp = time.time()
+        with keepwarm_rearm.state_lock(path.parent, 0) as held:
+            if held:
+                atomic_write(path, str(stamp), replace_symlink=True)
+            else:
+                # Immutable input, like a staged Stop. A busy writer cannot lose SessionEnd.
+                event = path.parent / 'kw2-ends' / (path.name + '.' + os.urandom(8).hex())
+                atomic_write(event, str(stamp), replace_symlink=True)
         return True
     except OSError:
         return False
 
 
-def ended_since(directory, session_id, armed_at):
+def session_ended(directory, session_id, armed_at):
+    path = _end_path(directory, session_id)
+    # Imported pauses can still receive SessionEnd from the old hooks.
+    pending = path.parent / 'kw2-ends'
     try:
-        path = _end_path(directory, session_id)
-        if path.is_symlink():
-            return True
-        return float(path.read_text(encoding='utf-8')) >= float(armed_at)
+        events = [pending / name for name in os.listdir(pending) if name.startswith(path.name + '.')]
     except FileNotFoundError:
-        return False
-    except (OSError, ValueError, TypeError):
-        return True
+        events = []
+    except OSError:
+        return None
+    for marker in (path, path.with_name(path.name.replace('kw2-ended-', 'keepwarm-ended-')), *events):
+        try:
+            if marker.is_symlink():
+                return None
+            stamp = float(marker.read_text(encoding='utf-8'))
+            if not math.isfinite(stamp):
+                return None
+            if stamp >= float(armed_at):
+                return True
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, TypeError):
+            return None
+    return False
+
+
+def ended_since(directory, session_id, armed_at):
+    return session_ended(directory, session_id, armed_at) is not False
+
+
+def usage_lines(facade, path):
+    """Read farther only if the byte suffix cannot answer the usage lookup."""
+    try:
+        with open(path, 'rb') as stream:
+            start = max(0, stream.seek(0, os.SEEK_END) - 65536)
+            stream.seek(start)
+            lines = stream.read(65536).splitlines()[bool(start):]
+    except (OSError, ValueError):
+        return
+    limit = facade._KEEPWARM_TAIL_LINES
+    for line in reversed(lines[-limit:]):
+        yield line.decode('utf-8', errors='replace')
+    if start and len(lines) < limit:
+        yield from reversed(facade._keepwarm_read_tail(path))
 
 
 def terminal_turn(path):
@@ -335,22 +365,27 @@ def _headless_preference_disabled(facade, env):
 
 
 def _headless_latch_reason(facade):
+    from .keepwarm_auto import accounting_error, retry_accounting_read
+    from .lease_candidate_cleanup import owner_is_gone
     try:
         path = _headless_latch(facade)
         if path.is_symlink():
             return 'headless-proof'
-        with path.open(encoding='utf-8') as stream:
-            state = stream.read(128).split()
+        def read():
+            with path.open(encoding='utf-8') as stream:
+                return stream.read(128).split()
+        state = retry_accounting_read(read)
         if state and state[0] == 'pending':
-            if len(state) == 3 and state[2].isdecimal() and int(state[2]) > 1 and _pid_exists(state[2]):
+            pid = int(state[2]) if len(state) == 3 and state[2].isdecimal() else 0
+            if os.name == 'posix' and 1 < pid < 2**31 and not owner_is_gone(pid):
                 return 'headless-busy'
             if 0 <= facade.time.time() - path.stat().st_mtime < 200:
                 return 'headless-busy'
         return 'headless-proof'
     except FileNotFoundError:
         return None
-    except OSError:
-        return 'accounting-unavailable'
+    except OSError as exc:
+        return 'headless-busy' if accounting_error(exc) == 'ledger-locked' else 'accounting-unavailable'
     except UnicodeError:
         return 'headless-proof'
 
@@ -433,10 +468,10 @@ def _run_ping(facade, runner, command, cwd, env, context, fallback_cost):
     return row
 
 
-def _pending_attempt(rows, sid, now):
+def _pending_attempt(rows, sid, now, timeout=600):
     pending = {r.get('action_id') for r in rows if r.get('session_id') == sid
                and r.get('action_id') and r.get('status') == 'firing'
-               and float(r['ts']) > now - 600}
+               and now - timeout < float(r['ts']) <= now}
     finished = {r.get('action_id') for r in rows if r.get('session_id') == sid
                 and r.get('status') in ('ok', 'error', 'timeout', 'cancelled', 'unproved')}
     return bool(pending - finished)
@@ -445,6 +480,7 @@ def _pending_attempt(rows, sid, now):
 def fire_headless(facade, record, *, now, env=None, runner=None, live=None, meters=None):
     """Reserve once under the shared lock, then run one bounded fork and prove it."""
     from .mod_action_booking import _append, _lock
+    from .keepwarm_auto import accounting_error, read_ledger
 
     sid, model = record['session_id'], record['model']
     context = record['prefix_proxy']
@@ -455,20 +491,28 @@ def fire_headless(facade, record, *, now, env=None, runner=None, live=None, mete
         return {'fired': False, 'reason': 'launch-unavailable'}
     if live is None:
         live = lambda: facade.classify_keepwarm_record(record, now=now) == 'still_paused'
-    if meters is None:
-        meters = _headless_meters(facade, now)
     if env is None:
         env = facade.os.environ
     latch = _headless_latch(facade)
     with _lock(facade) as held:
         if not held:
-            return {'fired': False, 'reason': 'ledger-locked'}
-        rows = facade._keepwarm_load_ledger_rows()
+            return {'fired': False, 'reason': 'ledger-locked' if held is False else 'accounting-unavailable'}
+        # A different session can reserve the last slot while we wait.
+        now = facade.time.time()
+        if meters is None:
+            meters = _headless_meters(facade, now)
+        try:
+            # Stale 5.13.76 readers can exceed the daily cap by multiple pings during upgrade overlap.
+            rows = read_ledger(facade._keepwarm_ledger_path())
+        except (OSError, ValueError) as exc:
+            return {'fired': False, 'reason': accounting_error(exc)}
         decision = _headless_decision(facade, record, now, env, meters, rows)
         if decision['action'] != 'ping':
             return {'fired': False, 'reason': decision['reason']}
-        if _pending_attempt(rows, sid, now) or not live():
-            return {'fired': False, 'reason': 'session-changed-or-busy'}
+        if _pending_attempt(rows, sid, now):
+            return {'fired': False, 'reason': 'attempt-in-progress'}
+        if not live():
+            return {'fired': False, 'reason': 'session-changed'}
         action_id = 'headless-' + os.urandom(16).hex()
         pause_key = facade._keepwarm_pause_key(sid, record['ts'])
         fallback = facade._get_model_cost(model, 1000, 0, 0, context,
@@ -486,14 +530,15 @@ def fire_headless(facade, record, *, now, env=None, runner=None, live=None, mete
                         '--permission-prompts', 'none', '--settings', settings,
                         '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'])
         try:
-            fd = os.open(str(latch), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            keepwarm_rearm.publish_exclusive(latch, f'pending {action_id} {os.getpid()}')
+        except FileExistsError:
+            return {'fired': False, 'reason': _headless_latch_reason(facade) or 'headless-busy'}
         except OSError:
-            return {'fired': False, 'reason': 'headless-proof'}
+            return {'fired': False, 'reason': 'accounting-unavailable'}
         try:
-            with os.fdopen(fd, 'w') as stream:
-                stream.write(f'pending {action_id} {os.getpid()}')
             _append(facade._keepwarm_ledger_path(), {**common, 'status': 'firing',
                     'ts': now, 'est_cost_usd': fallback})
+            keepwarm_rearm.verify_spend(held)
             reason = _headless_preference_disabled(facade, env) if live() else 'session-changed'
             if reason:
                 _append(facade._keepwarm_ledger_path(), {**common, 'status': 'cancelled', 'ts': now})
@@ -516,9 +561,9 @@ def fire_headless(facade, record, *, now, env=None, runner=None, live=None, mete
                     continue
                 _append(facade._keepwarm_ledger_path(), {**common, **outcome, 'ts': max(now, facade.time.time())})
                 recorded = True
-                if outcome['proof']:
-                    _track_proven_ping(facade, record, now)
                 break
+        if recorded and outcome['proof']:
+            _track_proven_ping(facade, record, now)
     finally:
         # The pending marker excludes other headless pings until we settle it.
         # If the ledger stays locked, the reservation still counts at fallback cost.
@@ -537,13 +582,12 @@ def _track_proven_ping(facade, record, now):
     """Append a replacement arm under the shared lock, only after proven usage."""
     from .mod_action_booking import _append
 
-    found = next((rec for rec in reversed(facade.load_keepwarm_records())
-                  if rec.get('session_id') == record['session_id']
-                  and rec.get('byte_size') == record['byte_size']
-                  and rec.get('transcript_mtime') == record['transcript_mtime']), None)
-    latest = found or record
-    updated = dict(latest, auto_warm=True, pings_fired=[*(latest.get('pings_fired') or []), now])
-    _append(facade._keepwarm_sidecar_path(), updated)
+    with facade._keepwarm_lock() as held:
+        if held:
+            found = next((r for r in reversed(facade.load_keepwarm_records()) if same_pause(r, record)
+                          and r['session_id'] == record['session_id']), record)
+            _append(facade._keepwarm_sidecar_path(), dict(found, auto_warm=True,
+                    pings_fired=[*(found.get('pings_fired') or []), now]))
 
 
 def _headless_meters(facade, now):
@@ -554,15 +598,19 @@ def _headless_meters(facade, now):
     return data['five_hour_pct'], data['seven_day_pct']
 
 
-def _headless_decision(facade, record, now, env, meters, rows):
-    from . import keepwarm_auto as policy
-
-    since_turn = now - record['last_turn_ts']
+def _cache_age(record, now, rows):
     last_ping = max((float(r['ts']) for r in rows if r.get('session_id') == record['session_id']
                      and r.get('action') == 'warm' and r.get('status') == 'ok'
                      and r.get('proof') is not False and record['last_turn_ts'] <= float(r['ts']) <= now),
                     default=record['last_turn_ts'])
-    since_cache = now - last_ping
+    return now - last_ping
+
+
+def _headless_decision(facade, record, now, env, meters, rows):
+    from . import keepwarm_auto as policy
+
+    since_turn = now - record['last_turn_ts']
+    since_cache = _cache_age(record, now, rows)
     if since_cache < policy.BUCKETS[0]:
         return {'action': 'stop', 'reason': 'not-due', 'due_in_s': policy.BUCKETS[0] - since_cache}
     if since_cache >= policy.CACHE_LIFETIME - 15:
@@ -580,11 +628,11 @@ def scheduler_tick(facade, now, dry_run, env, runner):
         if not held:
             return dict(summary, reason='tick-already-running')
         if not dry_run:
+            keepwarm_rearm.recover_pending(facade, now)
             booked = facade.keepwarm_detect_realized(now=now)
             facade.compact_keepwarm_sidecar(now=now)
         if allowed:
-            latest = {record['session_id']: record for record in facade.load_keepwarm_records()
-                      if record.get('owner')}
+            latest = keepwarm_rearm.latest_terminal_arms(facade)
             for sid, record in latest.items():
                 try:
                     at = now if dry_run or runner is not None else facade.time.time()
@@ -651,6 +699,31 @@ def desktop_headless_main(facade, args):
 HOOK_PARENT_PID_ENV = 'TOKEN_OPTIMIZER_HOOK_PARENT_PID'
 
 
+def _stop_parent(facade, pid, expected):
+    # The host can run the hook under a shell that exits before the detached
+    # worker imports measure. Pin the nearest Claude ancestor while it exists.
+    original = pid, process_start(pid)
+    if not expected or original[1] != expected:
+        return pid, None
+    chain = {}
+    start = original[1]
+    while start and pid > 1 and len(chain) < 16:
+        executable = facade._posix_exe_path(pid)
+        if not executable:
+            break
+        if is_claude_command(executable):
+            if (process_start(pid) == start and all(
+                    process_parent(child) == parent and process_start(child) == stamp
+                    for child, (stamp, parent) in chain.items())):
+                return pid, start
+            return pid, None
+        parent = process_parent(pid)
+        chain[pid] = start, parent
+        pid = parent
+        start = process_start(pid) if pid and pid > 1 and pid not in chain else None
+    return original
+
+
 def stop_flush_args(facade, args, hook_input):
     """Forward the hook payload and opt the existing worker into eligible arms."""
     args = list(args)
@@ -665,22 +738,13 @@ def stop_flush_args(facade, args, hook_input):
                 or 'agent_id' in hook_input or 'agent_type' in hook_input
                 or str(hook_input.get('hook_event_name', 'Stop')).lower() != 'stop'
                 or not facade._keepwarm_valid_arg(sid)
-                or '--transcript-path' not in args
-                or headless_disabled(facade) not in (None, 'headless-busy')):
+                or '--transcript-path' not in args or 'subagents' in Path(transcript).parts):
             return args
         parent_pid = int(os.environ.get(HOOK_PARENT_PID_ENV, '0'))
-        path = Path(transcript)
-        if parent_pid <= 1 or 'subagents' in path.parts or not stat.S_ISREG(path.stat().st_mode):
-            return args
-        from .cold_guard import _bounded_last_usage
-        from .keepwarm_auto import MIN_CONTEXT
-
-        usage, _, _ = _bounded_last_usage(path)
-        if usage and facade._keepwarm_prefix_proxy(usage) >= MIN_CONTEXT:
-            parent_start = process_start(parent_pid)
-            if parent_start:
-                args += ['--keepwarm-parent-pid', str(parent_pid), '--keepwarm-parent-start', parent_start,
-                         '--keepwarm-stop-at', str(now)]
+        parent_pid, parent_start = _stop_parent(facade, parent_pid, os.environ.get('TOKEN_OPTIMIZER_HOOK_PARENT_START'))
+        if parent_pid > 1 and parent_start:
+            args += ['--keepwarm-parent-pid', str(parent_pid), '--keepwarm-parent-start', parent_start,
+                     '--keepwarm-stop-at', str(now)]
     except Exception:
         pass
     return args
@@ -701,6 +765,7 @@ def flush_hook_args(facade, args):
 def run_flush_worker(facade, args):
     """Arm before the refresh throttle and watch after releasing the flush lock."""
     record = None
+    retry = []
     try:
         def value(flag):
             return next(v for k, v in reversed(list(zip(args, args[1:]))) if k == flag)
@@ -712,13 +777,18 @@ def run_flush_worker(facade, args):
             if parent_pid > 1 and parent_start:
                 record = facade.write_keepwarm_arm_record(
                     value('--session-id'), value('--transcript-path'),
-                    now=float(value('--keepwarm-stop-at')), parent_pid=parent_pid, parent_start=parent_start,
+                    now=float(value('--keepwarm-stop-at')), parent_pid=parent_pid, parent_start=parent_start, retry=retry,
                 )
     except Exception:
         pass
     facade._run_session_end_flush_worker(args)
+    if retry:
+        try:
+            record = keepwarm_rearm.retry_due_stop(facade, *retry[0])
+        except (OSError, ValueError):
+            pass  # The scheduler still owns the staged copy.
     if (record and not facade._daemon_snapshot_sandboxed() and record['ttl_kind'] == '1h'
-            and not headless_disabled(facade) and facade._is_priced_model(record['model'])):
+            and headless_disabled(facade) in (None, 'headless-busy') and facade._is_priced_model(record['model'])):
         try:
             watch_armed_terminal(facade, record['session_id'])
         except OSError:
@@ -729,56 +799,49 @@ def watch_armed_terminal(facade, sid):
     """Reuse the flush process, with one watcher per terminal session."""
     import fcntl
     filename = hashlib.sha256(sid.encode('utf-8')).hexdigest()
-    path = facade.SNAPSHOT_DIR / ('keepwarm-owner-watch-' + filename)
+    path = facade.SNAPSHOT_DIR / ('kw2-watch-' + filename)
     fd = os.open(str(path), os.O_CREAT | os.O_WRONLY | getattr(os, 'O_NOFOLLOW', 0), 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        os.utime(fd)
     except BaseException:
         os.close(fd)
         raise
     watch_terminal(facade, sid, fd)
 
 
-def watch_terminal(facade, sid, fd):
-    """Use current arm and meter evidence at the deadline, then yield at the caps."""
+def _watch_delay(facade, record, fd):
+    """Seconds until the next check, or None when this pause is finished."""
     from . import keepwarm_auto as policy
-    if not facade._keepwarm_valid_arg(sid):
-        return 1
-    try:
-        os.fstat(fd)
-        while True:
-            now = facade.time.time()
-            disabled = headless_disabled(facade)
-            if disabled == 'headless-busy':
-                facade.time.sleep(5)
-                continue
-            if disabled:
-                return 0
-            records = [r for r in facade.load_keepwarm_records() if r.get('session_id') == sid and r.get('owner')]
-            if not records:
-                return 0
-            record = records[-1]
-            if not owner_alive(record['owner']) or ended_since(facade.SNAPSHOT_DIR, sid, record['ts']):
-                return 0
-            if now - record['last_turn_ts'] > policy.CACHE_LIFETIME * policy.MAX_PER_PAUSE:
-                return 0
-            if now - os.fstat(fd).st_mtime > policy.DAY:
-                os.utime(fd)
-            state = facade.classify_keepwarm_record(record, now=now)
-            if state != 'still_paused':
-                # A new turn is writing its transcript and will arm on Stop.
-                facade.time.sleep(30)
-                continue
-            rows = facade._keepwarm_load_ledger_rows()
-            decision = _headless_decision(facade, record, now, None, _headless_meters(facade, now), rows)
-            if decision['reason'] == 'not-due':
-                facade.time.sleep(min(60, max(1, decision['due_in_s'])))
-                continue
-            if decision['action'] != 'ping':
-                return 0
-            result = fire_headless(facade, record, now=now)
-            if not result.get('proof'):
-                return 0
-    finally:
-        os.close(fd)
+
+    now = facade.time.time()
+    disabled = headless_disabled(facade)
+    if disabled not in (None, 'headless-busy') or not record:
+        return None
+    ended = session_ended(facade.SNAPSHOT_DIR, record['session_id'], record['ts'])
+    if ended or not owner_alive(record['owner']):
+        return None
+    rows = facade._keepwarm_load_ledger_rows()
+    if (now - record['last_turn_ts'] > policy.CACHE_LIFETIME * policy.MAX_PER_PAUSE
+            or _cache_age(record, now, rows) >= policy.CACHE_LIFETIME - 15):
+        if _pending_attempt(rows, record['session_id'], now, facade._KEEPWARM_PING_TIMEOUT_SECONDS):
+            return 5
+        return None
+    if ended is None or facade.classify_keepwarm_record(record, now=now) != 'still_paused':
+        return 30
+    if disabled == 'headless-busy':
+        return 5
+    decision = _headless_decision(facade, record, now, None, _headless_meters(facade, now), rows)
+    if decision['reason'] == 'not-due':
+        return min(60, max(1, decision['due_in_s']))
+    if decision['action'] == 'ping':
+        decision = fire_headless(facade, record, now=now)
+        if decision.get('proof'):
+            return 0
+    retryable = ('headless-busy', 'ledger-locked', 'attempt-in-progress', 'not-due')
+    if not decision.get('fired') and decision['reason'] in retryable:
+        return 5
+    return None
+
+
+def watch_terminal(facade, sid, fd):
+    return keepwarm_rearm.watch_terminal(facade, sid, fd, _watch_delay)
