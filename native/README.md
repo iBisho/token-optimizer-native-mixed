@@ -326,8 +326,9 @@ Packaging (Claude Code only):
 - `.github/workflows/`: `tests.yml` (pytest on Linux and Windows),
   `native.yml` (gofmt, vet and build of `toidx` on the three platforms),
   `native-release.yml` (releases the binaries and pins them),
-  `refresh-prices.yml` (daily price refresh as a review PR),
-  `file-size.yml` (upstream's line limit).
+  `refresh-prices.yml` (daily price refresh as a review PR). Upstream's
+  `file-size.yml` line limit (and `scripts/check_file_size.py`,
+  `.file-size-allow`) is removed.
 - `scripts/refresh_prices.py`: writes only `prices.json`.
 - `scripts/check_measure_split_payload.py`: lists the two new `_measure`
   modules.
