@@ -148,10 +148,44 @@ Now `hooks/python-launcher.sh` first runs `native/bin/toidx.exe hook <run.py>
   with a `toidx.exe.digest` marker; toidx and `native_index` ignore the copy
   once the plugin's Go sources differ from the ones it was built from.
 
+PostToolUse and PostToolUseFailure (both `hooks/posttooluse_runner.py`, on
+every tool call) get one more step, in `posttool.go`. toidx reads stdin
+itself and, when the runner would certainly do nothing (exit 0, no output, no
+writes), exits 0 without starting Python:
+
+- PostToolUse for a tool none of the runner's handlers match (`re.search` of
+  Bash, PowerShell, Read, Glob, Grep, Agent, Edit, Write, `mcp__`), an empty
+  payload or one without a tool name, when the quality-cache tick is not due
+  (`hook_fastpath.skip_posttooluse`: no session id, no
+  `quality-cache-<sid>.json`, or one younger than 105 s; Python's limit is
+  120 s and it checks later).
+- PostToolUseFailure that is not a Bash/PowerShell `Exit code N` error with a
+  command (interrupts, timeouts, other tools): the thrash guard never runs.
+
+Everything else is handed to `module_runner.py` as before, with the bytes
+toidx read written to its stdin unchanged (payloads over 1 MiB, or a host
+that pauses 0.5 s without closing stdin, are streamed on without a decision).
+That is nearly every real call: a Bash, Read, Edit, Grep or MCP call always
+reaches `context_intel` (an activity row in the session store), and Bash adds
+`bash_compress` (thrash guard, archive, savings log) and `archive_result`, all
+stateful SQLite work, so the large Bash/Grep output replacement stays in
+Python. A decision needs a payload read to EOF that is valid UTF-8 and that
+`encoding/json` accepts as an object (last duplicate key wins, as in
+`json.loads`); what Python could read differently either fails in Go (toidx
+hands off) or makes Python see `{}`, itself a no-op. The runner,
+`hook_fastpath.py` and `hook_io.py` must be the versions the port mirrors
+(git blob ids in `postToolPins`; `TestPostToolPins` fails when they change),
+else toidx hands off. Cost: a no-op takes milliseconds instead of a Python
+start (about 0.1-0.3 s on Windows); a hand-off adds the read and parse
+(estimated at a few ms per MiB; not measured yet). `TOKEN_OPTIMIZER_NATIVE_POSTTOOL=0` turns the
+step off. If the child cannot be started after stdin was read, toidx exits
+75 and the launcher's own path then sees an empty payload (a no-op).
+
 `native/tests/hook_equivalence.py` (run by CI on Windows) runs the same
 scenarios through `run.py` and `toidx hook` and compares what the handler
-received. POSIX keeps the launcher: there `run.py` stamps the Stop hook's
-parent start time (`process_identity`), which is not ported.
+received, and for PostToolUse the exit code, the stdout and the stdin bytes
+the runner got. POSIX keeps the launcher: there `run.py` stamps the Stop
+hook's parent start time (`process_identity`), which is not ported.
 
 ### 6. Hook handlers (Python only)
 
@@ -211,6 +245,8 @@ unchanged.
 - `TOKEN_OPTIMIZER_TOIDX=<path>` points at a binary elsewhere.
 - `TOKEN_OPTIMIZER_NATIVE_DOWNLOAD=0` never downloads the release binary.
 - `TOKEN_OPTIMIZER_NATIVE_HOOK=0` keeps the hook launcher on its own path.
+- `TOKEN_OPTIMIZER_NATIVE_POSTTOOL=0` keeps the front door but always starts
+  the PostToolUse runner.
 
 ## Distribution
 
@@ -284,6 +320,9 @@ Native layer:
 - `hooks/python-launcher.sh`: tries `toidx hook` first (Windows).
 - `native/toidx/hook.go`: no Codex checks (`CODEX_HOME`, `~/.codex/plugins`);
   the runtime is always Claude Code, as in `runtime_env.detect_runtime`.
+- `native/toidx/posttool.go` (new): `toidx hook` answers the certain no-op
+  PostToolUse / PostToolUseFailure calls itself and feeds the stdin it read
+  to the runner otherwise (no Python change).
 - `hooks/run.py`: records its interpreter for `toidx hook` (Windows).
 - `PRIVACY.md`: the one network request (the binary download).
 - `_measure/native_compute.py` (new): native parser client (context, jobs, results).

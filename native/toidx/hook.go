@@ -11,7 +11,9 @@ package main
 //             consent opted out, a bad target path, the prompt hook switched
 //             off): exit 0.
 //   - fast:   run.py would start module_runner.py: start it directly, with the
-//             environment run.py builds.
+//             environment run.py builds. For hooks/posttooluse_runner.py
+//             toidx first reads stdin and answers the certain no-ops itself
+//             (posttool.go).
 //   - medium: anything this port is not certain to decide exactly like run.py
 //             (a TOKEN_OPTIMIZER_RUNTIME value Python warns about, an unusual
 //             config, a consent backfill that writes): start
@@ -52,6 +54,7 @@ type hookPlan struct {
 	kind hookPlanKind
 	args []string // fast: module_runner argv after the interpreter
 	env  []string // fast: child environment
+	root string   // fast: the resolved plugin root the target lives in
 }
 
 func pyStrip(s string) string {
@@ -706,7 +709,7 @@ func planHook(runPy, scriptRel string, scriptArgs []string) hookPlan {
 	env = setEnv(env, "TOKEN_OPTIMIZER_RUNTIME", "claude")
 
 	args := append([]string{filepath.Join(runPyDir, "module_runner.py"), filepath.Dir(scriptPath), st}, scriptArgs...)
-	return hookPlan{kind: planFast, args: args, env: env}
+	return hookPlan{kind: planFast, args: args, env: env, root: rootResolved}
 }
 
 // sourceDigest is native_index.source_digest(): SHA-256 over *.go, go.mod
@@ -750,6 +753,14 @@ func binaryMatchesSources() bool {
 	return ok && strings.TrimSpace(string(want)) == got
 }
 
+// hookTrace is a test hook (native/tests/hook_equivalence.py): it records
+// which path was taken.
+func hookTrace(kind string) {
+	if trace := os.Getenv("TOIDX_HOOK_TRACE"); trace != "" {
+		_ = os.WriteFile(trace, []byte(kind+"\n"), 0o600)
+	}
+}
+
 // runHook: args = run.py path, script_rel, script args.
 func runHook(args []string) int {
 	if len(args) < 1 || !hookPlatformSupported() || !binaryMatchesSources() {
@@ -763,14 +774,14 @@ func runHook(args []string) int {
 		return 0 // run.py: nothing to dispatch
 	}
 	plan := planHook(args[0], args[1], args[2:])
-	if trace := os.Getenv("TOIDX_HOOK_TRACE"); trace != "" {
-		// Test hook (native/tests/hook_equivalence.py): which path was taken.
-		_ = os.WriteFile(trace, []byte([]string{"medium", "exit", "fast"}[plan.kind]+"\n"), 0o600)
-	}
+	hookTrace([]string{"medium", "exit", "fast"}[plan.kind])
 	switch plan.kind {
 	case planExit:
 		return 0
 	case planFast:
+		if postToolEligible(args[1], args[2:]) {
+			return runPostTool(interp, plan) // posttool.go
+		}
 		if _, err := spawnWait(interp, plan.args, plan.env, 120); err != nil {
 			return hookNotHandled // never started: the launcher's path takes over
 		}

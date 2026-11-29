@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -34,17 +35,46 @@ func stdStream(f *os.File) *os.File {
 	return f
 }
 
+// hookStdin is this process's stdin when it is a usable handle, else nil.
+func hookStdin() *os.File { return stdStream(os.Stdin) }
+
+// stdinEOF: the writer closed its end (a closed pipe reads as
+// ERROR_BROKEN_PIPE where Go does not already map it to io.EOF).
+func stdinEOF(err error) bool {
+	return errors.Is(err, io.EOF) || errors.Is(err, syscall.ERROR_BROKEN_PIPE)
+}
+
 // spawnWait starts path with args, detached from any console (no window can
 // appear) and with this process's standard handles, as run.py starts its
 // child. timeoutS > 0 kills the child after that many seconds (run.py's
 // 120 s ceiling) and waits up to 5 s more. Returns the child's exit code.
 func spawnWait(path string, args, env []string, timeoutS int) (int, error) {
+	return spawnWaitFed(path, args, env, timeoutS, nil)
+}
+
+// spawnWaitFed is spawnWait with the child's stdin a pipe that feed writes
+// (feed nil: this process's stdin, as spawnWait). feed runs in its own
+// goroutine and is not waited for: the pipe closes once the child exits.
+func spawnWaitFed(path string, args, env []string, timeoutS int, feed func(io.WriteCloser)) (int, error) {
 	cmd := exec.Command(path, args...)
 	cmd.Env = env
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdStream(os.Stdin), stdStream(os.Stdout), stdStream(os.Stderr)
+	cmd.Stdout, cmd.Stderr = stdStream(os.Stdout), stdStream(os.Stderr)
+	var stdin io.WriteCloser
+	if feed == nil {
+		cmd.Stdin = stdStream(os.Stdin)
+	} else {
+		w, err := cmd.StdinPipe()
+		if err != nil {
+			return 0, err
+		}
+		stdin = w
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: detachedProcess}
 	if err := cmd.Start(); err != nil {
 		return 0, err
+	}
+	if feed != nil {
+		go feed(stdin)
 	}
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
