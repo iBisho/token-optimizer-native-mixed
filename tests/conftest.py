@@ -272,7 +272,32 @@ def _file_weights(items):
     return {f: float(known.get(f, 0.15 * c)) for f, c in counts.items()}
 
 
+# Fork: CI runs the suite under pytest-xdist (-m "not serial"), then these files
+# alone with -m serial. They assert wall-clock budgets or race real processes,
+# which parallel workers competing for the CPU would turn flaky.
+SERIAL_FILES = frozenset({
+    "test_bash_compress_self_check_failopen.py", "test_build_output_compress.py",
+    "test_checkpoint_task_state.py", "test_cold_compile_gate.py",
+    "test_credential_patterns_url_hardening.py", "test_credential_redaction_gating.py",
+    "test_daemon_regenerate_served_path.py", "test_daemon_threading.py",
+    "test_dashboard_selfheal_on_timeout.py", "test_hook_entry_budgets.py",
+    "test_hook_latency_budget.py", "test_hook_runtime_parity.py",
+    "test_hook_timeout_bounds.py", "test_keepwarm_rearm.py",
+    "test_keepwarm_writer_races.py", "test_quality_cache_release_on_timeout.py",
+    "test_redaction_assignment_rule.py", "test_redaction_speed.py",
+    "test_rollup_deadline.py", "test_selfheal_guard.py",
+    "test_session_store_contention_lossless.py", "test_status_bar_command.py",
+    "test_stdout_error_patterns_perf.py", "test_stuck_session_compact_restore_budget.py",
+    "test_thrash_guard.py", "test_upgrade_drain_and_remeasure.py",
+    "test_windows_detached_child_e2e.py",
+})
+
+
+@pytest.hookimpl(tryfirst=True)  # mark before -m deselects
 def pytest_collection_modifyitems(config, items):
+    for item in items:
+        if Path(item.nodeid.split("::", 1)[0]).name in SERIAL_FILES:
+            item.add_marker(pytest.mark.serial)
     oversized = [item.nodeid for item in items if len(item.nodeid) > MAX_TEST_ID_CHARS]
     if oversized:
         raise pytest.UsageError(
@@ -292,6 +317,7 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "slow: timing-sensitive test (startup budgets)")
+    config.addinivalue_line("markers", "serial: run without xdist (SERIAL_FILES)")
 
 
 def pytest_sessionstart(session):

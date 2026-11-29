@@ -54,6 +54,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 _ENV_SANDBOX = "TOKEN_OPTIMIZER_TEST_HOME_SANDBOX"
 _ENV_GUARD = "TOKEN_OPTIMIZER_TEST_HOME_GUARD"
+_ENV_REAL_HOME = "TO_TEST_REAL_HOME"
 
 
 def _real_home() -> str:
@@ -62,6 +63,11 @@ def _real_home() -> str:
     override = os.environ.get("TOKEN_OPTIMIZER_TEST_REAL_HOME_OVERRIDE")
     if override:
         return os.path.realpath(override)
+    # Fork: pytest-xdist workers start after the controller sandboxed HOME (and
+    # USERPROFILE on Windows); the controller passes the real one down.
+    inherited = os.environ.get(_ENV_REAL_HOME)
+    if inherited:
+        return inherited
     try:
         import pwd
 
@@ -72,7 +78,8 @@ def _real_home() -> str:
 
 # Captured at import, before the sandbox rewrites HOME.
 REAL_HOME = _real_home()
-_REAL_HOME_FORMS = tuple({REAL_HOME, os.path.abspath(os.path.expanduser("~"))})
+_REAL_HOME_FORMS = tuple({REAL_HOME} if os.environ.get(_ENV_REAL_HOME)
+                         else {REAL_HOME, os.path.abspath(os.path.expanduser("~"))})
 
 # Variables that redirect a runtime's home/data dir. Dropped for the session so
 # an ambient developer value cannot steer a cached path back to real data.
@@ -135,6 +142,7 @@ def install_sandbox() -> Path | None:
     home.mkdir()
     for var in _HOME_OVERRIDE_VARS:
         os.environ.pop(var, None)
+    os.environ.setdefault(_ENV_REAL_HOME, REAL_HOME)
     os.environ["HOME"] = str(home)
     os.environ["USERPROFILE"] = str(home)
     os.environ["XDG_CONFIG_HOME"] = str(home / ".config")

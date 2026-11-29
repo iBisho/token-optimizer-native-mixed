@@ -2,8 +2,8 @@ name: Tests
 
 # The Python suite in tests/: Linux at the oldest and newest supported
 # interpreters (hooks run under whatever python3 a user has, so the 3.9 floor
-# is tested, not assumed) and Windows at the newest. Fork: 9 jobs instead of
-# 20 (Windows 3.11 and the Windows floor added little over 3.9 + 3.14).
+# is tested, not assumed) and Windows at the newest. Fork: no Windows 3.11 or
+# Windows floor (little over 3.9 + 3.14); 6 shards, each under pytest-xdist.
 on:
   push:
     branches: [main]
@@ -26,10 +26,21 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.14"]
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
         exclude:
           - os: windows-latest
             python-version: "3.9"
+    env:
+      TO_TEST_SHARD: ${{ matrix.shard }}/6
+      # The full-suite split check collects the suite five times; one job is enough.
+      TO_TEST_SHARDING_CHECK: ${{ matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.14' && matrix.shard == 1 && '1' || '' }}
+      # Hosted Windows runners start processes slowly and unevenly; the hook
+      # latency test (tests/test_hook_latency_budget.py) fails there now and
+      # then upstream too (e.g. edit p50 0.367 s vs 0.350 s). Give it 3x.
+      TOKEN_OPTIMIZER_LATENCY_SLACK: ${{ runner.os == 'Windows' && '3.0' || '2.0' }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,15 +49,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install pytest
-        run: python -m pip install --upgrade pip pytest
-      - name: Run tests
-        env:
-          TO_TEST_SHARD: ${{ matrix.shard }}/3
-          # Hosted Windows runners start processes slowly and unevenly; the hook
-          # latency test (tests/test_hook_latency_budget.py) fails there now and
-          # then upstream too (e.g. edit p50 0.367 s vs 0.350 s). Give it 3x.
-          TOKEN_OPTIMIZER_LATENCY_SLACK: ${{ runner.os == 'Windows' && '3.0' || '2.0' }}
-        run: python -m pytest tests/ -q -rs --ignore-glob='tests/test_measure_split_lane*.py'
+        run: python -m pip install --upgrade pip pytest pytest-xdist
+      # Fork: every core runs tests (whole files per worker); the files in
+      # tests/conftest.py SERIAL_FILES time real processes and run alone after.
+      - name: Run tests (parallel)
+        run: python -m pytest tests/ -q -rs -n auto --dist loadfile -m "not serial" --ignore-glob='tests/test_measure_split_lane*.py'
+      - name: Run timing-sensitive tests (serial)
+        if: success() || failure()
+        # Exit 5 = this shard holds none of them.
+        run: python -m pytest tests/ -q -rs -m serial --ignore-glob='tests/test_measure_split_lane*.py' || [ $? -eq 5 ]
 
   # Runtime proof of the hook non-blocking invariant on a machine with no
   # Python: the launcher must exit 0 (degrade, never block).

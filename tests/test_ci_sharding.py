@@ -62,6 +62,8 @@ def _collected(env_shard):
 
 
 @pytest.mark.slow
+@pytest.mark.skipif(bool(os.environ.get("TO_TEST_SHARD")) and not os.environ.get("TO_TEST_SHARDING_CHECK"),
+                    reason="fork: five full collections; CI runs this in one job only")
 def test_real_suite_slices_cover_every_test_exactly_once():
     everything = _collected("")
     parts = [_collected(f"{k}/4") for k in range(1, 5)]
