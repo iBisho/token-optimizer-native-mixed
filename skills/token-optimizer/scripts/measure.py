@@ -5586,7 +5586,7 @@ _checkpoint_cooldown_remaining = _measure_compat.bind(_measure_providers['qualit
 _record_checkpoint_metadata = _measure_compat.bind(_measure_providers['quality_archive']._record_checkpoint_metadata, __name__, kwdefaults={'fill_pct': None, 'quality_score': None})
 
 
-_append_checkpoint_event = _measure_compat.bind(_measure_providers['quality_archive']._append_checkpoint_event, __name__, kwdefaults={'fill_pct': None, 'quality_score': None})
+_append_checkpoint_event = _measure_compat.bind(_measure_providers['quality_archive']._append_checkpoint_event, __name__, kwdefaults={'fill_pct': None, 'quality_score': None, 'placeholder': False, 'quality_unmeasured': False})
 
 
 checkpoint_stats = _measure_compat.bind(_measure_providers['quality_archive'].checkpoint_stats, __name__, defaults=(7, False,))
@@ -6287,6 +6287,8 @@ _NUDGE_HEEDED_SQL = _counted_sql(
 _estimate_contamination_exit_savings = _measure_compat.bind(_measure_providers['savings']._estimate_contamination_exit_savings, __name__, defaults=(30,))
 
 
+# Zero-credit restores remain in the restored/served cohorts because the serve
+# happened; tokens_saved sizes the separate credit, not cohort membership.
 _CHECKPOINT_RESTORED_SQL = _counted_sql(
     "savings_events",
     "SELECT DISTINCT session_id FROM {table} "
