@@ -60,7 +60,7 @@ def test_regenerate_advances_served_dashboard_mtime_and_uses_served_install(tmp_
         "    pathlib.Path(" + repr(str(tmp_path / ".claude" / "plugins" / "data" / "token-optimizer-alexgreensh-token-optimizer" / "data" / "dashboard.html")) + ").write_text('claude-refresh')\n",
         encoding="utf-8",
     )
-    stale_measure = tmp_path / "stale-install" / "plugins" / "cache" / "alexgreensh-token-optimizer" / "token-optimizer" / "5.13.1" / "skills" / "token-optimizer" / "scripts" / "measure.py"
+    stale_measure = tmp_path / "stale-copy" / "plugins" / "cache" / "alexgreensh-token-optimizer" / "token-optimizer" / "5.13.1" / "skills" / "token-optimizer" / "scripts" / "measure.py"
     stale_measure.parent.mkdir(parents=True)
     stale_measure.write_text("raise SystemExit('wrong install')\n", encoding="utf-8")
 
@@ -144,7 +144,7 @@ def test_regenerate_resolves_served_install_despite_mismatched_marketplace_ident
         "    pathlib.Path(" + repr(str(tmp_path / ".claude" / "plugins" / "data" / "token-optimizer-alexgreensh-token-optimizer" / "data" / "dashboard.html")) + ").write_text('claude-refresh')\n",
         encoding="utf-8",
     )
-    stale_measure = tmp_path / "stale-install" / "plugins" / "cache" / "alexgreensh-token-optimizer" / "token-optimizer" / "5.13.1" / "skills" / "token-optimizer" / "scripts" / "measure.py"
+    stale_measure = tmp_path / "stale-copy" / "plugins" / "cache" / "alexgreensh-token-optimizer" / "token-optimizer" / "5.13.1" / "skills" / "token-optimizer" / "scripts" / "measure.py"
     stale_measure.parent.mkdir(parents=True)
     stale_measure.write_text("raise SystemExit('wrong install')\n", encoding="utf-8")
 

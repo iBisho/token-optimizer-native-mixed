@@ -212,13 +212,12 @@ def test_fleet_auditor_hint_uses_the_same_builder(monkeypatch):
     sys.modules.pop("fleet", None)
     import fleet
     try:
-        text = "TOKEN_OPTIMIZER_RUNTIME=claude python3 measure.py doctor --json"
-        monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: True)
-        script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
-        assert fleet._with_measure_cli(text) == f"python {script} --runtime claude doctor --json"
-        monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda: False)
-        script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
-        assert fleet._with_measure_cli(text) == f"TOKEN_OPTIMIZER_RUNTIME=claude python3 {script} doctor --json"
+        # Fork: Claude only, so fleet hints no longer carry a runtime prefix.
+        text = "python3 measure.py doctor --json"
+        for windows, python in ((True, "python"), (False, "python3")):
+            monkeypatch.setattr(refetch_fingerprint, "_windows_hints", lambda w=windows: w)
+            script = runtime_env.shell_path((SCRIPTS / "measure.py").resolve())
+            assert fleet._with_measure_cli(text) == f"{python} {script} doctor --json"
     finally:
         sys.modules.pop("fleet", None)
 

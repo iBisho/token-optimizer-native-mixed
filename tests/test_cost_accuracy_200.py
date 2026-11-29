@@ -467,13 +467,3 @@ def test_a_record_with_a_non_text_model_does_not_break_collect(tmp_path, monkeyp
     day = _daily(measure)[when.strftime("%Y-%m-%d")]
     assert day["sessions"] == 1
     assert day["total_cost_usd"] >= _cost(measure, "claude-opus-4-8") - 1e-4
-
-
-def test_resumed_adapter_session_is_dated_by_its_last_activity(tmp_path, monkeypatch):
-    measure = _load(tmp_path, monkeypatch)
-    first = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
-    last = datetime(2026, 9, 5, 12, tzinfo=timezone.utc)
-    active = measure._adapter_activity_ts({"first_ts": first.isoformat(), "last_ts": last.isoformat()})
-    assert active == last
-    assert measure._adapter_activity_ts({"first_ts": first.isoformat(), "last_ts": None}) == first
-    assert measure._adapter_activity_ts({"first_ts": "garbage"}) is None

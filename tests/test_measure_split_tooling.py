@@ -205,7 +205,7 @@ def test_source_resolver_finds_both_canary_and_unmoved():
 def test_inventory_assigns_every_definition_and_statement():
     m = tooling()
     manifest = m.read_manifest()
-    assert len(manifest['symbols']) > 1200
+    assert len(manifest['symbols']) > 1100  # fork: non-Claude symbols removed
     assert len({s['name'] for s in manifest['symbols']}) == len(manifest['symbols'])
     assert all(s['module'] in m.DOMAINS for s in manifest['symbols'])
     assert manifest['provisional'] is False

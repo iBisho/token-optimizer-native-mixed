@@ -45,7 +45,7 @@ def _assert_activity_bounds(conn, m):
             assert activity_date == last
 
 
-@pytest.mark.parametrize("writer", ["collect", "backfill", "migration", "adapter", "fallback"])
+@pytest.mark.parametrize("writer", ["collect", "backfill", "migration", "fallback"])
 @pytest.mark.parametrize("latest_source", ["parent", "metrics"])
 def test_every_writer_bounds_combined_parent_and_metadata_days(m, monkeypatch, writer, latest_source):
     old, parent_day, metric_day = [_noon(n).date().isoformat() for n in (70, 5, 1)]
@@ -88,15 +88,11 @@ def test_every_writer_bounds_combined_parent_and_metadata_days(m, monkeypatch, w
         conn.commit()
         if writer == "backfill":
             assert m._backfill_daily_usage(conn, budget_seconds=5) == 1
-        elif writer == "migration":
+        else:  # migration
             conn.execute("DELETE FROM schema_migrations WHERE name='activity_dating_v1'")
             conn.commit()
             conn.close()
             conn = m._init_trends_db()
-        else:
-            parsed = m._parse_session_jsonl(path)
-            assert m._store_adapter_activity(conn, str(path), parsed) == 1
-            conn.commit()
     try:
         _assert_activity_bounds(conn, m)
     finally:

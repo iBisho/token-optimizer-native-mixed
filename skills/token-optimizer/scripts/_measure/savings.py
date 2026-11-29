@@ -4995,11 +4995,10 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
             if not any(s and s > 0 for s in after_shares.values()) and not weight_pool:
                 return {**zero, "before_sessions": bn, "after_sessions": recent_n,
                         "reason": "no_mix"}
-            # Any user whose before-arm tracks the actual mix (non-Anthropic, OR an
-            # Anthropic user with no measured baseline and no Opus-floor consent) must
-            # refresh it now that the actual mix is recovered.
-            tracks_actual_mix = not (anthropic and frozen_opus and frozen_opus > 0) and (
-                not anthropic or not _measure_facade._opus_floor_consented())
+            # A user whose before-arm tracks the actual mix (no measured baseline and
+            # no Opus-floor consent) must refresh it now that the mix is recovered.
+            tracks_actual_mix = not (frozen_opus and frozen_opus > 0) and (
+                not _measure_facade._opus_floor_consented())
             if tracks_actual_mix:
                 baseline_opus_share = float(after_shares.get("opus", 0.0))
                 before_shares = dict(after_shares)
@@ -5010,11 +5009,9 @@ def _estimate_before_after_savings(days=None, estimated_pools=None, model_routin
         # counterfactual arm: a measured frozen share, or the consented Anthropic
         # default. In tracking mode (before-arm follows the actual mix) the routing
         # lever is zero by definition, so the sidechain and short-session pools must
-        # not reprice bundles at an {opus, sonnet} mix nobody measured -- on a
-        # non-Anthropic runtime that mix is a different provider's rate card and the
-        # resulting delta is a fabricated savings claim.
-        baseline_mix_available = bool(anthropic and frozen_opus and frozen_opus > 0) or (
-            anthropic and _measure_facade._opus_floor_consented())
+        # not reprice bundles at an {opus, sonnet} mix nobody measured.
+        baseline_mix_available = bool(frozen_opus and frozen_opus > 0) or (
+            _measure_facade._opus_floor_consented())
 
         # SUBAGENT (sidechain) pool, read from sidechain transcripts and priced at
         # each subagent's real model vs the ~95% Opus baseline. Subagent tokens do roll
