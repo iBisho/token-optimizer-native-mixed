@@ -1,5 +1,18 @@
 # Changelog
 
+## Fork: upstream 5.13.82-5.13.85 ported - 2026-11-29
+
+- The daemon's automatic dashboard rebuild runs unbounded, like Regenerate, instead of dying at the 20 s hook budget on a large history.
+- Read cache: after a delta (diff) answer, the next Read of the unchanged file goes through to Claude Code, so Edit no longer loops on "file not read". The forced full re-read takes back the earlier delta credit (netted in savings and runway), and an Edit clears the pending debit.
+- Sessions with unmeasured quality (grade `?`) store NULL instead of a fallback 100; old rows are repaired once, daily averages and validate-impact skip them, and the metrics backfill stops re-parsing them on every flush.
+- Every checkpoint write (Stop, SessionEnd, PreCompact, progressive, quality) reaches the checkpoint event log; placeholder and unmeasured-quality captures are labeled; zero-credit restores leave an audit row but count as no credit and no "no effect" warning.
+- "Your transformation" is priced like-for-like: both periods use the current reference card of the Claude family that did the work, so an Opus 4.x to 5.x move is neutral while routing between families still counts. Also fixed: Opus share keyed by full ids, delegated work counted once, a neutral period reads "flat" instead of net negative, and the weekly figure includes subagent usage.
+- Pilot report: routing counted the same way in both windows, signed savings clamped, the capacity line on a 30-day footing for young installs, the routing basis in plain words.
+- Capacity gain shows on the dashboard's savings card and hero; new `/token-optimizer:pilot-report` command.
+- The plugin version is read only from `.claude-plugin/plugin.json` at the plugin root, never from a parent directory.
+- Desktop mod: readable hover cards in both themes, no stray Clawd popup, marks and the savings chip fit narrow windows; `TOKEN_OPTIMIZER_STATUS_BAR_CARDS=0` turns the hover cards off.
+- Tests: the lane1 fake sqlite `connect` accepts `factory=`; the spool contention test drains fully before counting.
+
 ## Fork: upstream 5.13.77-5.13.81 ported - 2026-11-29
 
 - Nudge follow-through reads only the transcripts it needs instead of the whole project history.
