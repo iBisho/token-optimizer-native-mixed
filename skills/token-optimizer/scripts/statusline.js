@@ -128,6 +128,163 @@ function _claudeHome() {
 }
 const CLAUDE_HOME = _claudeHome();
 
+// ---- Git branch without spawning git ----
+// JS twin of _measure/native_index.py git_head(): read .git directly and
+// return {branch, sha} as git would report them, {branch: null} when there is
+// surely no repository, or null whenever only git can tell (the caller then
+// spawns git as before). One spawn costs 250-400 ms on Windows and this runs
+// on every refresh. "Not certain" covers: a GIT_* variable that moves
+// discovery, a cwd whose real path differs, a bare repo or a cwd inside .git,
+// repository extensions or includes in the config, a HEAD that is a symlink or
+// points outside refs/heads, an unborn or symbolic branch ref, a branch name
+// another ref could shadow, a different filesystem on the way up and, on
+// POSIX, a repository owned by another user (git's safe.directory check).
+const _GIT_ENV = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR',
+  'GIT_DISCOVERY_ACROSS_FILESYSTEM', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE'];
+class _GitUnsure extends Error {}
+const _gitWin = process.platform === 'win32';
+const _gitNorm = (p) => (_gitWin ? path.normalize(p).toLowerCase() : p);
+const _gitStat = (p) => { try { return fs.statSync(p); } catch (e) { return null; } };
+const _gitIsDir = (p) => { const s = _gitStat(p); return !!(s && s.isDirectory()); };
+const _gitIsFile = (p) => { const s = _gitStat(p); return !!(s && s.isFile()); };
+const _gitLstat = (p) => { try { return fs.lstatSync(p); } catch (e) { return null; } };
+const _gitIsLink = (p) => { const s = _gitLstat(p); return !!(s && s.isSymbolicLink()); };
+function _gitReadText(p) {
+  let buf;
+  try { buf = fs.readFileSync(p); } catch (e) {
+    if (e && e.code === 'ENOENT') return null;
+    throw new _GitUnsure();
+  }
+  try { return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buf); } catch (e) {
+    throw new _GitUnsure();
+  }
+}
+function _gitOid(text) {
+  const t = String(text).trim();
+  if ((t.length === 40 || t.length === 64) && /^[0-9a-f]+$/.test(t)) return t;
+  throw new _GitUnsure();
+}
+function _gitRealpath(p) {
+  try { return fs.realpathSync.native(p); } catch (e) { return path.resolve(p); }
+}
+function _gitCeilings() {
+  const raw = process.env.GIT_CEILING_DIRECTORIES;
+  const out = new Set();
+  if (!raw) return out;
+  for (const entry of raw.split(path.delimiter)) {
+    if (!entry || !path.isAbsolute(entry)) throw new _GitUnsure();
+    out.add(_gitNorm(_gitRealpath(entry)));
+  }
+  return out;
+}
+function _gitOwned(p) {
+  if (_gitWin || typeof process.geteuid !== 'function') return true;
+  let uid = process.geteuid();
+  if (uid === 0 && /^\d+$/.test(process.env.SUDO_UID || '')) uid = parseInt(process.env.SUDO_UID, 10);
+  return fs.statSync(p).uid === uid;
+}
+function _gitDirs(start) {
+  let d = start;
+  const dev = fs.statSync(d).dev;
+  const ceilings = _gitCeilings();
+  for (;;) {
+    const dot = path.join(d, '.git');
+    let gitdir;
+    if (_gitIsDir(dot)) {
+      gitdir = dot;
+    } else if (_gitIsFile(dot)) {
+      // A linked worktree or submodule: ".git" is a file naming the gitdir.
+      const text = (_gitReadText(dot) || '').replace(/[\r\n]+$/, '');
+      if (!text.startsWith('gitdir: ')) throw new _GitUnsure();
+      gitdir = path.resolve(d, text.slice('gitdir: '.length));
+    } else {
+      if (_gitIsFile(path.join(d, 'HEAD'))) throw new _GitUnsure();  // bare repo or inside .git
+      const parent = path.dirname(d);
+      if (parent === d || ceilings.has(_gitNorm(parent))) return null;
+      if (!_gitWin && fs.statSync(parent).dev !== dev) throw new _GitUnsure();
+      d = parent;
+      continue;
+    }
+    let common = gitdir;
+    const rel = _gitReadText(path.join(gitdir, 'commondir'));
+    if (rel !== null) common = path.resolve(gitdir, rel.replace(/[\r\n]+$/, ''));
+    const looksLikeGit = _gitIsFile(path.join(gitdir, 'HEAD'))
+      && _gitIsDir(path.join(common, 'objects')) && _gitIsDir(path.join(common, 'refs'));
+    if (!looksLikeGit || !(_gitOwned(d) && _gitOwned(gitdir))) throw new _GitUnsure();
+    return { gitdir, common };
+  }
+}
+function _gitPacked(common) {
+  const refs = new Map();
+  for (const line of (_gitReadText(path.join(common, 'packed-refs')) || '').split(/\r?\n/)) {
+    if (line && line[0] !== '#' && line[0] !== '^') {
+      const sp = line.indexOf(' ');
+      const oid = sp < 0 ? line : line.slice(0, sp);
+      const name = sp < 0 ? '' : line.slice(sp + 1).replace(/\r+$/, '');
+      refs.set(name, oid);
+    }
+  }
+  return refs;
+}
+function _gitRefExists(gitdir, common, packed, name) {
+  return !!(_gitLstat(path.join(gitdir, name)) || _gitLstat(path.join(common, name)) || packed.has(name));
+}
+function _gitHead(cwd) {
+  try {
+    if (_GIT_ENV.some(k => process.env[k])) return null;
+    const start = path.resolve(cwd || process.cwd());
+    if (!_gitIsDir(start)) return null;
+    let real;
+    try { real = fs.realpathSync.native(start); } catch (e) { return null; }
+    if (_gitNorm(real) !== _gitNorm(start)) return null;
+    const dirs = _gitDirs(start);
+    if (dirs === null) return { branch: null, sha: null };
+    const { gitdir, common } = dirs;
+    const config = (_gitReadText(path.join(common, 'config')) || '').toLowerCase();
+    const headPath = path.join(gitdir, 'HEAD');
+    if (config.includes('[extensions') || config.includes('[include') || _gitIsLink(headPath)) return null;
+    const head = (_gitReadText(headPath) || '').trim();
+    if (!head.startsWith('ref: ')) return { branch: 'HEAD', sha: _gitOid(head).slice(0, 7) };
+    const ref = head.slice('ref: '.length).trim();
+    const name = ref.slice('refs/heads/'.length);
+    if (!ref.startsWith('refs/heads/') || !name || name === '.invalid') return null;
+    const packed = _gitPacked(common);
+    const loosePath = path.join(common, ...ref.split('/'));
+    const ls = _gitLstat(loosePath);
+    if (ls && (ls.isSymbolicLink() || ls.isDirectory())) return null;
+    const loose = _gitReadText(loosePath);
+    if (loose !== null && loose.startsWith('ref:')) return null;
+    const oid = loose !== null ? _gitOid(loose) : packed.get(ref);
+    if (oid === undefined) return null;  // unborn branch: let git answer
+    // A name another ref could shadow (tag, refs/<name>, a file in .git...).
+    for (const other of [name, 'refs/' + name, 'refs/tags/' + name, 'refs/remotes/' + name,
+                         'refs/remotes/' + name + '/HEAD']) {
+      if (_gitRefExists(gitdir, common, packed, other)) return null;
+    }
+    return { branch: name, sha: _gitOid(oid).slice(0, 7) };
+  } catch (e) {
+    return null;
+  }
+}
+
+// The status-line label: the branch name, the short sha when HEAD is detached,
+// '' outside a repository. Spawns git only when the reader above is unsure.
+function _branchLabel(dir) {
+  const head = _gitHead(dir);
+  if (head) return head.branch === 'HEAD' ? (head.sha || '') : (head.branch || '');
+  try {
+    return execFileSync('git', ['branch', '--show-current'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 200,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch (e) {
+    return '';
+  }
+}
+
 // ---- OSC 8 hyperlink support ----
 // Emit \x1b]8;;URL\x07TEXT\x1b]8;;\x07 only where the terminal is known to
 // render it; everywhere else the segment stays plain text (the approved
@@ -375,16 +532,14 @@ process.stdin.on('end', () => {
     const DIM = '\x1b[38;5;245m';
     const RESET = '\x1b[0m';
     const SEP = ` ${DIM}|${RESET} `;
+    // Bold red for the critical bands. Not SGR 5 (blink): terminals that honour
+    // it (Windows Terminal does) make the line flash on and off between
+    // refreshes, which reads as flicker and is an accessibility problem.
+    const ALERT = '\x1b[1;31m';
 
     let branch = '';
     try {
-      const b = execFileSync('git', ['branch', '--show-current'], {
-        cwd: dir,
-        encoding: 'utf8',
-        timeout: 200,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim();
+      const b = _branchLabel(dir);
       if (b) branch = `${SEP}${DIM}(${b})${RESET}`;
     } catch (e) {}
     const gradeFor = (s) => s >= 90 ? 'S' : s >= 80 ? 'A' : s >= 70 ? 'B' : s >= 55 ? 'C' : s >= 40 ? 'D' : 'F';
@@ -416,7 +571,7 @@ process.stdin.on('end', () => {
     const cacheDir = path.join(CLAUDE_HOME, 'token-optimizer');
 
     // Context window bar with degradation-aware colors
-    // Fill bands: <50% green, 50-70% yellow, 70-80% orange, 80%+ red (blinking)
+    // Fill bands: <50% green, 50-70% yellow, 70-80% orange, 80%+ bold red
     let ctx = '';
     const hostUsed = usedPct != null
       ? Math.round(usedPct)
@@ -460,7 +615,7 @@ process.stdin.on('end', () => {
       } else if (clamped < 80) {
         ctx = `${SEP}\x1b[38;5;208m${bar} ${clamped}%${RESET}`;
       } else {
-        ctx = `${SEP}\x1b[5;31m${bar} ${clamped}%${RESET}`;
+        ctx = `${SEP}${ALERT}${bar} ${clamped}%${RESET}`;
       }
 
       // Write live fill data for quality score to use (bridges statusline -> quality cache)
@@ -677,7 +832,7 @@ process.stdin.on('end', () => {
       const fw = q.fill_warning;
       if (fw && fw.level) {
         if (fw.level === 'CRITICAL') {
-          row2Parts.push(`\x1b[5;31mFill:${Math.round(fw.fill_pct)}%!${RESET}`);
+          row2Parts.push(`${ALERT}Fill:${Math.round(fw.fill_pct)}%!${RESET}`);
         } else if (fw.level === 'WARNING') {
           row2Parts.push(`\x1b[33mFill:${Math.round(fw.fill_pct)}%${RESET}`);
         }
@@ -738,19 +893,32 @@ process.stdin.on('end', () => {
     }
 
     // Usage limits row fragment (5h primary, 7d compact). Colored by pressure.
+    // Clock: TOKEN_OPTIMIZER_STATUS_BAR_TIME_FORMAT=24h|12h forces one, anything
+    // else follows the locale's hour cycle (the same switch the desktop band
+    // honours). 12 h keeps the compact a/p suffix.
+    const use24h = (() => {
+      const v = String(process.env.TOKEN_OPTIMIZER_STATUS_BAR_TIME_FORMAT || '').trim().toLowerCase();
+      if (v === '24h' || v === '24') return true;
+      if (v === '12h' || v === '12') return false;
+      try {
+        const hc = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
+        return hc === 'h23' || hc === 'h24';
+      } catch (e) { return false; }
+    })();
     const fmtReset = (epochSec) => {
       if (typeof epochSec !== 'number' || epochSec <= 0) return '';
       try {
         const d = new Date(epochSec * 1000);
         let h = d.getHours();
-        const m = d.getMinutes();
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        if (use24h) return ` ↺${String(h).padStart(2, '0')}:${mm}`;
         const ap = h >= 12 ? 'p' : 'a';
         h = h % 12; if (h === 0) h = 12;
-        return ` ↺${h}:${String(m).padStart(2, '0')}${ap}`;
+        return ` ↺${h}:${mm}${ap}`;
       } catch (e) { return ''; }
     };
     const limitColor = (pct) =>
-      pct >= 90 ? '\x1b[5;31m' : pct >= 75 ? '\x1b[38;5;208m' : pct >= 50 ? '\x1b[33m' : '\x1b[32m';
+      pct >= 90 ? ALERT : pct >= 75 ? '\x1b[38;5;208m' : pct >= 50 ? '\x1b[33m' : '\x1b[32m';
     if (fiveHour) {
       const p = Math.ceil(fiveHour.used_percentage);
       row2Parts.push(`${limitColor(p)}5 hours ${p}%${fmtReset(fiveHour.resets_at)}${RESET}`);
