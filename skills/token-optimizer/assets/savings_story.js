@@ -282,7 +282,8 @@ function savingsStoryHtml(data, extras) {
         tipCard('st-tip-since', 'Since ' + esc(SIh.date || 'install'), tipSinceLines) +
         lifetimeLabel + soFar(soFarAll) + '</span></div>' : '';
     var rolling = hasDailyClose
-      ? '<div class="st-mega__item"><strong>' + usd(bigTotal) + '</strong><span class="st-mega__unit">Last ' + days + ' days (moves as days roll off)</span></div>'
+      ? '<div class="st-mega__item"><strong>' + usd(bigTotal) + '</strong><span class="st-mega__unit">Last ' + days + ' days (moves as days roll off)</span>' +
+        savingsWindowNote(overall, days) + '</div>'
       : '<div class="st-mega__item"><button type="button" class="st-mega st-mega--usd st-tip" aria-describedby="st-tip-total">' + usd(bigTotal) + '</button>' +
         tipCard('st-tip-total', 'What makes up ' + usd(bigTotal), tipTotalLines) +
         '<span class="st-mega__unit">saved in the last ' + days + ' days' + soFar(soFar30) + '</span></div>';
@@ -341,8 +342,22 @@ function savingsOverallAmount(overall) {
     f.day(change.date) + ', ' + (change.delta_usd > 0 ? '+' : '') + savingsCents(change.delta_usd) + ').' : '';
   return '<div class="st-mega__item"><span class="st-mega st-mega--usd">' +
     f.usd(overall.usd) + '</span><span class="st-mega__unit">saved since you installed</span>' +
+    '<p class="st-sub">Measured and estimated. The status line and the desktop band show this figure as &ldquo;Saved ' +
+    esc(f.usd(overall.usd)) + ' since install&rdquo;.</p>' +
     (note ? '<p class="st-sub">' + esc(note) + '</p>' : '') +
     (overall.rechecking ? '<p class="st-sub">Rechecking an earlier savings figure.</p>' : '') + '</div>';
+}
+
+// Why the rolling total can exceed the since-install one: the window reaches
+// back before the install day. '' when the install is older than the window.
+function savingsWindowNote(overall, days) {
+  if (!overall || !/^\d{4}-\d{2}-\d{2}$/.test(String(overall.since || ''))) return '';
+  var start = new Date(overall.since + 'T00:00:00');
+  if (isNaN(start.getTime())) return '';
+  var age = Math.floor((Date.now() - start.getTime()) / 86400000) + 1;
+  if (!(age >= 1) || age >= days) return '';
+  var before = days - age;
+  return '<p class="st-sub">A rolling window: ' + before + ' of these ' + days + ' days are before you installed, so this can be larger than the since-install total.</p>';
 }
 
 function savingsCountedSplit(savings) {
@@ -360,6 +375,7 @@ function savingsOverallFallback(data) {
   return '<div class="card st-hero">' + savingsOverallAmount(overall) +
     '<p>Last ' + (Number(s.period_days) || 30) + ' days (moves as days roll off) <strong>' +
     f.usd(f.num(action.total_usd) + Math.max(0, f.num(action.routing_usd))) + '</strong></p>' +
+    savingsWindowNote(overall, Number(s.period_days) || 30) +
     f.fold('How this is calculated', (si ? savingsSinceInstallBody(data, si) : '') + savingsCountedSplit(s)) + '</div>';
 }
 

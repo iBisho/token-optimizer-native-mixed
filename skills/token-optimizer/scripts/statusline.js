@@ -399,6 +399,14 @@ function _statusBarHeadlineDisplay(sessionId, cache) {
     const display = headline && headline.display;
     if (display && typeof display === 'object' &&
         typeof display.short === 'string' && display.short) {
+      // The cache carries the all-in since-install figure (the dashboard hero's
+      // "saved since you installed"). Before the first daily close it falls back
+      // to the counted-only figure, a smaller number with a different basis:
+      // name it "Counted" so it is never read as the dashboard's "Saved".
+      if (typeof display.long === 'string' && / counted since /.test(display.long) &&
+          display.short.startsWith('Saved ')) {
+        return Object.assign({}, display, { short: 'Counted ' + display.short.slice('Saved '.length) });
+      }
       return display;
     }
     return null;

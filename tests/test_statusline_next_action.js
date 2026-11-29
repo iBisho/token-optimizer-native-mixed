@@ -37,8 +37,14 @@ try {
   assert(out.includes('legacy') && !out.includes('A'.repeat(40)));
   cache({counted_headline:{display:null}, savings:{savings_headline:{display:{short:'legacy'}}}});
   assert(run(current).includes('legacy'));
+  // The counted-only fallback is named "Counted", never the dashboard's "Saved".
+  cache({counted_headline:{display:{short:'Saved $15 since Nov 2026', long:'$15 counted since Nov 3, 2026'}}});
+  out = run(current);
+  assert(out.includes('Counted $15 since Nov 2026') && !out.includes('Saved $15'));
+  cache({counted_headline:{display:{short:'Saved $51 since install', long:'$51 saved since Nov 3, 2026'}}});
+  assert(run(current).includes('Saved $51 since install'));
   fs.writeFileSync(path.join(snap, 'status-bar/global-pending-new.json'), JSON.stringify({computed_at:Date.now()/1000+1, next_action:{short:'newest'}}));
   out = run(current);
   assert(out.includes('newest') && !out.includes('legacy'));
-  console.log('6 statusline scenarios passed');
+  console.log('8 statusline scenarios passed');
 } finally { fs.rmSync(base, {recursive:true, force:true}); }
