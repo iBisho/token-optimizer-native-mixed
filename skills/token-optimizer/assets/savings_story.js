@@ -552,7 +552,9 @@ function savingsLimitWindows(rw, ratio, versus) {
   }).join('') + '</div>';
   var ts = Number(rw.meter_ts);
   if (stored && isFinite(ts) && ts > 0) {
-    var when = new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    // The page-wide format when the dashboard defines it (standalone renders keep en-US).
+    var when = typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(ts * 1000)
+      : new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     html += '<p class="st-sub">Last reading, ' + esc(when) + '.</p>';
   }
   return html;

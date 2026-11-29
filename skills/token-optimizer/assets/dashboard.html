@@ -2354,6 +2354,43 @@ function parsePlan(planMd) {
 }
 
 function esc(s) { s = s == null ? '' : String(s); return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+// One time format for the whole page: "Nov 28, 16:11" (year only when it is
+// not this year). English month names like the rest of the page; the 12/24 h
+// clock follows the browser locale's hour cycle, as the desktop band does.
+var TO_TIME = (function() {
+  var h12 = true;
+  try {
+    var hc = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle;
+    h12 = !(hc === 'h23' || hc === 'h24');
+  } catch (e) {}
+  function asDate(x) {
+    var v = x instanceof Date ? x : new Date(x);
+    return isNaN(v.getTime()) ? null : v;
+  }
+  function time(x) {
+    var v = asDate(x);
+    return v ? v.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: h12 }) : '';
+  }
+  function date(x, withYear) {
+    var v = asDate(x);
+    if (!v) return '';
+    var opts = { month: 'short', day: 'numeric' };
+    if (withYear || v.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return v.toLocaleDateString('en-US', opts);
+  }
+  function dateTime(x) {
+    var v = asDate(x);
+    return v ? date(v) + ', ' + time(v) : '';
+  }
+  // ps/ctime style "Sat Nov 28 15:57:06 2026" -> a Date, or null.
+  function fromCtime(s) {
+    var m = /^\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(\d{4})$/.exec(String(s || '').trim());
+    if (!m) return null;
+    var mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[1]);
+    return mon < 0 ? null : new Date(+m[6], mon, +m[2], +m[3], +m[4], +m[5]);
+  }
+  return { time: time, date: date, dateTime: dateTime, fromCtime: fromCtime };
+})();
 // Hints are authored as `python3 measure.py <cmd>`; show the resolved, quoted
 // script path (health.cli, from measure.py) so they paste from any directory.
 function tcli(text) {
@@ -2986,7 +3023,7 @@ var DB = (function() {
       if (data.generated_at) {
         var genDate = new Date(data.generated_at);
         if (!isNaN(genDate.getTime())) {
-          versionText += ' \u00b7 generated ' + genDate.toLocaleString();
+          versionText += ' \u00b7 generated ' + (typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(genDate) : genDate.toLocaleString());
         }
       }
       versionBadge.textContent = versionText;
@@ -3074,7 +3111,7 @@ var DB = (function() {
     }
 
     // Last updated timestamp with staleness detection
-    var ts = data.generated_at ? new Date(data.generated_at).toLocaleString() : 'unknown';
+    var ts = data.generated_at ? (typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(data.generated_at) : new Date(data.generated_at).toLocaleString()) || 'unknown' : 'unknown';
     var staleMinutes = data.generated_at ? Math.round((Date.now() - new Date(data.generated_at).getTime()) / 60000) : 0;
     var isStale = staleMinutes > 60;
     var staleWarning = isStale ? ' <span style="color:var(--c-text-dim);font-weight:500;">(updated ' + (staleMinutes > 1440 ? Math.round(staleMinutes / 1440) + ' days' : Math.round(staleMinutes / 60) + ' hours') + ' ago)</span>' : '';
@@ -3491,7 +3528,7 @@ var DB = (function() {
     var t = data.trends;
     var runtimeLabel = data.runtime_label || 'Claude Code';
 
-    var ts = data.generated_at ? new Date(data.generated_at).toLocaleString() : 'unknown';
+    var ts = data.generated_at ? (typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(data.generated_at) : new Date(data.generated_at).toLocaleString()) || 'unknown' : 'unknown';
     var html = '<div class="section-header">' +
       '<h1>Usage Trends</h1>' +
       '<p>How you use ' + esc(runtimeLabel) + ' across sessions.</p>' +
@@ -4045,7 +4082,7 @@ var DB = (function() {
           : 'Only the savings counted one event at a time, at API prices. This is a floor, not the whole saving. A whole-week estimate appears when your work measures consistently against your baseline; this window it did not.';
         if (w.full_value && w.full_value.coverage && w.full_value.coverage.priced_sessions < w.full_value.coverage.total_sessions && Number(w.full_value.saved_usd) >= savedUsd) usdExplainer += ' Based on ' + Number(w.full_value.coverage.priced_sessions) + ' of ' + Number(w.full_value.coverage.total_sessions) + ' sessions; missing sessions are not estimated.';
         if (w.full_value && w.full_value.start) {
-          usdExplainer += ' Since ' + esc(new Date(w.full_value.start).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})) + '.';
+          usdExplainer += ' Since ' + esc(typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(w.full_value.start) : new Date(w.full_value.start).toLocaleString()) + '.';
         }
         return '<div style="background:rgba(255,255,255,.02);border:1px solid var(--c-border);border-radius:8px;padding:var(--s-3);">' +
           '<div class="label" style="display:block;margin-bottom:var(--s-3);">' + name + '</div>' +
@@ -4088,7 +4125,7 @@ var DB = (function() {
         rwCards += '<div style="padding:var(--s-3);border:1px solid var(--c-border);border-radius:8px;">' +
           '<div class="label">Weekly savings</div><div style="font-size:22px;color:var(--c-savings-alt,#10b981);">&asymp;' +
           rwMoney(standaloneWeek.saved_usd) + ' in API-equivalent savings this week</div>' +
-          '<p>Full workload estimate' + (standaloneWeek.coverage && standaloneWeek.coverage.priced_sessions < standaloneWeek.coverage.total_sessions ? ' based on ' + Number(standaloneWeek.coverage.priced_sessions) + ' of ' + Number(standaloneWeek.coverage.total_sessions) + ' sessions, missing sessions are not estimated,' : '') + ' since ' + esc(new Date(standaloneWeek.start).toLocaleString()) +
+          '<p>Full workload estimate' + (standaloneWeek.coverage && standaloneWeek.coverage.priced_sessions < standaloneWeek.coverage.total_sessions ? ' based on ' + Number(standaloneWeek.coverage.priced_sessions) + ' of ' + Number(standaloneWeek.coverage.total_sessions) + ' sessions, missing sessions are not estimated,' : '') + ' since ' + esc(typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(standaloneWeek.start) : new Date(standaloneWeek.start).toLocaleString()) +
           '. Your weekly limit reading is unavailable.</p></div>';
       }
       // USD-per-window headline: the dollar figure reuses the metered
@@ -4212,7 +4249,7 @@ var DB = (function() {
             : ageMin < 1440 ? Math.round(ageMin / 60) + 'h ago'
             : Math.round(ageMin / 1440) + 'd ago';
           var whenStr = '';
-          try { whenStr = new Date(ts * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+          try { whenStr = typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(ts * 1000) : new Date(ts * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
           catch (e) { whenStr = ''; }
           // Judge staleness LIVE from the reading's age, not the meter_stale flag
           // baked at generation time -- a bookmarked/reopened page must show the
@@ -4313,7 +4350,7 @@ var DB = (function() {
     }
     function prettyDate(d) {
       if (!d) return 'install';
-      try { return new Date(d + 'T00:00:00').toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); }
+      try { return typeof TO_TIME !== 'undefined' ? TO_TIME.date(d + 'T00:00:00', true) : new Date(d + 'T00:00:00').toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); }
       catch (e) { return d; }
     }
     function fmtTok(n) {
@@ -4480,7 +4517,7 @@ var DB = (function() {
         : 'against an Opus baseline');
     var routingAltShare = mr.measured_baseline_opus_share;
     var routingAltMo = mr.measured_baseline_realized_cost_usd != null ? mo(mr.measured_baseline_realized_cost_usd) : null;
-    var ts = data.generated_at ? new Date(data.generated_at).toLocaleString() : 'unknown';
+    var ts = data.generated_at ? (typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(data.generated_at) : new Date(data.generated_at).toLocaleString()) || 'unknown' : 'unknown';
     var storyOn = (typeof savingsStoryOn === 'function') && savingsStoryOn(data);
 
     // ---- SAVE MORE: suggestions, promoted right under the hero ----
@@ -4522,7 +4559,7 @@ var DB = (function() {
     if (updDate && !isNaN(updDate.getTime())) {
       var updNow = new Date();
       var updDay = Math.floor((new Date(updNow.getFullYear(), updNow.getMonth(), updNow.getDate()) - new Date(updDate.getFullYear(), updDate.getMonth(), updDate.getDate())) / 86400000);
-      var updWhen = updDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      var updWhen = typeof TO_TIME !== 'undefined' ? TO_TIME.time(updDate) : updDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       updTxt = (updDay <= 0 ? 'today' : updDay === 1 ? 'yesterday' : updDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ' at ' + updWhen;
     }
 
@@ -4609,7 +4646,7 @@ var DB = (function() {
           'This assumes the removed context would otherwise have stayed until that compaction. ' +
           'The value belongs to the date of removal, not the date of each later read. Missing transcripts add no new repeat-read estimate; previously verified history is retained.</p>' +
         '<p>Stored repeat-read values include only verified per-turn rates. Unpriced contributions retain their token counts.' +
-          (cp.computed_at ? ' Last counted: ' + esc(new Date(cp.computed_at).toLocaleString()) + '.' : '') + '</p>' +
+          (cp.computed_at ? ' Last counted: ' + esc(typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(cp.computed_at) : new Date(cp.computed_at).toLocaleString()) + '.' : '') + '</p>' +
         (Number(mr.premium_share) > 0
           ? '<p>Routing compares your current model mix with your earlier mix. Premium models you chose (' +
             esc((mr.premium_models || []).map(function(f) { return f.charAt(0).toUpperCase() + f.slice(1); }).join(', ')) + ', ' +
@@ -5007,7 +5044,7 @@ var DB = (function() {
     if (!el) return;
     var h = data.health;
 
-    var ts = data.generated_at ? new Date(data.generated_at).toLocaleString() : 'unknown';
+    var ts = data.generated_at ? (typeof TO_TIME !== 'undefined' ? TO_TIME.dateTime(data.generated_at) : new Date(data.generated_at).toLocaleString()) || 'unknown' : 'unknown';
     var html = '<div class="section-header">' +
       '<h1>Session Health</h1>' +
       '<p>Running sessions and context quality.</p>' +
@@ -5096,7 +5133,7 @@ var DB = (function() {
         var killBtn = (isStale && !isProtected && !s.identity) ? '<button class="copy-fix-btn kill-pid-btn" data-pid="' + s.pid + '" style="font-size:11px;padding:2px 8px;background:var(--c-waste-strong, #ef4444);border-color:var(--c-waste-strong, #ef4444)">kill</button>' : '';
         html += '<tr>' +
           '<td>' + s.pid + '</td>' +
-          '<td>' + esc((s.started || '').slice(0, 20)) + '</td>' +
+          '<td>' + esc((typeof TO_TIME !== 'undefined' && TO_TIME.dateTime(TO_TIME.fromCtime(s.started))) || (s.started || '').slice(0, 20)) + '</td>' +
           '<td>' + esc(s.elapsed_human || '?') + '</td>' +
           '<td>' + esc(s.idle_human || '—') + '</td>' +
           '<td>' + esc(s.version || 'unknown') + '</td>' +
@@ -5484,7 +5521,7 @@ var DB = (function() {
     if (diffMin < 60) return diffMin + ' minute' + (diffMin === 1 ? '' : 's') + ' ago';
     if (diffHr < 24) return diffHr + ' hour' + (diffHr === 1 ? '' : 's') + ' ago';
     if (diffDay < 30) return diffDay + ' day' + (diffDay === 1 ? '' : 's') + ' ago';
-    return date.toLocaleDateString();
+    return typeof TO_TIME !== 'undefined' ? TO_TIME.date(date, true) : date.toLocaleDateString();
   }
 
   function renderHooks() {
@@ -7102,7 +7139,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var fuNow = new Date();
       var fuDay = Math.floor((new Date(fuNow.getFullYear(), fuNow.getMonth(), fuNow.getDate()) - new Date(fuDate.getFullYear(), fuDate.getMonth(), fuDate.getDate())) / 86400000);
       var fuDayTxt = fuDay <= 0 ? 'today' : fuDay === 1 ? 'yesterday' : fuDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: fuDate.getFullYear() === fuNow.getFullYear() ? undefined : 'numeric' });
-      footerUpdated.textContent = 'Updated ' + fuDayTxt + ' at ' + fuDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      footerUpdated.textContent = 'Updated ' + fuDayTxt + ' at ' + (typeof TO_TIME !== 'undefined' ? TO_TIME.time(fuDate) : fuDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
     }
   }
 

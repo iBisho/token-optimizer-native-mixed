@@ -27,7 +27,9 @@ function firstCallContextHtml(result) {
     svg += '<circle cx="' + x + '" cy="' + y(m.median) + '" r="4" fill="currentColor"><title>' + m.month + ': median ' + n(m.median) + ', p25 ' + n(m.p25) + ', p75 ' + n(m.p75) + ', n=' + Number(m.n) + '</title></circle>';
     var marks = dates.filter(function(d) { return d.slice(0, 7) === m.month; });
     if (marks.length) svg += '<path d="M' + (x - 4) + ' 7 l8 0 -4 7 z" fill="currentColor"><title>Recorded trim: ' + marks.join(', ') + '</title></path>';
-    svg += '<text x="' + x + '" y="148" text-anchor="middle" fill="currentColor" font-size="10">' + m.month.slice(2) + '</text>';
+    // "Sep '26", not "26-09" (which reads as a day-month date).
+    var axis = new Date(Date.UTC(+m.month.slice(0, 4), +m.month.slice(5, 7) - 1, 15)).toLocaleString('en-US', {month: 'short', timeZone: 'UTC'}) + " '" + m.month.slice(2, 4);
+    svg += '<text x="' + x + '" y="148" text-anchor="middle" fill="currentColor" font-size="10">' + esc(axis) + '</text>';
   });
   svg += '</svg>';
   var first = months[0], latest = months[months.length - 1];
