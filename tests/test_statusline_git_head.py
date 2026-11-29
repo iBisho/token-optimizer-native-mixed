@@ -37,7 +37,7 @@ def _root(tmp_path):
 
 def _write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
+    path.write_bytes(text.encode("utf-8"))  # LF as written; newline= needs 3.10
 
 
 def _repo(root, head="ref: refs/heads/main\n", loose=True, config="[core]\n\tbare = false\n"):

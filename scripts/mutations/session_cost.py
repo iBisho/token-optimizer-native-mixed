@@ -32,6 +32,6 @@ MUTATIONS = [
     ("skill tells Claude to run a session-cost command that does not exist",
      [ENTRY],
      SKILL,
-     [("\"$PY\" \"$MEASURE_PY\" session-cost <the user's words> --json",
-       "\"$PY\" \"$MEASURE_PY\" session-costs <the user's words> --json")]),
+     [("bash \"$TO_LAUNCHER\" \"$MEASURE_PY\" session-cost <the user's words> --json",
+       "bash \"$TO_LAUNCHER\" \"$MEASURE_PY\" session-costs <the user's words> --json")]),
 ]

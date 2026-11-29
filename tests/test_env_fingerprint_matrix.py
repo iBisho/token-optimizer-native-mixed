@@ -548,8 +548,8 @@ def test_quick_command_end_to_end_in_a_claude_bash_tool(machine):
     transcript = transcript_for(machine, h, project)
     write_transcript(transcript, project)
     md = (REPO / "commands" / "quick.md").read_text(encoding="utf-8")
-    end_marker = '[ -f "$TO_LAUNCHER" ] || TO_LAUNCHER=""'
-    script = md[md.index('MEASURE_PY=""; TO_LAUNCHER'):md.index(end_marker) + len(end_marker)] + "\n"
+    end_marker = 'Is Token Optimizer installed?"; exit 1; fi'
+    script = md[md.index('TO_ROOT="${CLAUDE_PLUGIN_ROOT}"'):md.index(end_marker) + len(end_marker)] + "\n"
     script += 'bash "$TO_LAUNCHER" "$MEASURE_PY" quick --json\n'
     proc = subprocess.run(["bash", "-c", script], env=env, cwd=str(project), capture_output=True,
                           text=True, timeout=120)
