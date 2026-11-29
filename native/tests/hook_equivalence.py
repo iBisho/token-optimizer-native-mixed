@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parents[2]
 PROBE = '''import json, os, sys
 out = os.environ["PROBE_OUT"]
 keys = ("PYTHONUTF8", "PYTHONIOENCODING", "TOKEN_OPTIMIZER_RUNTIME", "CLAUDE_PLUGIN_ROOT",
-        "PYTHONPYCACHEPREFIX", "TOKEN_OPTIMIZER_HOOK_PARENT_PID")
+        "PYTHONPYCACHEPREFIX", "TOKEN_OPTIMIZER_HOOK_PARENT_PID", "TOKEN_OPTIMIZER_HOOK_PARENT_START")
 with open(out, "w", encoding="utf-8") as f:
     json.dump({"argv": sys.argv[1:], "stdin": sys.stdin.read(),
                "env": {k: os.environ.get(k) for k in keys}}, f)

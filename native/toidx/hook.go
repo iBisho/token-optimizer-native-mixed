@@ -605,6 +605,10 @@ func bytecodePrefix(pluginRoot string) string {
 }
 
 func setEnv(env []string, key, value string) []string {
+	return append(unsetEnv(env, key), key+"="+value)
+}
+
+func unsetEnv(env []string, key string) []string {
 	out := env[:0:0]
 	for _, kv := range env {
 		k, _, _ := strings.Cut(kv, "=")
@@ -613,7 +617,7 @@ func setEnv(env []string, key, value string) []string {
 		}
 		out = append(out, kv)
 	}
-	return append(out, key+"="+value)
+	return out
 }
 
 func pathParts(p string) []string {
@@ -723,6 +727,8 @@ func planHook(runPy, scriptRel string, scriptArgs []string) hookPlan {
 	st := pyStem(scriptPath)
 	if st == "stop_runner" || (len(scriptArgs) > 0 && scriptArgs[0] == "session-end-flush") {
 		env = setEnv(env, "TOKEN_OPTIMIZER_HOOK_PARENT_PID", strconv.Itoa(os.Getppid()))
+		// run.py drops an inherited start stamp; it sets one only on POSIX.
+		env = unsetEnv(env, "TOKEN_OPTIMIZER_HOOK_PARENT_START")
 	}
 	if stale {
 		env = setEnv(env, "CLAUDE_PLUGIN_ROOT", rootResolved)
