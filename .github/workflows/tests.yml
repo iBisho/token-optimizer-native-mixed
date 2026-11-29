@@ -37,7 +37,7 @@ jobs:
       # Hosted Windows runners start processes slowly and unevenly; the hook
       # latency test (tests/test_hook_latency_budget.py) fails there now and
       # then upstream too (e.g. edit p50 0.367 s vs 0.350 s). Give it 3x.
-      TOKEN_OPTIMIZER_LATENCY_SLACK: ${{ runner.os == 'Windows' && '3.0' || '2.0' }}
+      TOKEN_OPTIMIZER_LATENCY_SLACK: ${{ matrix.os == 'windows-latest' && '3.0' || '2.0' }}
     defaults:
       run:
         shell: bash
