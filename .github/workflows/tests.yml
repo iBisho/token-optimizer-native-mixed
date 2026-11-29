@@ -53,11 +53,11 @@ jobs:
       # Fork: every core runs tests (whole files per worker); the files in
       # tests/conftest.py SERIAL_FILES time real processes and run alone after.
       - name: Run tests (parallel)
-        run: python -m pytest tests/ -q -rs -n auto --dist loadfile -m "not serial" --ignore-glob='tests/test_measure_split_lane*.py' --junitxml=junit/parallel.xml
+        run: python -m pytest tests/ -q -rs -n auto --dist loadfile -m "not serial" --junitxml=junit/parallel.xml
       - name: Run timing-sensitive tests (serial)
         if: success() || failure()
         # Exit 5 = this shard holds none of them.
-        run: python -m pytest tests/ -q -rs -m serial --ignore-glob='tests/test_measure_split_lane*.py' --junitxml=junit/serial.xml || [ $? -eq 5 ]
+        run: python -m pytest tests/ -q -rs -m serial --junitxml=junit/serial.xml || [ $? -eq 5 ]
       # Per-test seconds; scripts/shard_weights.py turns them into tests/shard_weights.json.
       - uses: actions/upload-artifact@v7
         if: success() || failure()
