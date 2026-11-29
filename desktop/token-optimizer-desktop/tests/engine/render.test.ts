@@ -211,7 +211,7 @@ test('a new pose fades in over the old one, which stays beneath until the fade i
   expect((await clawds()).length).toBe(1)
 })
 
-test('watching, Clawd has a hidden look toward the band, shown while the pointer is anywhere on it', async ($, on) => {
+test('watching, pointing at the band pops up no second Clawd: the desktop draws a hidden picture as a floating card (#367)', async ($, on) => {
   const w = stub(on)
   await $.session.start(START)
   await w.clock.settle() // the status read runs just after the start
@@ -219,9 +219,7 @@ test('watching, Clawd has a hidden look toward the band, shown while the pointer
   await w.clock.advance(5000) // past the wake-up
   await w.clock.settle()
   const looks = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt === 'Clawd: watching your pointer')
-  // One look: the desktop reveals within the band's keyed Box, not across separate hover groups.
-  expect(looks.length).toBe(1)
-  expect(looks.every(s => !String(s.props.source).includes('attributeName="opacity"'))).toBe(true)
+  expect(looks).toEqual([])
 })
 
 test('a compaction the band watched counts at once, before the transcript or Token Optimizer catch up', async ($, on) => {
@@ -386,4 +384,17 @@ test('a delayed initial session read does not publish after another session star
   expect(w.written.session!.length).toBeGreaterThan(0)
   expect((w.written.session!.at(-1) as { sessionId: string }).sessionId).toBe('sess-2')
   expect(w.written.session!.every(s => (s as { sessionId: string }).sessionId === 'sess-2')).toBe(true)
+})
+
+test('a narrow window wraps whole marks onto a second line, never a word inside a mark (#356)', async ($, on) => {
+  const w = stub(on)
+  await $.session.start(START)
+  await w.clock.settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const boxes = (await ui.findAll({ type: 'Box' })) as unknown as { key?: string; props: Record<string, unknown> }[]
+  const marks = boxes.filter(b => String(b.key ?? b.props.key ?? '').startsWith('mark-'))
+  expect(marks.length).toBe(5)
+  for (const m of marks) expect(m.props.flexShrink).toBe(0)
+  const row = boxes.find(b => b.props.columnGap === 3 && b.props.flexWrap !== undefined)
+  expect(row?.props.flexWrap).toBe('wrap')
 })

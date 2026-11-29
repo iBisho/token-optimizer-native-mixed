@@ -1,6 +1,6 @@
 import type { Elements } from 'claude-code'
 import { dashboardStatus } from './actions.ts'
-import { LIGHT, type Gaze, type Palette } from './clawd.ts'
+import { LIGHT, type Palette } from './clawd.ts'
 import type { Snapshot } from './contracts.ts'
 import { savingsRetryNote, type FormatOptions } from './format.ts'
 import { ICON_ALT, iconSvg, type IconName } from './icons.ts'
@@ -9,11 +9,11 @@ import { cards, marks, row, savingsPill, type Card, type Mark, type MarkTone, ty
 import { slimSide } from './size.ts'
 
 export type Desktop = Elements['desktop']
-type Tones = { good: string; caution: string; bad: string; cold: string; ink: string; track: string; card: string; line: string; goodSoft: string }
+type Tones = { good: string; caution: string; bad: string; cold: string; ink: string; track: string; card: string; line: string }
 
 /** The design page's tone colours (light; each picture follows dark mode itself, see DARK_STYLE). */
 export function tonesFor(p: Palette): Tones {
-  return { good: '#2f9e55', goodSoft: '#e2f3e9', caution: '#c98a1b', bad: p.bad, cold: p.cold, ink: p.ink, track: '#d9d6cd', card: p.card, line: '#e2dfd6' }
+  return { good: '#2f9e55', caution: '#c98a1b', bad: p.bad, cold: p.cold, ink: p.ink, track: '#d9d6cd', card: p.card, line: '#e2dfd6' }
 }
 
 // ---- drawing ----
@@ -58,9 +58,10 @@ function toneColor(tone: MarkTone, t: Tones): string {
   return tone === 'none' ? t.track : t[tone]
 }
 
-function runsOf(D: Desktop, runs: Run[], t: Tones) {
+/** `inCard`: a loss keeps its bold but takes the card's own text colour, since the app paints the card's fill. */
+function runsOf(D: Desktop, runs: Run[], t: Tones, inCard = false) {
   const { Text } = D
-  return runs.map(r => (r.lose ? <Text bold color={t.bad}>{r.text}</Text> : r.strong ? <Text bold>{r.text}</Text> : r.text))
+  return runs.map(r => (r.lose ? <Text bold color={inCard ? undefined : t.bad}>{r.text}</Text> : r.strong ? <Text bold>{r.text}</Text> : r.text))
 }
 
 function icon(D: Desktop, name: IconName, color: string, alt?: string) {
@@ -74,6 +75,8 @@ export type Model = {
   snap: Snapshot
   tones: Tones
   sheetOpen: boolean
+  /** The marks' hover cards; off, the marks are plain (the engine has no hover delay, so this is the only way to quiet them). */
+  hoverCards?: boolean
   savingsReason: string | null
   keepwarmNote: string | null
   savingsComputedAt: number | null
@@ -82,8 +85,6 @@ export type Model = {
   canWarm: boolean
   /** Clawd's pictures, bottom first: the previous pose stays beneath a new one while it fades in. */
   clawd: ClawdLayer[]
-  /** While watching: one picture per look, each shown while the pointer is over its part of the band. */
-  gazes: (ClawdLayer & { gaze: Gaze })[]
 }
 
 export type ClawdLayer = { key: string; source: string; alt: string }
@@ -91,22 +92,25 @@ export type Handlers = { act: (id: ActionId) => void; dashboard: () => void; det
 
 /** The green savings chip right after the sentence: the shared headline's own words, a press opens the dashboard like `Dashboard ↗` does. */
 function savingsChip(D: Desktop, pill: SavingsPill, t: Tones, on: Handlers) {
-  const { Box, Button } = D
+  const { Box, Button, Text } = D
   return (
-    <Box flexDirection="row" alignItems="center" columnGap={1} flexShrink={0} paddingX={1} borderStyle="round" borderColor={t.good} backgroundColor={t.goodSoft}>
+    <Box flexDirection="row" alignItems="center" columnGap={1} flexShrink={1} paddingX={1} borderStyle="round" borderColor={t.good}>
       {icon(D, 'saved', t.good)}
-      <Button key="savings-pill" plain label={`${pill.text} ↗`} onPress={() => on.dashboard()} />
+      {/* In a narrow window the words wrap inside the outline instead of running off the edge (#356). */}
+      <Button key="savings-pill" plain label={`${pill.text} ↗`} onPress={() => on.dashboard()}>
+        <Text wrap="wrap">{`${pill.text} ↗`}</Text>
+      </Button>
     </Box>
   )
 }
 
-/** The five marks with their hover cards: one line, never wrapped, in both sizes. `Dashboard ↗` caps the row; `status` is the slim band's dashboard progress, which has no sentence line to carry it. */
+/** The five marks with their hover cards: one line while it fits; in a narrow window whole marks move to a second line, a mark never breaks (#356). A second-line mark's card opens over the first line while pointed at. `Dashboard ↗` caps the row; `status` is the slim band's dashboard progress, which has no sentence line to carry it. */
 function markRow(D: Desktop, markList: Mark[], cardList: Card[], t: Tones, on: Handlers, status: string | null = null) {
   const { Box, Text, Svg, Button } = D
   return (
-    <Box flexDirection="row" flexWrap="nowrap" columnGap={3}>
+    <Box flexDirection="row" flexWrap="wrap" columnGap={3} rowGap={1}>
       {markList.map((mark, i) => (
-        <Box key={`mark-${mark.id}`} position="relative" flexDirection="row" alignItems="center" columnGap={1}>
+        <Box key={`mark-${mark.id}`} position="relative" flexDirection="row" alignItems="center" columnGap={1} flexShrink={0}>
           <Svg source={markSvg(mark, t)} alt={mark.alt} width={20} height={20} />
           <Text bold>{mark.value}</Text>
           {/* Always labelled: without the word, nobody knows which number is which. */}
@@ -146,17 +150,16 @@ function cardBox(D: Desktop, card: Card, index: number, t: Tones, on: Handlers) 
       width={44}
       paddingX={1}
       borderStyle="round"
-      borderColor={t.line}
-      backgroundColor={t.card}
     >
+      {/* The desktop draws a hover card as its own floating surface in the app's theme, so the words keep the app's text colour: a fixed fill or fixed ink came out white on white, then dark on dark (#367). */}
       <Text bold>{card.title}</Text>
       <Text wrap="wrap">
         <Text bold>What it means: </Text>
-        {runsOf(D, card.means, t)}
+        {runsOf(D, card.means, t, true)}
       </Text>
       <Text wrap="wrap">
         <Text bold>What to do: </Text>
-        {runsOf(D, card.todo, t)}
+        {runsOf(D, card.todo, t, true)}
       </Text>
       {card.actions.length > 0 ? (
         <Box flexDirection="row" columnGap={1} marginTop={1}>
@@ -224,13 +227,13 @@ export function drawBand(D: Desktop, m: Model, on: Handlers, timeOpts: FormatOpt
   const { snap, tones: t } = m
   const say = sentence(snap, timeOpts)
   const markList = marks(snap, timeOpts)
-  const cardList = cards(snap, timeOpts)
+  const cardList = m.hoverCards === false ? [] : cards(snap, timeOpts)
   const pill = savingsPill(snap, say, 'full')
   // The artifact's layout: Clawd and his arrow beside the sentence and the marks; the
   // unfolded row under all of it, from Clawd's left edge.
   return (
     // Keyed: the whole band is one hover zone (the desktop reveals within a keyed Box,
-    // not across separate hover groups), so a pointer anywhere on it wakes Clawd to look.
+    // not across separate hover groups), so a pointer anywhere on it reveals a mark's card.
     <Box key="band" flexDirection="column" paddingX={1} rowGap={1}>
       <Box flexDirection="row" alignItems="center" columnGap={2}>
         <Box flexDirection="row" alignItems="center" columnGap={1} flexShrink={0}>
@@ -242,13 +245,6 @@ export function drawBand(D: Desktop, m: Model, on: Handlers, timeOpts: FormatOpt
               <Box key={c.key} {...(i === 0 ? {} : { position: 'absolute' as const, top: 0, left: 0 })}>
                 {/* Not isInteractive: the desktop reloads an interactive picture on every redraw (a blank frame); a plain one keeps its animation. */}
                 <Svg source={c.source} alt={c.alt} width={72} height={57} />
-              </Box>
-            ))}
-            {/* Hover can reveal but not move: his look toward the band is its own picture, drawn hidden over him. */}
-            {m.gazes.map(g => (
-              // No key of its own: a keyed Box drawn hidden is a hover zone nobody can point at.
-              <Box position="absolute" top={0} left={0} display="none" hover={{ display: 'flex' }}>
-                <Svg source={g.source} alt={g.alt} width={72} height={57} />
               </Box>
             ))}
           </Box>
@@ -265,7 +261,7 @@ export function drawBand(D: Desktop, m: Model, on: Handlers, timeOpts: FormatOpt
         </Box>
         <Box flexDirection="column" flexGrow={1} flexShrink={1} rowGap={1}>
           <Box flexDirection="row" alignItems="center" justifyContent="space-between" columnGap={2}>
-            <Box flexDirection="row" alignItems="center" columnGap={1} flexShrink={1}>
+            <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={1} rowGap={1} flexShrink={1}>
               <Text bold>Token Optimizer</Text>
               {icon(D, say.icon, toneColor(say.tone, t))}
               <Text wrap="wrap">{runsOf(D, say.runs, t)}</Text>
@@ -273,7 +269,7 @@ export function drawBand(D: Desktop, m: Model, on: Handlers, timeOpts: FormatOpt
             </Box>
             {say.action ? <Button key="action" variant="primary" label={say.action.label} onPress={() => on.act(say.action!.id)} /> : ''}
           </Box>
-          {/* One line, never wrapped: a wrapped mark's card would open over the marks above it. */}
+          {/* One line while it fits; narrow, whole marks wrap (see markRow). */}
           {markRow(D, markList, cardList, t, on)}
         </Box>
       </Box>
@@ -290,19 +286,14 @@ export function drawSlim(D: Desktop, m: Model, on: Handlers, timeOpts: FormatOpt
   const side = slimSide(say)
   const pill = side.kind === 'none' ? savingsPill(snap, say, 'slim') : null
   return (
-    // Keyed like the full band: the same one hover zone, so pointing still wakes Clawd's look.
+    // Keyed like the full band: the same one hover zone for the marks' cards.
     <Box key="band" flexDirection="column" paddingX={1} rowGap={1}>
     <Box flexDirection="row" flexWrap="nowrap" alignItems="center" columnGap={2}>
-      {/* The same layered pictures as the full band (same poses, fades, gaze layers), just small. */}
+      {/* The same layered pictures as the full band (same poses and fades), just small. */}
       <Box position="relative" flexShrink={0}>
         {m.clawd.map((c, i) => (
           <Box key={c.key} {...(i === 0 ? {} : { position: 'absolute' as const, top: 0, left: 0 })}>
             <Svg source={c.source} alt={c.alt} width={24} height={19} />
-          </Box>
-        ))}
-        {m.gazes.map(g => (
-          <Box position="absolute" top={0} left={0} display="none" hover={{ display: 'flex' }}>
-            <Svg source={g.source} alt={g.alt} width={24} height={19} />
           </Box>
         ))}
       </Box>
@@ -312,7 +303,7 @@ export function drawSlim(D: Desktop, m: Model, on: Handlers, timeOpts: FormatOpt
         <Button key="size" label="+" onPress={() => on.size()} />
       </Box>
       <Box flexGrow={1} flexShrink={1}>
-        {markRow(D, marks(snap, timeOpts), cards(snap, timeOpts), t, on, (snap.busy === 'warming' ? 'Keeping the cache warm.' : dashboardStatus(snap.busy, snap.note)))}
+        {markRow(D, marks(snap, timeOpts), m.hoverCards === false ? [] : cards(snap, timeOpts), t, on, (snap.busy === 'warming' ? 'Keeping the cache warm.' : dashboardStatus(snap.busy, snap.note)))}
       </Box>
       {side.kind === 'action' ? (
         <Box flexDirection="row" alignItems="center" columnGap={1} flexShrink={0}>
