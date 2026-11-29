@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 from contextlib import contextmanager
 import importlib.util
+import json
 import os
 from pathlib import Path
 import re
@@ -91,28 +92,59 @@ def isolated_measure(path=None, *, name='measure', env=None):
         sys.path[:] = search
 
 
-@lru_cache(maxsize=1)
-def _tool():
-    path = REPO / 'scripts/measure_split.py'
-    spec = importlib.util.spec_from_file_location('_measure_split_tool', path)
-    tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tool)
-    return tool
+# Each moved definition's owner module and definition-time signature, recorded
+# when measure.py was split into the _measure providers (upstream's split).
+MANIFEST = Path(__file__).resolve().with_name('measure_split_manifest.json')
+DEFINITION = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+
+
+def read_manifest(path=MANIFEST):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def resolve_symbol(scripts, name):
+    """The file holding ``name``'s implementation: measure.py or its provider."""
+    scripts = Path(scripts)
+    facade = scripts / 'measure.py'
+    if name == '__main__':
+        moved = _dispatch_moved(facade, facade.stat().st_mtime_ns, facade.stat().st_size)
+        return scripts / '_measure/cli.py' if moved else facade
+    if name in _definition_names(facade, facade.stat().st_mtime_ns, facade.stat().st_size):
+        return facade
+    owner = next(s['module'] for s in read_manifest()['symbols'] if s['name'] == name)
+    path = scripts / '_measure' / (owner + '.py')
+    if name not in _definition_names(path, path.stat().st_mtime_ns, path.stat().st_size):
+        raise ValueError(f'{name}: missing implementation in {path}')
+    return path
+
+
+@lru_cache(maxsize=64)
+def _definition_names(path, mtime_ns, size):
+    return frozenset(n.name for n in ast.parse(path.read_text(encoding='utf-8')).body
+                     if isinstance(n, DEFINITION))
+
+
+@lru_cache(maxsize=32)
+def _dispatch_moved(path, mtime_ns, size):
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    guard = next(n for n in tree.body if isinstance(n, ast.If) and ast.unparse(n.test) == "__name__ == '__main__'")
+    return (len(guard.body) == 1 and isinstance(guard.body[0], ast.Expr)
+            and isinstance(guard.body[0].value, ast.Call)
+            and ast.unparse(guard.body[0].value.func) == "_measure_providers['cli'].main")
 
 
 def source_path(name, path=None):
-    return _tool().resolve_symbol(Path(path or SCRIPTS / 'measure.py').parent, name)
+    return resolve_symbol(Path(path or SCRIPTS / 'measure.py').parent, name)
 
 
 def definition_nodes(names, namespace, path=None):
     """Compile actual moved bodies with the same facade seam and fake globals."""
-    tool = _tool()
-    manifest = {row['name']: row for row in tool.read_manifest()['symbols']}
+    manifest = {row['name']: row for row in read_manifest()['symbols']}
     nodes = []
     for name in names:
         origin = source_path(name, path)
         node = next(n for n in ast.parse(origin.read_text(encoding='utf-8')).body
-                    if isinstance(n, tool.DEFINITION) and n.name == name)
+                    if isinstance(n, DEFINITION) and n.name == name)
         if origin.name != 'measure.py':
             original = ast.parse(manifest[name]['signature'] + '\n    pass').body[0]
             if hasattr(node, 'args'):
@@ -265,7 +297,7 @@ def _definition_spans(source):
     Spans, not the tree: an AST of the whole 66k-line view is large to keep."""
     spans = {}
     for node in ast.parse(source).body:
-        if isinstance(node, _tool().DEFINITION) and node.name not in spans:
+        if isinstance(node, DEFINITION) and node.name not in spans:
             spans[node.name] = (min([node.lineno] + [d.lineno for d in node.decorator_list]), node.end_lineno)
     return spans
 
@@ -282,7 +314,7 @@ _VIEW_LIMIT = 4
 def _view_key(path):
     import hashlib
     digest = hashlib.sha256()
-    for file in (path, *sorted((path.parent / '_measure').glob('*.py')), Path(_tool().MANIFEST)):
+    for file in (path, *sorted((path.parent / '_measure').glob('*.py')), MANIFEST):
         digest.update(str(file).encode('utf-8') + b'\0')
         try:
             digest.update(file.read_bytes())
@@ -313,10 +345,9 @@ def measure_source(path=None):
 
 def _build_measure_source(path):
     source = path.read_text(encoding='utf-8')
-    tool = _tool()
     # Each provider is read and parsed once per build, not once per symbol.
     provider_spans = {}
-    records = {row['name']: row for row in tool.read_manifest()['symbols']}
+    records = {row['name']: row for row in read_manifest()['symbols']}
     lines = source.splitlines(keepends=True)
     changes = []
     for node in ast.parse(source).body:
@@ -336,7 +367,7 @@ def _build_measure_source(path):
             body = origin.read_text(encoding='utf-8')
             spans = {}
             for n in ast.parse(body).body:
-                if isinstance(n, tool.DEFINITION) and n.name not in spans:
+                if isinstance(n, DEFINITION) and n.name not in spans:
                     spans[n.name] = (n.lineno, n.end_lineno)
             provider_spans[origin] = (body.splitlines(), spans)
         body_lines, spans = provider_spans[origin]

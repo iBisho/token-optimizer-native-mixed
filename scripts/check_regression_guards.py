@@ -191,7 +191,7 @@ def resolve_targets(root: Path, relpath, edits):
             target, old, new = edit.get('file', relpath), edit['old'], edit['new']
             if edit.get('symbol'):
                 if _SPLIT_RESOLVER is None:
-                    spec = importlib.util.spec_from_file_location('_guard_measure_split', Path(__file__).with_name('measure_split.py'))
+                    spec = importlib.util.spec_from_file_location('_guard_measure_split', REPO / 'tests' / 'helpers' / 'measure_split.py')
                     _SPLIT_RESOLVER = importlib.util.module_from_spec(spec)
                     spec.loader.exec_module(_SPLIT_RESOLVER)
                 try:

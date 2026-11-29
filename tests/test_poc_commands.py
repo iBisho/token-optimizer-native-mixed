@@ -27,7 +27,6 @@ NEW_MODULES = (
 
 REGISTRATION_LISTS = (
     "hooks/module_runner.py",
-    "scripts/check_measure_split_payload.py",
     "skills/token-optimizer/scripts/_measure/__init__.py",
     "skills/token-optimizer/scripts/cloud_kit.py",
 )

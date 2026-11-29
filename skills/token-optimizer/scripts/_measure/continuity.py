@@ -4265,9 +4265,8 @@ def keyword_relevance_score(text, checkpoint_path):
     # topic. Only the PROMPT side of keyword_relevance_score drops them: a prompt such as
     # "would this benchmark spend our tokens" must not match an unrelated checkpoint on
     # "this"/"would" alone. Content words ("tokens", "build", "test") are deliberately absent.
-    # Lives inside this function: this provider must stay definitions-only
-    # (scripts/check_measure_split.py) and the measure.py facade may not grow
-    # (scripts/check_file_size.py).
+    # Lives inside this function: this provider holds definitions only (module
+    # state belongs to the measure.py facade).
     _PROMPT_FUNCTION_WORDS = frozenset({
         # English
         "this", "that", "these", "those", "them", "they", "their", "theirs", "there",

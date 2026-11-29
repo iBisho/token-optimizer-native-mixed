@@ -1,8 +1,4 @@
-"""Characterization of the facade contract, on unsplit and canary trees."""
-import inspect
-import json
-import runpy
-import importlib.util
+"""Characterization of the facade contract between measure.py and its providers."""
 import sys
 import os
 from contextlib import contextmanager
@@ -46,7 +42,7 @@ def test_same_domain_and_cross_domain_price_patch_and_undo(m, monkeypatch, tmp_p
         assert result['current_cost'] == 17.25
         assert fake.call_count == 2
         fake.reset_mock()
-        savings_consumer = _moved_consumer('_cost_per_session', 'savings', tmp_path)
+        savings_consumer = _moved_consumer('_cost_per_session', 'savings')
         assert savings_consumer(1, 0, 0, 0, {}, 'anthropic') == 17.25
         assert fake.call_count == 1
     assert m._get_model_cost is original
@@ -139,8 +135,8 @@ def test_source_extracted_body_uses_supplied_namespace(tmp_path):
 
 
 def test_all_frozen_exports_remain_reachable(m):
-    manifest = json.loads((REPO / 'scripts/measure_split_manifest.json').read_text())
-    for row in manifest['symbols']:
+    from helpers.measure_split import read_manifest
+    for row in read_manifest()['symbols']:
         assert hasattr(m, row['name']), row['name']
     assert sys.modules['measure'] is m
 
@@ -157,29 +153,15 @@ def test_bypass_negative_control_breaks_live_lookup(m, monkeypatch):
         assert captured('anything', m.PRICING_TIERS['anthropic']['claude_models']) == 'fixture-model'
 
 
-def _moved_consumer(name, domain, tmp_path):
-    """Exercise future lane consumers through ordinary provider loading."""
-    if sys.version_info < (3, 11):
-        pytest.skip('offline mover requires Python 3.11+')
-    from helpers.measure_split import measure_source
-    sys.path.insert(0, str(REPO / 'scripts'))
-    import measure_split
-    body, _ = measure_split.extract_definition(measure_source(Path(sys.modules['measure'].__file__)), name, domain)
-    path = tmp_path / (name + '_provider.py')
-    path.write_text('from _measure import _compat\n' + body, encoding='utf-8')
-    # Real providers live inside the _measure package, so give the extracted body
-    # that parent: sibling imports (`from . import mod_fresh_booking`) must resolve.
-    spec = importlib.util.spec_from_file_location('_measure.' + name + '_provider', path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    from _measure import _compat
-    original = getattr(sys.modules['measure'], name)
-    return _compat.bind(getattr(module, name), original.__module__,
-                        defaults=original.__defaults__, kwdefaults=original.__kwdefaults__)
+def _moved_consumer(name, domain):
+    """The facade binding of a definition that lives in the ``domain`` provider."""
+    from helpers.measure_split import source_path
+    assert source_path(name).name == domain + '.py'
+    return getattr(sys.modules['measure'], name)
 
 
 def test_moved_savings_consumer_uses_patched_connection(m, tmp_path, monkeypatch):
-    consumer = _moved_consumer('_get_savings_summary', 'savings', tmp_path)
+    consumer = _moved_consumer('_get_savings_summary', 'savings')
     class Cursor:
         def __iter__(self):
             return iter([])
@@ -212,13 +194,13 @@ def test_rebinding_database_redirects_the_next_connection(m, tmp_path, monkeypat
 
 
 def test_transformed_consumers_use_replaced_subprocess_and_datetime(m, tmp_path, monkeypatch):
-    child = _moved_consumer('_run_script_child', 'runtime', tmp_path)
+    child = _moved_consumer('_run_script_child', 'runtime')
     runner = Mock(return_value='child-sentinel')
     monkeypatch.setattr(m, 'subprocess', SimpleNamespace(run=runner))
     monkeypatch.setattr(m, '_windows_stdio_kwargs', lambda: {})
     assert child('fixture.py', ['value']) == 'child-sentinel'
     assert runner.call_count == 1
-    parse = _moved_consumer('_parse_iso_process_datetime', 'daemon', tmp_path)
+    parse = _moved_consumer('_parse_iso_process_datetime', 'daemon')
     from datetime import datetime
     clock = SimpleNamespace(fromisoformat=Mock(return_value=datetime(2026, 1, 1)),
                             now=Mock(return_value=datetime(2026, 1, 1, 0, 1)))
@@ -268,3 +250,65 @@ def test_fresh_provider_defaults_survive_environment_a_b_a(tmp_path, monkeypatch
             sys.modules.pop('measure', None)
         else:
             sys.modules['measure'] = previous
+
+
+def test_source_resolver_finds_both_provider_and_retained_definitions():
+    from helpers.measure_split import resolve_symbol
+    root = REPO / 'skills/token-optimizer/scripts'
+    assert resolve_symbol(root, '_safe_int').name == 'runtime.py'
+    assert resolve_symbol(root, '_normalize_model_name').name == 'sessions.py'
+    assert resolve_symbol(root, '_redirect_bytecode_out_of_repo').name == 'measure.py'
+
+
+def test_inspection_view_preserves_literals_and_resolves_fstrings_and_lambdas():
+    from helpers.measure_split import _inspection_text
+    source = '''def work():
+    _measure_facade = _compat.facade()
+    return f"{_measure_facade.VALUE}", "_measure_facade.VALUE", lambda: ((_measure_facade := _compat.facade()), _measure_facade.VALUE)[1], _measure_facade.__dict__.get("VALUE")
+'''
+    resolved = _inspection_text(source)
+    assert 'f"{VALUE}"' in resolved
+    assert '"_measure_facade.VALUE"' in resolved
+    assert 'lambda: VALUE' in resolved
+    assert 'globals().get("VALUE")' in resolved
+
+
+def test_collection_helper_keeps_try_star_optional(monkeypatch):
+    import ast
+    from helpers.measure_split import _inspection_text
+    monkeypatch.delattr(ast, 'TryStar', raising=False)
+    source = ('try:\n    pass\nexcept ValueError as _measure_exception_0:\n'
+              '    _measure_facade.exc = _measure_exception_0\n'
+              '    try:\n        result = str(_measure_facade.exc)\n'
+              '    finally:\n        _measure_facade.exc = None\n        del _measure_facade.exc\n')
+    restored = _inspection_text(source)
+    assert 'except ValueError as exc:' in restored
+    assert '_measure_exception_' not in restored
+
+
+@pytest.mark.parametrize('builtins_value', [{}, __import__('builtins')])
+def test_missing_global_keeps_native_name_error_contract(builtins_value, monkeypatch):
+    scripts = REPO / 'skills/token-optimizer/scripts'
+    monkeypatch.syspath_prepend(str(scripts))
+    from _measure._compat import read_global
+    module = SimpleNamespace(__builtins__=builtins_value)
+    with pytest.raises(NameError) as actual:
+        read_global(module, '__to_missing_global__')
+    assert str(actual.value) == "name '__to_missing_global__' is not defined"
+    try:
+        eval('__to_missing_global__', {})
+    except NameError as native:
+        assert getattr(actual.value, 'name', None) == getattr(native, 'name', None)
+    assert actual.value.__suppress_context__ is True
+    assert actual.value.__cause__ is None
+    module.__to_missing_global__ = 'restored'
+    assert read_global(module, '__to_missing_global__') == 'restored'
+
+
+def test_global_lookup_keeps_builtin_fallback_and_shadowing(monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / 'skills/token-optimizer/scripts'))
+    from _measure._compat import read_global
+    module = SimpleNamespace()
+    assert read_global(module, 'len') is len
+    module.len = 'shadow'
+    assert read_global(module, 'len') == 'shadow'

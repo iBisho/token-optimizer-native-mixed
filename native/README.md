@@ -333,8 +333,10 @@ Packaging (Claude Code only):
   `file-size.yml` line limit (and `scripts/check_file_size.py`,
   `.file-size-allow`) is removed.
 - `scripts/refresh_prices.py`: writes only `prices.json`.
-- `scripts/check_measure_split_payload.py`: lists the two new `_measure`
-  modules.
+- Removed: upstream's `measure.py` split tooling (`scripts/measure_split*`,
+  `scripts/check_measure_split*.py`, `scripts/split_lanes/`,
+  `scripts/split_verify/` and the tests that exercised it). The symbol
+  resolver and manifest the tests still read live in `tests/helpers/`.
 
 ## Taking changes from upstream
 

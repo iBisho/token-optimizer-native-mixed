@@ -14,8 +14,6 @@ _DOC = 'https://code.claude.com/docs/en/agent-sdk/tool-search'
 
 def diagnose_tool_search(environ, settings, runtime='claude'):
     """Return an optional doctor (status, name, detail) tuple, without secrets."""
-    if runtime != 'claude':
-        return None
     if not isinstance(environ, Mapping):
         environ = {}
     settings_env = settings.get('env', {}) if isinstance(settings, dict) else {}
