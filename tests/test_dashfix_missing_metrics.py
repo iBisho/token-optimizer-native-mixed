@@ -40,7 +40,7 @@ def test_missing_memory_has_no_placeholder_bar():
     html = HTML.read_text()
     start = html.index('    var barsHtml = vals.map(')
     end = html.index("    document.getElementById('chart-bars')", start)
-    setup = "var vals=[10,0,20], barLabels=['A','Memory','B'], memoryExists=false, ctxWindow=100; function logBar(x){return x}; function fn(x){return String(x)};\n"
+    setup = "var vals=[10,0,20], barLabels=['A','Memory','B'], memoryExists=false, ctxWindow=100; function shareOf(x){return x}; function shareText(p){return p+'%'}; function esc(s){return s}; function fn(x){return String(x)};\n"
     rendered = subprocess.check_output(['node', '-e', setup + html[start:end] + 'console.log(barsHtml);'], text=True)
     assert 'Memory' not in rendered and '—' not in rendered
     assert 'A' in rendered and 'B' in rendered
