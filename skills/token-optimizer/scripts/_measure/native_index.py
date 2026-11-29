@@ -258,12 +258,15 @@ def warm_window(facade, days=30):
     try:
         if not enabled():
             return None
-        files = [Path(fp) for fp, _m, _p in facade._find_all_jsonl_files(days)]
-        files += [f for p in list(files) for f in (p.parent / p.stem / "subagents").glob("*.jsonl")]
-        # The native parsers build any missing projection themselves.
+        mains = [Path(fp) for fp, _m, _p in facade._find_all_jsonl_files(days)]
+        subs = [f for p in mains for f in (p.parent / p.stem / "subagents").glob("*.jsonl")]
+        files = mains + subs
+        # The native parsers build any missing projection themselves. One run
+        # for all three kinds; "counted" serves the counted engine's walks
+        # (parent transcripts as parents, sub-agent files as sidechains).
         from . import native_compute
-        native_compute.prepare_session(files)
-        native_compute.prepare_turns(files)
+        native_compute.prepare_batch(session=files, turns=files,
+                                     counted=[(p, False) for p in mains] + [(s, True) for s in subs])
         return len(files)
     except Exception:
         return None

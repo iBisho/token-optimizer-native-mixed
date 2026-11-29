@@ -9,6 +9,8 @@ package main
 //
 //	turns\t<path>\t<sidechain reason>
 //	session\t<path>\t<sidechain reason>\t<window start iso>\t<window end iso>
+//	product\t<path>\t
+//	counted\t<path>\t<"1" for a sub-agent transcript>   (counted.go)
 //
 // Each job yields one stdout line: a JSON header, a tab, then the result
 // JSON (or nothing). Header status is "ok", "fallback" (Python must compute
@@ -18,6 +20,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -461,7 +464,7 @@ func header(j computeJob, status string, extra obj) []byte {
 
 func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Parser) (line []byte) {
 	profName := map[string]string{"turns": "turns", "session": "session", "product": "product"}[j.kind]
-	if profName == "" {
+	if profName == "" && j.kind != "counted" {
 		return header(j, "fallback", obj{{"reason", jsonStr("unknown kind")}})
 	}
 	st, err := os.Stat(j.src)
@@ -476,6 +479,9 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 	if b, ok := cachedResult(j, size, mtime); ok {
 		h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
 		return append(append(h, '\t'), b...)
+	}
+	if j.kind == "counted" {
+		return computeCountedJob(j, size, mtime, p)
 	}
 	dir := filepath.Join(cacheDir, profName, fmt.Sprintf("v%d", formatVersion))
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -522,6 +528,33 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 			items[i] = jsonStr(n)
 		}
 		return header(j, "need_models", obj{{"models", encodeArr(items)}})
+	}
+	storeResult(j, size, mtime, result)
+	h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
+	return append(append(h, '\t'), result...)
+}
+
+// computeCountedJob runs the "counted" kind (counted.go) over the raw file:
+// exactly the bytes the stat described, and only while it still has that
+// size and mtime.
+func computeCountedJob(j computeJob, size, mtime int64, p *fastjson.Parser) (line []byte) {
+	defer func() {
+		if r := recover(); r != nil {
+			reason := fmt.Sprint(r)
+			if fe, ok := r.(fallbackErr); ok {
+				reason = fe.reason
+			}
+			line = header(j, "fallback", obj{{"reason", jsonStr(reason)}})
+		}
+	}()
+	f, err := os.Open(j.src)
+	if err != nil {
+		return header(j, "fallback", obj{{"reason", jsonStr("open")}})
+	}
+	defer f.Close()
+	result := computeCounted(io.LimitReader(f, size), j.reason == "1", p)
+	if st, err := os.Stat(j.src); err != nil || st.Size() != size || st.ModTime().UnixNano() != mtime {
+		return header(j, "fallback", obj{{"reason", jsonStr("changed")}})
 	}
 	storeResult(j, size, mtime, result)
 	h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})

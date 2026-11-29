@@ -54,7 +54,81 @@ _ARCHIVE_DETAIL_RX = re.compile(r"replaced (\S+) \(([\d,]+) chars")
 _POINTER_SIZE_RX = re.compile(r"\[Full result archived \((\d{1,3}(?:,\d{3})*|\d+) chars")
 
 
+# fork: one regen walks the same transcripts several times (one walk per
+# candidate event, then SessionScope indexes every sub-agent file). Results
+# come from the native "counted" kind when the regen prepared it
+# (native/toidx/counted.go, an exact port of walk and index_results), and are
+# kept in-process per (path, size, mtime_ns, sidechain). Off with
+# TOKEN_OPTIMIZER_NATIVE_INDEX=0; transcripts over transcript_stream's 96 MB
+# are read through its incremental index (which may still be catching up),
+# so they are never kept.
+_MEMO = {}
+_MEMO_MAX = 512
+
+
+def _stamp(path, sidechain):
+    import os
+    if os.environ.get("TOKEN_OPTIMIZER_NATIVE_INDEX", "1") == "0":
+        return None
+    try:
+        key = os.path.normcase(os.path.abspath(str(path)))
+        st = os.stat(key)
+    except (OSError, TypeError, ValueError):
+        return None
+    if st.st_size > transcript_stream.LARGE_BYTES:
+        return None
+    return (key, st.st_size, st.st_mtime_ns, bool(sidechain))
+
+
+def _remember(key, value):
+    if len(_MEMO) >= _MEMO_MAX:
+        _MEMO.pop(next(iter(_MEMO)))
+    _MEMO[key] = value
+
+
+def _native(stamp, path):
+    """Decoded native result for this exact file state, or None."""
+    key = stamp + ("native",)
+    if key in _MEMO:
+        return _MEMO[key]
+    try:
+        from . import native_compute
+        data = native_compute.counted(path, stamp[3])
+        if data is native_compute.MISS or not isinstance(data, dict):
+            return None
+        day = datetime.fromisoformat
+        out = {
+            "turns": [(day(ts), model, prompt, tuple(cache) if cache is not None else None)
+                      for ts, model, prompt, cache in data["turns"]],
+            "compacts": [day(ts) for ts in data["compacts"]],
+            "markers": None if data["markers"] is None else [
+                (day(ts) if ts is not None else None, tok) for ts, tok in data["markers"]],
+            "results": [(day(ts), tid, name, command, size) for ts, tid, name, command, size in data["results"]],
+        }
+    except Exception:
+        return None
+    _remember(key, out)
+    return out
+
+
 def walk(facade, path, collect_markers=None, sidechain=False):
+    """walk_transcript (below), from the native result or the in-process memo
+    when the file has not changed. Same lists, fresh copies."""
+    stamp = _stamp(path, sidechain)
+    if stamp is None:
+        return walk_transcript(facade, path, collect_markers, sidechain)
+    data = _native(stamp, path)
+    if data is not None and (not collect_markers or data["markers"] is not None):
+        return list(data["turns"]), list(data["compacts"]), list(data["markers"]) if collect_markers else []
+    key = stamp + ("walk", bool(collect_markers))
+    if key not in _MEMO:
+        turns, compacts, markers = walk_transcript(facade, path, collect_markers, sidechain)
+        _remember(key, (turns, compacts, markers))
+    turns, compacts, markers = _MEMO[key]
+    return list(turns), list(compacts), list(markers)
+
+
+def walk_transcript(facade, path, collect_markers=None, sidechain=False):
     """One pass over a transcript for the counted-cumulative engine.
 
     Returns (turns, compacts, markers):
@@ -179,6 +253,21 @@ def _texts(content):
 
 
 def index_results(path, sidechain):
+    """index_transcript_results (below), from the native result or the
+    in-process memo when the file has not changed. A fresh list."""
+    stamp = _stamp(path, sidechain)
+    if stamp is None:
+        return index_transcript_results(path, sidechain)
+    data = _native(stamp, path)
+    if data is not None:
+        return list(data["results"])
+    key = stamp + ("results",)
+    if key not in _MEMO:
+        _remember(key, index_transcript_results(path, sidechain))
+    return list(_MEMO[key])
+
+
+def index_transcript_results(path, sidechain):
     """Tool results in one transcript: [(utc-naive dt, tool_use_id, tool name,
     command or None, pointer original chars or None)]. Never raises."""
     uses, results = {}, []

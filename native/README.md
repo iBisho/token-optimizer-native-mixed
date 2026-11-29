@@ -234,6 +234,32 @@ cap was read and parsed five times. `detectors/__init__.py` now:
 with `TOKEN_OPTIMIZER_NATIVE_INDEX=0`). `tests/test_detect_cache.py` and
 `native/toidx/detect_test.go` cover it.
 
+### 8. Counted savings walks (`counted` compute kind)
+
+`_counted_window_summary` walks a session's transcript once per candidate
+event, and `counted_subagents.SessionScope` rolls each session up over its
+parent and every `subagents/agent-*.jsonl` (`index_results` on each, then a
+walk of the sub-agents that hold an event). `native/toidx/counted.go` ports
+`counted_subagents.walk` and `index_results` as the `counted` kind of
+`toidx compute`: one pass over the raw transcript yields both (they read most
+lines, so there is no projection; the result lives in the compute result
+cache). `native_index.warm_window` sends the `session`, `turns` and `counted`
+jobs of a regen in one binary run (main transcripts as parents, sub-agent
+files as sidechains).
+
+`walk` and `index_results` return the prepared result while the file is
+unchanged, else keep the Python result in-process per (path, size,
+`mtime_ns`, sidechain). Transcripts over 96 MB, read through upstream's
+incremental index (which may still be catching up), are never kept. Go falls
+back on what it does not reproduce exactly: timestamps outside
+`YYYY-MM-DDTHH:MM:SS...` (strptime also takes one-digit fields and Unicode
+digits), bool or huge usage values, non-string tool ids, lone surrogates,
+`NaN`, non-ASCII digits near an archive pointer (Python's `\d`). A marker
+whose size is only commas makes Python raise; Go then returns no markers and
+Python walks that file itself when it collects them. `native/toidx/counted_test.go`,
+`tests/test_counted_walk_memo.py` and `native/tests/counted_equivalence.py`
+cover it.
+
 ### Fallbacks and switches
 
 Everything is fail-open: no binary, a stale projection, a file that changed
@@ -294,6 +320,7 @@ release binary.
 python native/tests/equivalence.py 30
 python native/tests/compute_equivalence.py 30
 python native/tests/product_equivalence.py 30
+python native/tests/counted_equivalence.py 30
 python native/tests/compare_dashboard.py
 ```
 
@@ -303,6 +330,10 @@ python native/tests/compare_dashboard.py
   strict equality (types such as `0` vs `0.0`, and dict key order).
 - `product_equivalence.py`: `transcript_product.scan` native against
   upstream, for the whole window and each session alone.
+- `counted_equivalence.py`: `counted_subagents.walk` (with and without
+  markers) and `index_results` native against Python for every parent and
+  sub-agent file, then `SessionScope` per counted session and the 7-day
+  `_counted_window_summary`, native off vs on.
 - `compare_dashboard.py`: the whole dashboard data, native off vs on (values
   that move between two runs, such as timestamps and live sessions, differ).
 
@@ -356,6 +387,9 @@ Native layer:
   for transcripts over 16 MB.
 - `credential_patterns.py`, `_measure/continuity.py`: the hook shortcuts of
   "Hook handlers" above (`native_index.git_head` holds the `.git` reader).
+- `native/toidx/counted.go`: `counted` compute kind; `_measure/counted_subagents.py`:
+  `walk` / `index_results` return it or an in-process memo ("Counted savings
+  walks" above); `native_index.warm_window` prepares all kinds in one run.
 
 Packaging (Claude Code only):
 

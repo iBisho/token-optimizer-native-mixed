@@ -203,7 +203,7 @@ def _window_iso(value):
     return value.isoformat()
 
 
-def _job(f, kind, path, window_start=None, window_end=None):
+def _job(f, kind, path, window_start=None, window_end=None, reason=""):
     """(job key, stat) for an eligible transcript, else None."""
     key = native_index._key(path)
     if kind == "product":  # transcript_product.scan: every file, any size
@@ -220,6 +220,8 @@ def _job(f, kind, path, window_start=None, window_end=None):
         return None
     if kind == "turns":
         return ("turns", key, "", "", ""), st
+    if kind == "counted":  # reason: "1" for a sub-agent transcript (sidechain=True)
+        return ("counted", key, reason, "", ""), st
     if not _STATE["session_ok"]:
         return None
     try:
@@ -264,13 +266,18 @@ def _run(f, jobs):
 
 
 def _prepare(kind, paths, window_start=None, window_end=None):
+    return _prepare_specs((kind, path, window_start, window_end, "") for path in paths)
+
+
+def _prepare_specs(specs):
+    """One binary run for jobs of any kinds: (kind, path, window start, window end, reason)."""
     try:
         if not native_index.enabled() or os.environ.get(_COMPUTE_ENV, "1") == "0":
             return None
         f = _facade()
         jobs = []
-        for path in paths:
-            found = _job(f, kind, path, window_start, window_end)
+        for kind, path, window_start, window_end, reason in specs:
+            found = _job(f, kind, path, window_start, window_end, reason)
             if found is None:
                 continue
             jk, st = found
@@ -303,14 +310,28 @@ def prepare_product(paths):
     return _prepare("product", paths)
 
 
+def prepare_counted(pairs):
+    """counted_subagents.walk / index_results for [(path, sidechain)]."""
+    return _prepare_specs(("counted", path, None, None, "1" if sidechain else "") for path, sidechain in pairs)
+
+
+def prepare_batch(session=(), turns=(), counted=()):
+    """prepare_session (whole files), prepare_turns and prepare_counted in one
+    binary run (each spawn costs ~0.3 s on Windows)."""
+    specs = [("session", p, None, None, "") for p in session]
+    specs += [("turns", p, None, None, "") for p in turns]
+    specs += [("counted", p, None, None, "1" if sidechain else "") for p, sidechain in counted]
+    return _prepare_specs(specs)
+
+
 # ---- results -----------------------------------------------------------------
 
-def _result(f, kind, path, window_start=None, window_end=None):
+def _result(f, kind, path, window_start=None, window_end=None, reason=""):
     if (os.environ.get("TOKEN_OPTIMIZER_NATIVE_INDEX", "1") == "0"
             or os.environ.get(_COMPUTE_ENV, "1") == "0" or not _RESULTS):
         return MISS
     try:
-        found = _job(f, kind, path, window_start, window_end)
+        found = _job(f, kind, path, window_start, window_end, reason)
     except Exception:
         return MISS
     if found is None:
@@ -334,6 +355,15 @@ def product(filepath):
     """transcript_product events of filepath when prepared, else MISS."""
     try:
         return _result(_facade(), "product", filepath)
+    except Exception:
+        return MISS
+
+
+def counted(filepath, sidechain):
+    """The counted_subagents walk/index_results data of filepath when
+    prepared (see native/toidx/counted.go), else MISS."""
+    try:
+        return _result(None, "counted", filepath, reason="1" if sidechain else "")
     except Exception:
         return MISS
 
