@@ -1,5 +1,13 @@
 # Changelog
 
+## Fork: upstream 5.13.77-5.13.81 ported - 2026-11-29
+
+- Nudge follow-through reads only the transcripts it needs instead of the whole project history.
+- The background dashboard self-heal is bounded (time and memory caps, then a 24 h backoff); autocompact advice recommends a 300K window and prices one summary call when no compaction was measured yet.
+- Keep-warm re-arms after every terminal pause, keeps pending Stops across upgrades, no longer charges a ping twice in the spend summary, and skips the ping when its ledger cannot be written.
+- Weekly price skips transcripts settled before the window and dedups paths by realpath; the cache TTL report parses each transcript once per build.
+- The project CLAUDE.md walk also skips the account's real home when HOME is redirected.
+
 ## Fork: Claude Code only - 2026-11-28
 
 - **Claude Code only.** Every non-Claude runtime is removed: Codex, Cursor, GitHub Copilot, Google Antigravity, Devin CLI, Grok Build, Hermes, OpenCode, OpenClaw, Pi and Gemini CLI. Claude Code, Claude Cowork, Claude Code cloud and Claude Desktop stay unchanged.
