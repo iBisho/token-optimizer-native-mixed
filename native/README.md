@@ -287,7 +287,8 @@ Native layer:
 - `_measure/sessions.py`: both parsers return prepared native results; their
   Python paths read the `turns` / `session` projections.
 - `_measure/dashboard.py`: one batch prepare at the start of a regen.
-- `_measure/cache_policy.py`: `_get_cache_ttl_waste` prepares `turns`.
+- `_measure/cache_policy.py`: `_get_cache_ttl_waste` prepares `turns` for the
+  files `ttl_file_memo` has not summarized yet.
 - `_measure/weekly_activity.py`: `price` prepares its windowed pass.
 - `_measure/transcript_product.py`: `scan` replays native events, else reads
   the `product` projection.
