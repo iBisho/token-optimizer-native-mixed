@@ -1,19 +1,46 @@
 """Price a weekly activity window while reporting missing transcript coverage."""
 
+import os
+
+# Transcripts are append-only, so a file last modified before the window opened
+# holds no record stamped inside it. One day of slack covers clock adjustments.
+_SETTLED_SLACK_SECONDS = 86400
+
+
+def _settled_before(paths, start):
+    """True when every file was last written well before ``start``.
+
+    Such a transcript contributes nothing to the window, so it is not parsed.
+    Any stat failure answers False and the file is parsed as before.
+    """
+    cutoff = start.timestamp() - _SETTLED_SLACK_SECONDS
+    try:
+        return all(os.stat(p).st_mtime < cutoff for p in paths)
+    except (OSError, ValueError, OverflowError):
+        return False
+
 
 def price(facade, conn, start, end, tier):
     paths = conn.execute(
         "SELECT jsonl_path, date, last_activity_day, cost_usd FROM session_log "
         "WHERE input_tokens IS NOT NULL AND COALESCE(is_sidechain,0)=0").fetchall()
-    known = {str(row[0]) for row in paths}
+    # Compare resolved paths: a file discovered under another spelling of a
+    # logged path (a symlinked config dir) is the same transcript.
+    known = {os.path.realpath(str(row[0])) for row in paths}
     for path, _mtime, _ in facade._find_all_jsonl_files(None):
-        if str(path) not in known:
+        real = os.path.realpath(str(path))
+        if real not in known:
             paths.append((str(path), '', None, None))
-            known.add(str(path))
+            known.add(real)
     try:  # fork: parse every transcript of the pass natively in one call
         from . import native_compute
-        files = [facade.Path(row[0]) for row in paths]
-        files += [c for p in files if p.exists() for c in facade._find_subagent_jsonl_files(p)]
+        files = []
+        for row in paths:
+            p = facade.Path(row[0])
+            if p.exists():
+                group = [p, *facade._find_subagent_jsonl_files(p)]
+                if not _settled_before(group, start):  # skipped below too
+                    files += group
         native_compute.prepare_session(files, start, end)
     except Exception:
         pass
@@ -32,6 +59,8 @@ def price(facade, conn, start, end, tier):
                 missing_cost += max(0.0, float(recorded_cost))
             continue
         children = facade._find_subagent_jsonl_files(path)
+        if _settled_before([path, *children], start):
+            continue
         parsed = facade._parse_session_jsonl(path, window_start=start, window_end=end)
         if parsed and parsed.get('is_sidechain'):
             continue
