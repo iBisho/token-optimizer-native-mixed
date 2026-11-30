@@ -10,7 +10,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -35,6 +37,143 @@ var (
 )
 
 type goldenRoot struct{ name, path string }
+
+// The base layout of hook_equivalence.golden_base: <parent>/.golden-run/b<x...>
+// with "\a" levels on Windows, padded so len(base) == 120 and, on Windows,
+// the JSON-escaped form is 20 characters longer on every machine.
+const (
+	goldenLen      = 120
+	goldenEscExtra = 20
+	goldenMarker   = ".toidx-golden-base"
+)
+
+var goldenChildren = []string{"plugin", "work", "home"}
+
+var (
+	goldenSafeRe = regexp.MustCompile(`^[A-Za-z0-9_.:/\\-]+$`)
+	goldenRelRe  = regexp.MustCompile(`^bx*(?:[\\/]a)*$`)
+)
+
+func goldenBase(repoRoot string) (parent, base string, err error) {
+	if o := os.Getenv("TOIDX_GOLDEN_BASE"); o != "" {
+		abs, err := filepath.Abs(o)
+		if err != nil {
+			return "", "", err
+		}
+		if r, ok := ptResolveExisting(abs); ok {
+			abs = r
+		}
+		parent = filepath.Join(abs, ".golden-run")
+	} else {
+		parent = filepath.Join(repoRoot, "native", "toidx", "testdata", ".golden-run")
+	}
+	sep := string(filepath.Separator)
+	prefix := parent + sep + "b"
+	if !goldenSafeRe.MatchString(prefix) {
+		return "", "", fmt.Errorf("golden base: %q holds characters that quoting or escaping would change", prefix)
+	}
+	nested := 0
+	if sep == `\` {
+		nested = goldenEscExtra - strings.Count(prefix, `\`)
+		if nested < 0 {
+			return "", "", fmt.Errorf("golden base: %q is nested too deeply", prefix)
+		}
+	}
+	fill := goldenLen - len(prefix) - 2*nested
+	if fill < 0 {
+		return "", "", fmt.Errorf("golden base: %q is longer than %d characters; set TOIDX_GOLDEN_BASE", prefix, goldenLen)
+	}
+	base = prefix + strings.Repeat("x", fill) + strings.Repeat(sep+"a", nested)
+	return parent, base, nil
+}
+
+// goldenPrepare creates the base and its marker and empties its known
+// children; it never deletes the base itself or anything outside it.
+func goldenPrepare(repoRoot string) (string, error) {
+	parent, base, err := goldenBase(repoRoot)
+	if err != nil {
+		return "", err
+	}
+	if !goldenRelRe.MatchString(base[len(parent)+1:]) || filepath.Base(parent) != ".golden-run" {
+		return "", fmt.Errorf("golden base: refusing %s", base)
+	}
+	if err := os.MkdirAll(base, 0o777); err != nil {
+		return "", err
+	}
+	marker := filepath.Join(base, goldenMarker)
+	if !isFileFollow(marker) {
+		entries, _ := os.ReadDir(base)
+		for _, e := range entries {
+			if !ptIn(e.Name(), goldenChildren...) {
+				return "", fmt.Errorf("golden base: %s holds files the harness did not create", base)
+			}
+		}
+		if err := os.WriteFile(marker, []byte("created by TestPostToolGolden\n"), 0o666); err != nil {
+			return "", err
+		}
+	}
+	for _, c := range goldenChildren {
+		if err := goldenRemoveChild(base, c); err != nil {
+			return "", err
+		}
+	}
+	return base, nil
+}
+
+func goldenRemoveChild(base, name string) error {
+	if !ptIn(name, goldenChildren...) || !isFileFollow(filepath.Join(base, goldenMarker)) {
+		return fmt.Errorf("golden base: refusing to delete %s", filepath.Join(base, name))
+	}
+	target := filepath.Join(base, name)
+	if st, err := os.Lstat(target); err == nil && st.Mode()&os.ModeSymlink != 0 {
+		return os.Remove(target)
+	}
+	return os.RemoveAll(target)
+}
+
+// goldenHashMasks is hook_equivalence.golden_hash_masks.
+func goldenHashMasks(work string, names []string) [][2]string {
+	set := map[string]bool{"missing.py": true}
+	for _, n := range names {
+		set[n] = true
+	}
+	var sorted []string
+	for n := range set {
+		sorted = append(sorted, n)
+	}
+	sort.Strings(sorted)
+	var out [][2]string
+	for _, n := range sorted {
+		for _, v := range goldenVariants(filepath.Join(work, n)) {
+			sum := sha256.Sum256([]byte(v[0]))
+			out = append(out, [2]string{hex.EncodeToString(sum[:]), "<sha256:work" + v[1] + "/" + n + ">"})
+		}
+	}
+	return out
+}
+
+func goldenMaskHashes(v any, masks [][2]string) any {
+	switch x := v.(type) {
+	case string:
+		for _, m := range masks {
+			x = strings.ReplaceAll(x, m[0], m[1])
+		}
+		return x
+	case []any:
+		out := make([]any, len(x))
+		for i, e := range x {
+			out[i] = goldenMaskHashes(e, masks)
+		}
+		return out
+	case pyObj:
+		out := make(pyObj, len(x))
+		for i, kv := range x {
+			out[i] = pyKV{kv.k, goldenMaskHashes(kv.v, masks)}
+		}
+		return out
+	}
+	return v
+}
 
 func goldenVariants(p string) [][2]string {
 	return [][2]string{{strings.Trim(pyDumps(p, true, false), `"`), ":json"}, {p, ""}, {filepath.ToSlash(p), ":fwd"}}
@@ -258,6 +397,10 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 				vals := make([]any, len(r))
 				for i, v := range r {
 					col := cols[i][0].(string)
+					if name == "tool_outputs" && col == "output_hash" && v != nil {
+						vals[i] = "<hash>" // hook_equivalence.golden_mask_columns
+						continue
+					}
 					switch x := v.(type) {
 					case nil:
 						vals[i] = nil
@@ -375,6 +518,29 @@ func goldenFirstDiff(path string, a, b any) string {
 	return fmt.Sprintf("%s:\n  Python: %.600s\n  Go:     %.600s", path, pyDumps(a, false, false), pyDumps(b, false, false))
 }
 
+func TestGoldenBaseLayout(t *testing.T) {
+	repoRoot, _ := filepath.Abs(filepath.Join("..", ".."))
+	if r, ok := ptResolveExisting(repoRoot); ok {
+		repoRoot = r
+	}
+	_, base, err := goldenBase(repoRoot)
+	if err != nil {
+		t.Skip(err)
+	}
+	if len(base) != goldenLen {
+		t.Errorf("len %d: %s", len(base), base)
+	}
+	if runtime.GOOS == "windows" && strings.Count(base, `\`) != goldenEscExtra {
+		t.Errorf("escaped extra %d", strings.Count(base, `\`))
+	}
+	if err := goldenRemoveChild(t.TempDir(), "home"); err == nil {
+		t.Error("removal without the marker must be refused")
+	}
+	if err := goldenRemoveChild(base, ".."); err == nil {
+		t.Error("removal of an unknown child must be refused")
+	}
+}
+
 func TestPostToolGolden(t *testing.T) {
 	files, _ := filepath.Glob(filepath.Join(goldenDir, "*.json"))
 	if len(files) == 0 {
@@ -407,29 +573,21 @@ func TestPostToolGolden(t *testing.T) {
 				t.Fatal(err)
 			}
 			fx := v.(pyObj)
-			if gb, _ := pyObjGet(fx, "golden_base"); gb != true {
-				t.Skip("recorded before the fixed golden base: re-record with hook_equivalence.py --record")
+			if gb, _ := pyObjGet(fx, "golden_base"); gb != json.Number("2") {
+				t.Skip("recorded with an older base layout: re-record with hook_equivalence.py --record")
 			}
 			if wo, _ := pyObjGet(fx, "windows_only"); wo == true && runtime.GOOS != "windows" {
 				t.Skip("recorded on Windows with paths, CRLF text files or backslashes")
 			}
-			// The fixed base the recorder used: path-derived values (lengths in
-			// archived text and pointers, hashes of file paths) need the same paths.
-			base := os.Getenv("TOIDX_GOLDEN_BASE")
-			if base == "" {
-				base = "/tmp/toidx-golden"
-				if runtime.GOOS == "windows" {
-					base = `C:\toidx-golden`
+			base, err := goldenPrepare(repoRoot)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				for _, c := range goldenChildren {
+					_ = goldenRemoveChild(base, c)
 				}
-			}
-			_ = os.RemoveAll(base)
-			if err := os.MkdirAll(base, 0o777); err != nil {
-				t.Skipf("cannot use the golden base %s: %v", base, err)
-			}
-			t.Cleanup(func() { _ = os.RemoveAll(base) })
-			if r, ok := ptResolveExisting(base); ok {
-				base = r
-			}
+			})
 			home, work, plugin := filepath.Join(base, "home"), filepath.Join(base, "work"), filepath.Join(base, "plugin")
 			for _, d := range []string{filepath.Join(home, "snap"), work, filepath.Join(plugin, "skills", "token-optimizer", "scripts")} {
 				if err := os.MkdirAll(d, 0o777); err != nil {
@@ -500,7 +658,13 @@ func TestPostToolGolden(t *testing.T) {
 				return // handed off: nothing was written
 			}
 			wantState, _ := pyObjGet(fx, "state")
-			got := goldenMaskTree(goldenDumpState(t, home), roots)
+			var workNames []string
+			if wf, ok := pyObjGet(workDef, "files"); ok {
+				for _, kv := range wf.(pyObj) {
+					workNames = append(workNames, kv.k)
+				}
+			}
+			got := goldenMaskHashes(goldenMaskTree(goldenDumpState(t, home), roots), goldenHashMasks(work, workNames))
 			if d := goldenFirstDiff("state", wantState, got); d != "" {
 				t.Errorf("dump_state differs at %s", d)
 			}

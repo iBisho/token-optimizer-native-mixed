@@ -1013,24 +1013,118 @@ def fx_snapshot(home, roots, now):
     return entries
 
 
+GOLDEN_LEN = 120        # len(str(base)) on every machine (headroom under Windows' 260-char MAX_PATH)
+GOLDEN_ESC_EXTRA = 20   # json.dumps(str(base)) is this much longer on Windows (escaped backslashes)
+GOLDEN_MARKER = ".toidx-golden-base"
+GOLDEN_CHILDREN = ("plugin", "work", "home")
+GOLDEN_SAFE_CHARS = re.compile(r"^[A-Za-z0-9_.:/\\-]+$")
+
+
 def golden_base():
-    """The fixed directory fixtures are recorded and replayed under: values
-    derived from a path (its length in archived text and pointers, hashes of
-    file paths) only replay when the paths are the same. TestPostToolGolden
-    uses the same default."""
-    return Path(os.environ.get("TOIDX_GOLDEN_BASE")
-                or ("C:\\toidx-golden" if sys.platform == "win32" else "/tmp/toidx-golden"))
+    """The directory fixtures are recorded and replayed under: inside the repo
+    (native/toidx/testdata/.golden-run, gitignored; TOIDX_GOLDEN_BASE names
+    another parent), padded so its length -- and on Windows its JSON-escaped
+    length -- is the same on every machine. Path-derived lengths (archived
+    text, pointers, savings counts) then replay although the bytes differ.
+    TestPostToolGolden builds the same base."""
+    parent = Path(os.environ.get("TOIDX_GOLDEN_BASE") or (REPO / "native" / "toidx" / "testdata" / ".golden-run"))
+    parent = parent.resolve() / ".golden-run" if os.environ.get("TOIDX_GOLDEN_BASE") else parent.resolve()
+    prefix = str(parent) + os.sep + "b"
+    if not GOLDEN_SAFE_CHARS.match(prefix):
+        raise SystemExit(f"golden base: {prefix!r} holds characters that quoting or escaping would change; "
+                         "set TOIDX_GOLDEN_BASE to a plain ASCII directory")
+    nested = 0
+    if os.sep == "\\":
+        nested = GOLDEN_ESC_EXTRA - prefix.count("\\")  # each \a level adds one escaped backslash
+        if nested < 0:
+            raise SystemExit(f"golden base: {prefix!r} is nested too deeply (more than {GOLDEN_ESC_EXTRA} levels)")
+    fill = GOLDEN_LEN - len(prefix) - 2 * nested
+    if fill < 0:
+        raise SystemExit(f"golden base: {prefix!r} is longer than {GOLDEN_LEN} characters; "
+                         "set TOIDX_GOLDEN_BASE to a shorter directory")
+    base = Path(prefix + "x" * fill + (os.sep + "a") * nested)
+    assert len(str(base)) == GOLDEN_LEN
+    return parent, base
+
+
+def golden_prepare():
+    """Create the base (with its marker) and empty its known children. Never
+    deletes the base itself or anything outside it."""
+    parent, base = golden_base()
+    rel = str(base)[len(str(parent)) + 1:]
+    if not re.fullmatch(r"bx*(?:[\\/]a)*", rel) or parent.name != ".golden-run":
+        raise SystemExit(f"golden base: refusing {base}")
+    base.mkdir(parents=True, exist_ok=True)
+    marker = base / GOLDEN_MARKER
+    if not marker.is_file():
+        if any(p.name not in GOLDEN_CHILDREN for p in base.iterdir()):
+            raise SystemExit(f"golden base: {base} holds files the harness did not create")
+        marker.write_text("created by native/tests/hook_equivalence.py\n", encoding="utf-8")
+    for child in GOLDEN_CHILDREN:
+        golden_rmchild(base, child)
+    return base
+
+
+def golden_rmchild(base, name):
+    if name not in GOLDEN_CHILDREN or not (base / GOLDEN_MARKER).is_file():
+        raise SystemExit(f"golden base: refusing to delete {base / name}")
+    target = base / name
+    if target.is_symlink():
+        target.unlink()
+    elif target.exists():
+        shutil.rmtree(target)
+
+
+def golden_hash_masks(work):
+    """sha256 hex digests of the work paths a scenario can hash (an edit's
+    checkpoint_edit:<sha256(path)> row) -> placeholders."""
+    names = sorted({p.name for p in work.iterdir()} | {"missing.py"})
+    out = {}
+    for n in names:
+        p = work / n
+        for variant, suffix in fx_variants(p):
+            out[hashlib.sha256(variant.encode("utf-8")).hexdigest()] = f"<sha256:work{suffix}/{n}>"
+    return out
+
+
+def golden_mask_hashes(value, masks):
+    if isinstance(value, str):
+        for digest, ph in masks.items():
+            value = value.replace(digest, ph)
+        return value
+    if isinstance(value, list):
+        return [golden_mask_hashes(v, masks) for v in value]
+    if isinstance(value, dict):
+        return {k: golden_mask_hashes(v, masks) for k, v in value.items()}
+    return value
+
+
+def golden_mask_columns(state, home):
+    """Columns whose value hashes text that holds a path (tool_outputs.output_hash
+    = sha256 of the response head) become <hash>."""
+    import sqlite3
+    for rel, out in state["db"].items():
+        rows = out["rows"].get("tool_outputs")
+        db = home / rel
+        if not rows or not db.exists():
+            continue
+        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(tool_outputs)").fetchall()]
+        finally:
+            conn.close()
+        if "output_hash" in cols:
+            i = cols.index("output_hash")
+            out["rows"]["tool_outputs"] = [[*r[:i], "<hash>" if r[i] is not None else None, *r[i + 1:]] for r in rows]
 
 
 def record_fixtures(outdir):
-    base = golden_base()
-    shutil.rmtree(base, ignore_errors=True)
-    base.mkdir(parents=True)
-    base = base.resolve()
+    base = golden_prepare()
     root = build_root(base)
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON"))}
     clean.update(TOKEN_OPTIMIZER_NO_PROC_SCAN="1")
     work = shared_work(base)
+    hash_masks = golden_hash_masks(work)
     outdir.mkdir(parents=True, exist_ok=True)
     for old in outdir.glob("*.json"):
         old.unlink()
@@ -1040,7 +1134,7 @@ def record_fixtures(outdir):
     slugs = set()
     for idx, (name, stdins, setup, expected, extra) in enumerate(posttool_payloads()):
         home = base / "home"
-        shutil.rmtree(home, ignore_errors=True)
+        golden_rmchild(base, "home")
         (home / "snap").mkdir(parents=True)
         env = dict(clean, USERPROFILE=str(home), HOME=str(home), TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(home / "snap"),
                    CLAUDE_PLUGIN_ROOT=str(root), **(extra or {}))
@@ -1054,14 +1148,16 @@ def record_fixtures(outdir):
                                   capture_output=True, env=env, timeout=120)
             codes.append(proc.returncode)
             outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
-        state = fx_mask_tree(dump_state(home), roots)
+        state = dump_state(home)
+        golden_mask_columns(state, home)
+        state = golden_mask_hashes(fx_mask_tree(state, roots), hash_masks)
         state["files"] = sorted(state["files"])
         state["db"] = dict(sorted(state["db"].items()))
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         while slug in slugs:
             slug += "-x"
         slugs.add(slug)
-        fixture = {"name": name, "golden_base": True, "expected_path": expected, "env": extra or {},
+        fixture = {"name": name, "golden_base": 2, "expected_path": expected, "env": extra or {},
                    "payloads": [fx_bytes(s, roots) for s in stdins], "pre": pre,
                    "codes": codes, "stdouts": outs, "state": state}
         text = json.dumps(fixture, indent=1, ensure_ascii=False)
@@ -1071,7 +1167,8 @@ def record_fixtures(outdir):
             mark in text for mark in ("<work", "<home", "<plugin", "<measure>", "\\r\\n", "\\\\"))
         (outdir / f"{slug}.json").write_bytes((json.dumps(fixture, indent=1, ensure_ascii=False) + "\n").encode())
         print(f"recorded {slug}: path={expected}")
-    shutil.rmtree(base / "home", ignore_errors=True)
+    for child in GOLDEN_CHILDREN:
+        golden_rmchild(base, child)
     return 0
 
 
