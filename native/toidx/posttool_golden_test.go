@@ -34,6 +34,8 @@ var (
 	goldenISORe      = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?([+-][0-9][0-9]:[0-9][0-9])?`)
 	goldenID32Re     = regexp.MustCompile(`[0-9a-f]{32}`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
+	// context_reset_marker.publish's guard stripe: sha256(marker path)[0] & 15
+	goldenGuardRe = regexp.MustCompile(`(\.context-reset-guard-)[0-9a-f]$`)
 )
 
 type goldenRoot struct{ name, path string }
@@ -320,6 +322,7 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 			return nil
 		}
 		name := goldenFallbackRe.ReplaceAllString(goldenID32Re.ReplaceAllString(rel, "<id>"), "fallback-<id>")
+		name = goldenGuardRe.ReplaceAllString(name, "${1}<n>")
 		ext := filepath.Ext(rel)
 		switch {
 		case ext == ".lease":

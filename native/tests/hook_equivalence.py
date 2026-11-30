@@ -890,6 +890,9 @@ def dump_state(home):
             continue
         # session_store names a session id it cannot use fallback-<random hex>
         name = re.sub(r"fallback-[0-9a-f]{12}", "fallback-<id>", re.sub(r"[0-9a-f]{32}", "<id>", rel))
+        # context_reset_marker.publish stripes its guard by sha256(marker path)[0] & 15:
+        # the marker path holds the home dir, so the stripe differs per home
+        name = re.sub(r"(\.context-reset-guard-)[0-9a-f]$", r"\1<n>", name)
         if p.suffix == ".lease":
             state["files"].append((name, "<lease>"))  # holds a pid and a deadline
         elif "tool-archive/" in rel and p.suffix in (".json", ".jsonl"):
