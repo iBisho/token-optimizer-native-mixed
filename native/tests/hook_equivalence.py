@@ -122,8 +122,8 @@ def posttool_payloads():
             "posttool-native"),
         one("not json", b"not json", "fast"),
         # Bash
-        one("bash grep 30k", bash_payload("grep -rn compute_something src", grep_30k), "fast"),
-        one("bash grep 300k", bash_payload("grep -rn compute_something src", grep_300k), "fast"),
+        one("bash grep 30k", bash_payload("grep -rn compute_something src", grep_30k), "posttool-native"),
+        one("bash grep 300k", bash_payload("grep -rn compute_something src", grep_300k), "posttool-native"),
         one("bash small", bash_payload("ls", "a\nb\n"), "posttool-native"),
         one("bash empty output", bash_payload("true", ""), "posttool-native"),
         one("bash small stderr error", bash_payload("cc main.c", "x", "main.c:1: error: boom"), "posttool-native"),
