@@ -1161,35 +1161,69 @@ func ptPlanBuiltin(snap string, in map[string]any, tool, key, rawTUID, sid strin
 	return j, true
 }
 
+// ptRunVerify is archive_verify.verify's writes: _connect creates the table,
+// the planned verdicts commit.
+func ptRunVerify(snap, sid string, verdicts []ptVerdict) {
+	db, err := pyConnect(filepath.Join(snap, "trends.db"), 500*time.Millisecond, false)
+	if err != nil {
+		return
+	}
+	defer db.close()
+	if _, err := db.exec("PRAGMA busy_timeout=500"); err != nil {
+		return
+	}
+	if _, err := db.exec(ptVerifySchema); err != nil || len(verdicts) == 0 {
+		return
+	}
+	now := ptPyNowISO(time.Now())
+	for _, v := range verdicts {
+		if _, err := db.exec("UPDATE archive_verifications SET verdict=?, checked_at=? WHERE session_id=? AND tool_use_id=?",
+			v.verdict, now, sid, v.tuid); err != nil {
+			return
+		}
+	}
+	_ = db.commit()
+}
+
+// ptRunVerifyRecord is archive_verify.record (transcript "" = falsy: no row).
+func ptRunVerifyRecord(snap, sid, tuid, tool string, orig, rep int, transcript, detail string) {
+	if sid == "" || tuid == "" || transcript == "" {
+		return
+	}
+	db, err := pyConnect(filepath.Join(snap, "trends.db"), 500*time.Millisecond, false)
+	if err != nil {
+		return
+	}
+	defer db.close()
+	if _, err := db.exec("PRAGMA busy_timeout=500"); err != nil {
+		return
+	}
+	if _, err := db.exec(ptVerifySchema); err != nil {
+		return
+	}
+	row, err := db.queryRow("SELECT max(id) FROM savings_events WHERE event_type IN ('tool_archive','builtin_grep','builtin_glob') AND session_id=? AND detail=?",
+		sid, detail)
+	if err != nil {
+		return
+	}
+	var eventID any
+	if row != nil {
+		eventID = row[0]
+	}
+	if _, err := db.exec("INSERT OR IGNORE INTO archive_verifications (tool_use_id, session_id, event_id, tool_name, original_chars, "+
+		"pointer_chars, transcript_path, logged_at) VALUES (?,?,?,?,?,?,?,?)",
+		tuid, sid, eventID, tool, int64(orig), int64(rep), transcript, ptPyNowISO(time.Now())); err != nil {
+		return
+	}
+	_ = db.commit()
+}
+
 // run performs the tail; it returns the stdout envelope ("" = none).
 func (j *ptBuiltinJob) run(r *ptRun) string {
 	if j == nil || j.disabledMarker {
 		return ""
 	}
-	// archive_verify.verify: _connect creates the table; verdicts commit.
-	dbPath := filepath.Join(r.snap, "trends.db")
-	if db, err := pyConnect(dbPath, 500*time.Millisecond, false); err == nil {
-		func() {
-			defer db.close()
-			if _, err := db.exec("PRAGMA busy_timeout=500"); err != nil {
-				return
-			}
-			if _, err := db.exec(ptVerifySchema); err != nil {
-				return
-			}
-			if len(j.verdicts) == 0 {
-				return
-			}
-			now := ptPyNowISO(time.Now())
-			for _, v := range j.verdicts {
-				if _, err := db.exec("UPDATE archive_verifications SET verdict=?, checked_at=? WHERE session_id=? AND tool_use_id=?",
-					v.verdict, now, j.sid, v.tuid); err != nil {
-					return
-				}
-			}
-			_ = db.commit()
-		}()
-	}
+	ptRunVerify(r.snap, j.sid, j.verdicts)
 	if j.rejected {
 		if os.MkdirAll(filepath.Dir(j.marker), 0o777) == nil {
 			if os.WriteFile(j.marker, []byte("disabled: host rejected builtin updatedToolOutput"+ptTextNewline()), 0o666) == nil {
@@ -1203,33 +1237,8 @@ func (j *ptBuiltinJob) run(r *ptRun) string {
 		return ""
 	}
 	ptLogSavingsEvent(r.snap, j.eventType, j.tokensSaved, j.sid, j.detail, j.cost)
-	if j.tokensSaved > 0 && j.transcript != "" {
-		if db, err := pyConnect(dbPath, 500*time.Millisecond, false); err == nil {
-			func() {
-				defer db.close()
-				if _, err := db.exec("PRAGMA busy_timeout=500"); err != nil {
-					return
-				}
-				if _, err := db.exec(ptVerifySchema); err != nil {
-					return
-				}
-				row, err := db.queryRow("SELECT max(id) FROM savings_events WHERE event_type IN ('tool_archive','builtin_grep','builtin_glob') AND session_id=? AND detail=?",
-					j.sid, j.detail)
-				if err != nil {
-					return
-				}
-				var eventID any
-				if row != nil {
-					eventID = row[0]
-				}
-				if _, err := db.exec("INSERT OR IGNORE INTO archive_verifications (tool_use_id, session_id, event_id, tool_name, original_chars, "+
-					"pointer_chars, transcript_path, logged_at) VALUES (?,?,?,?,?,?,?,?)",
-					j.rawTUID, j.sid, eventID, j.tool, int64(j.origChars), int64(j.repChars), j.transcript, ptPyNowISO(time.Now())); err != nil {
-					return
-				}
-				_ = db.commit()
-			}()
-		}
+	if j.tokensSaved > 0 {
+		ptRunVerifyRecord(r.snap, j.sid, j.rawTUID, j.tool, j.origChars, j.repChars, j.transcript, j.detail)
 	}
 	return pyDumps(pyObj{{"hookSpecificOutput", pyObj{{"hookEventName", "PostToolUse"}, {"updatedToolOutput", j.updated}}}}, true, false) + "\n"
 }

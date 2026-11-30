@@ -198,14 +198,12 @@ type ptArchiveJob struct {
 	cleanupEvery   int64
 	roots          []string
 	builtin        *ptBuiltinJob // Grep/Glob: maybe_emit_builtin_replacement (pt_builtin.go)
+	mcp            *ptMCPJob     // MCP tools: tripwire and updatedMCPToolOutput (pt_mcp.go)
 }
 
 // ptArchiveBigPlan plans archive_result for text of 4096+ characters.
 // job=nil with ok=true: archive_result returns without writing.
 func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptArchiveJob, bool) {
-	if strings.Contains(tool, "__") {
-		return nil, false
-	}
 	tuidV, sidV := in["tool_use_id"], in["session_id"]
 	if !pyTruthy(tuidV) || !pyTruthy(sidV) {
 		return nil, true // "Missing tool_use_id or session_id" (quiet)
@@ -241,8 +239,21 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	if charCount > ptArchiveMaxSize {
 		return nil, false // the 5MB truncation (redact past the cap, then cut) is not ported
 	}
+	var mcp *ptMCPJob
+	var argsHash any
+	if strings.Contains(tool, "__") {
+		m, ok := ptPlanMCPPre(snap, in, tool, sid)
+		if !ok {
+			return nil, false
+		}
+		if m.blocked {
+			// The tripwire demoted this tool: decide's writes, no archive.
+			return &ptArchiveJob{mcp: m}, true
+		}
+		mcp, argsHash = m, m.argsHash
+	}
 	tokenEst := int64(float64(charCount) / ptCodeCharsPerTok)
-	meta := pyObj{{"tool_name", tool}, {"tool_use_id", key}, {"args_hash", nil}, {"chars", charCount},
+	meta := pyObj{{"tool_name", tool}, {"tool_use_id", key}, {"args_hash", argsHash}, {"chars", charCount},
 		{"original_chars", charCount}, {"tokens_est", tokenEst}, {"truncated", false},
 		{"timestamp", rdPyISOUTC(now)}, {"archived_from", "PostToolUse"}}
 	if key != tuid {
@@ -257,7 +268,10 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 		return nil, false
 	}
 	job := &ptArchiveJob{sid: sid, tool: tool, key: key, meta: meta, safeResponse: safe, charCount: charCount,
-		tokenEst: tokenEst, cleanupEvery: interval, roots: roots}
+		tokenEst: tokenEst, cleanupEvery: interval, roots: roots, mcp: mcp}
+	if mcp != nil && !mcp.planReplace(snap, in, key, tuid, safe, charCount) {
+		return nil, false
+	}
 	if tool == "Agent" || tool == "Task" {
 		if charCount >= ptAgentMinChars {
 			head := pyHead(text, ptAgentHeadTail)
@@ -280,7 +294,11 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	if v, present := in["tool_input"]; present {
 		d, ok := v.(map[string]any)
 		if !ok {
-			return nil, false
+			// .get on a non-dict raises inside Python's try: no tool_outputs row.
+			if err := job.attachBuiltin(snap, in, tool, key, tuid, sid, charCount); err != nil {
+				return nil, false
+			}
+			return job, true
 		}
 		ti = d
 	}
@@ -307,9 +325,13 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	if !ok {
 		return nil, false
 	}
-	job.toolType = strings.ToLower(tool)
-	if job.toolType != tool && !ptASCII(tool) {
-		return nil, false
+	if strings.Contains(tool, "__") {
+		job.toolType = "mcp"
+	} else {
+		job.toolType = strings.ToLower(tool)
+		if job.toolType != tool && !ptASCII(tool) {
+			return nil, false
+		}
 	}
 	job.commandOrPath = pyHead(safeCop, 500)
 	job.outputHash = ptSHA256Hex(pyHead(safe, 10000))[:16]
@@ -334,14 +356,25 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	}
 	job.preview = preview
 	job.insertRow = true
-	if tool == "Grep" || tool == "Glob" {
-		bj, ok := ptPlanBuiltin(snap, in, tool, key, tuid, sid, charCount)
-		if !ok {
-			return nil, false
-		}
-		job.builtin = bj
+	if err := job.attachBuiltin(snap, in, tool, key, tuid, sid, charCount); err != nil {
+		return nil, false
 	}
 	return job, true
+}
+
+var errPtHandOff = errors.New("hand off")
+
+// attachBuiltin plans the Grep/Glob replacement tail.
+func (j *ptArchiveJob) attachBuiltin(snap string, in map[string]any, tool, key, tuid, sid string, charCount int) error {
+	if tool != "Grep" && tool != "Glob" {
+		return nil
+	}
+	bj, ok := ptPlanBuiltin(snap, in, tool, key, tuid, sid, charCount)
+	if !ok {
+		return errPtHandOff
+	}
+	j.builtin = bj
+	return nil
 }
 
 func ptASCII(s string) bool {
@@ -388,6 +421,9 @@ func ptTextNewline() string {
 // run writes the archive; it returns the builtin replacement envelope ("" = none).
 func (j *ptArchiveJob) run(r *ptRun) string {
 	if j == nil {
+		return ""
+	}
+	if j.mcp != nil && j.mcp.runDecide(r) {
 		return ""
 	}
 	r.redactStatus()
@@ -475,6 +511,9 @@ func (j *ptArchiveJob) run(r *ptRun) string {
 	}
 	if !entryExists {
 		return ""
+	}
+	if j.mcp != nil {
+		return j.mcp.run(r)
 	}
 	return j.builtin.run(r)
 }

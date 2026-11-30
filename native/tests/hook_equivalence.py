@@ -180,7 +180,8 @@ def posttool_payloads():
                           "tool_response": [{"type": "image", "data": "iVBORw0" * 2000, "mimeType": "image/png"}]},
             "posttool-native"),
         one("mcp large", {"tool_name": "mcp__srv__tool", "session_id": "eq-sess", "tool_use_id": "toolu_m",
-                          "tool_input": {"q": 1}, "tool_response": [{"type": "text", "text": "w" * 6000}]}, "fast"),
+                          "tool_input": {"q": 1}, "tool_response": [{"type": "text", "text": "w" * 6000}]},
+            "posttool-native"),
         one("mcp cap configured", {"tool_name": "mcp__srv__tool", "session_id": "eq-sess",
                                    "tool_response": "ok"}, "fast", env={"MAX_MCP_OUTPUT_TOKENS": "1000"}),
         # Edit family
@@ -751,7 +752,55 @@ def archive_payloads(one, seq):
                                   "tool_use_id": "toolu_mj", "tool_input": {"repo": "x/y"},
                                   "tool_response": [{"type": "text", "text": json.dumps(
                                       [{"number": i, "title": f"Issue {i}", "state": "open", "labels": ["bug"],
-                                        "body": "Steps to reproduce: " * 10} for i in range(120)])}]}, "fast"),
+                                        "body": "Steps to reproduce: " * 10} for i in range(120)])}]},
+            "posttool-native"),
+    ] + mcp_payloads(one, seq)
+
+
+def mcp_payloads(one, seq):
+    """MCP results of 4096+ chars: archive with the re-fetch fingerprint,
+    structured preview replacement (outline, json/paths/table/text types),
+    savings and tripwire rows, built-in exemptions, live-state tools, and the
+    tripwire demoting a tool whose replacements never paid off."""
+    def mcp(tool, text, tuid="toolu_mc", tool_input=None, **extra):
+        return dict({"tool_name": tool, "session_id": "eq-sess", "tool_use_id": tuid, "transcript_path": str(SHARED["transcript"]),
+                     "tool_input": tool_input if tool_input is not None else {"q": "x"},
+                     "tool_response": [{"type": "text", "text": text}]}, **extra)
+
+    markdown = "# Guide\n\n" + "".join(f"## Section {i}\n\n" + "Body text for this section. " * 12 + "\n\n" for i in range(40))
+    paths = "".join(f"/repo/src/pkg_{i % 9}/module_{i:03d}.py\n" for i in range(300))
+    table = "| id | name | state |\n|----|------|-------|\n" + "".join(f"| {i} | item {i} | open |\n" for i in range(200))
+    emoji = "start " + "family 👨‍👩‍👧 " * 600 + "end"
+
+    def demoted(home):
+        import sqlite3
+        conn = sqlite3.connect(home / "snap" / "trends.db")
+        conn.execute("CREATE TABLE mcp_archive_net_observations (tool TEXT NOT NULL, session TEXT NOT NULL, "
+                     "archive_id TEXT NOT NULL, created REAL NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(session, archive_id))")
+        conn.execute("CREATE TABLE savings_events (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, "
+                     "event_type TEXT NOT NULL, tokens_saved INTEGER NOT NULL DEFAULT 0, cost_saved_usd REAL NOT NULL "
+                     "DEFAULT 0.0, session_id TEXT, detail TEXT)")
+        old = time.time() - 3600
+        conn.executemany("INSERT INTO mcp_archive_net_observations VALUES (?,?,?,?,?)",
+                         [("mcp__srv__noisy", "eq-sess", f"toolu_o{i}", old - i, 0) for i in range(20)])
+        conn.commit()
+        conn.close()
+
+    return [
+        one("mcp markdown with outline", mcp("mcp__docs__read", markdown), "posttool-native"),
+        one("mcp path list", mcp("mcp__fs__list", paths), "posttool-native"),
+        one("mcp table", mcp("mcp__db__query", table), "posttool-native"),
+        one("mcp emoji clusters at the cut", mcp("mcp__srv__echo", emoji), "posttool-native"),
+        one("mcp exempt (context7 docs)", mcp("mcp__context7__query-docs", markdown), "posttool-native"),
+        one("mcp live-state tool", mcp("mcp__claude-in-chrome__read_page", markdown), "posttool-native"),
+        one("mcp no tool_input", dict(mcp("mcp__srv__tool", markdown), tool_input=None), "posttool-native"),
+        seq("mcp same call twice (fingerprint, verify)", [mcp("mcp__srv__tool", table, "toolu_mc1"),
+                                                          mcp("mcp__srv__tool", table, "toolu_mc2")], "posttool-native"),
+        one("mcp tripwire demotes (shadow)", mcp("mcp__srv__noisy", markdown), "posttool-native", demoted),
+        one("mcp tripwire demotes (active)", mcp("mcp__srv__noisy", markdown), "posttool-native", demoted,
+            env={"TOKEN_OPTIMIZER_MCP_ARCHIVE_TRIPWIRE": "active"}),
+        one("mcp exempt list configured goes to python", mcp("mcp__srv__tool", markdown), "fast",
+            env={"TOKEN_OPTIMIZER_ARCHIVE_EXEMPT_TOOLS": "mcp__srv__*"}),
     ]
 
 
