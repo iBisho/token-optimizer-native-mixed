@@ -329,7 +329,29 @@ def listing_payloads(one):
         one("bash du", bash_payload("du -sh *", du), "posttool-native"),
         one("bash journalctl duplicates", bash_payload("journalctl -u app --no-pager", journal), "posttool-native"),
         one("bash sqlite3 rows", bash_payload("sqlite3 app.db 'select id, name from t'", sqlite), "posttool-native"),
-        one("bash find goes to python", bash_payload("find . -type f", find), "fast"),
+        one("bash find", bash_payload("find . -type f", find), "posttool-native"),
+    ] + find_payloads(one)
+
+
+def find_payloads(one):
+    """_compress_find: noise-tree collapse, name searches (no collapse, wider
+    groups), quoting of odd names with the recount check, absolute roots, a
+    root inside a noise tree, and -print0/-exec lists left raw."""
+    tree = (".\n./README.md\n" + "".join(f"./src/a_{i}.py\n" for i in range(30))
+            + "./docs/x.md\n./docs/y.md\n" + "".join(f"./node_modules/lib_{i}/index.js\n" for i in range(20))
+            + "".join(f"./.git/objects/{i:02x}/obj\n" for i in range(12)) + "".join(f"./tests/t_{i}.py\n" for i in range(5)))
+    names = "".join(f"./pkg_{i % 4}/sub/test_{i}.py\n" for i in range(60))
+    odd = "".join(f"./My Docs/it's report {i}.txt\n" for i in range(45))
+    absolute = "".join(f"/srv/app/{d}/file_{i}.conf\n" for d in ("etc", "var") for i in range(25))
+    inside = "".join(f"node_modules/lib/dist/f_{i}.js\n" for i in range(45))
+    return [
+        one("bash find with noise trees", bash_payload("find .", tree), "posttool-native"),
+        one("bash find -name search", bash_payload("find . -name 'test_*.py'", names), "posttool-native"),
+        one("bash find odd names", bash_payload("find . -type f", odd), "posttool-native"),
+        one("bash find absolute root", bash_payload("find /srv/app -type f", absolute), "posttool-native"),
+        one("bash find inside node_modules", bash_payload("find node_modules/lib -type f", inside), "posttool-native"),
+        one("bash find -print0 stays raw", bash_payload("find . -type f -print0", names.replace("\n", "\0")),
+            "posttool-native"),
     ]
 
 

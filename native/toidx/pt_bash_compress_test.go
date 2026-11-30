@@ -199,7 +199,13 @@ func TestPtGitCompressScenarios(t *testing.T) {
 			rep(10, func(i int) string { return fmt.Sprintf("Nov 29 10:01:%02d host app[42]: request %d served\n", i, i) }), true},
 		{"sqlite3 app.db 'select id, name from t'", "id|name\n--|----\n" + rep(60, func(i int) string { return fmt.Sprintf("%d|row %d\n", i, i) }), true},
 		{"du -sh *", rep(30, func(i int) string { return fmt.Sprintf("%dK\tdir_%d\n", i*4, i) }), true},
-		{"find . -type f", rep(60, func(i int) string { return fmt.Sprintf("./src/pkg_%d/mod_%d.py\n", i%6, i) }), false}, // find is not ported yet
+		{"find . -type f", rep(60, func(i int) string { return fmt.Sprintf("./src/pkg_%d/mod_%d.py\n", i%6, i) }), true},
+		{"find . -name 'test_*.py'", rep(60, func(i int) string { return fmt.Sprintf("./pkg_%d/sub/test_%d.py\n", i%4, i) }), true},
+		{"find . -type f", rep(45, func(i int) string { return fmt.Sprintf("./My Docs/it's report %d.txt\n", i) }), true},
+		{"find /srv/app -type f", rep(50, func(i int) string { return fmt.Sprintf("/srv/app/d%d/file_%d.conf\n", i/25, i) }), true},
+		{"find node_modules/lib -type f", rep(45, func(i int) string { return fmt.Sprintf("node_modules/lib/dist/f_%d.js\n", i) }), true},
+		{"find . -type f -print0", rep(60, func(i int) string { return fmt.Sprintf("./pkg_%d/sub/test_%d.py\x00", i%4, i) }), true},
+		{"kubectl get pods", "NAME READY STATUS\n" + rep(30, func(i int) string { return fmt.Sprintf("pod-%d 1/1 Running\n", i) }), false}, // k8s is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",

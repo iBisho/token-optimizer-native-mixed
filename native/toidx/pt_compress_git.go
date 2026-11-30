@@ -695,7 +695,8 @@ func ptFeatureForCommand(command, output string) string {
 // ported (git, then the test runners).
 var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true,
 	"git_ls": true, "pytest": true, "jest": true, "build": true, "search_results": true,
-	"ls": true, "list": true, "tree": true, "logs": true, "progress": true, "disk_stats": true, "sqlite3": true}
+	"ls": true, "list": true, "tree": true, "logs": true, "progress": true, "disk_stats": true, "sqlite3": true,
+	"find": true, "find_raw": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
 // stderr) for the ported patterns; ok=false for any other pattern or text
@@ -728,7 +729,11 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 	if sre == nil {
 		return "", false
 	}
-	summarizer := pattern == "git_log"
+	fre := ptFindRegex()
+	if fre == nil {
+		return "", false
+	}
+	summarizer := pattern == "git_log" || pattern == "find"
 	isSearch := pattern == "search_results"
 	preserved := ptFindPreservedLines(cleaned, isSearch)
 	if !summarizer {
@@ -748,6 +753,14 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		compressed = ptCompressGenericExact(vis, cleaned, 20, 20)
 	case "stack_trace":
 		compressed = ptCompressStackTrace(sre, cleaned)
+	case "find":
+		c, ok := ptCompressFind(fre, gre, cleaned, command)
+		if !ok {
+			return "", false
+		}
+		compressed = c
+	case "find_raw":
+		compressed = cleaned
 	case "ls":
 		compressed = ptCompressLs(cleaned)
 	case "list":
@@ -826,6 +839,6 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 			feat = "bash_compress_pipeline"
 		}
 	}
-	compressed = ptEnforceVisibility(vis, cleaned, compressed, isSearch, pattern == "git_log" || ptIn(feat, "cmd_git_diff_stat", "cmd_git_ls"))
+	compressed = ptEnforceVisibility(vis, cleaned, compressed, isSearch, pattern == "git_log" || pattern == "find" || ptIn(feat, "cmd_git_diff_stat", "cmd_git_ls"))
 	return ptGateOrRaw(eg, cleaned, compressed, feat, "Bash", command, exitCode, false), true
 }
