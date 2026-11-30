@@ -186,19 +186,9 @@ func ptCompressBuildCommand(br *ptBuildRegexps, vis *ptVisRegexps, gre *ptGitReg
 	if err != nil {
 		return "", true
 	}
-	switch ptExtraDetect(toks) {
-	case "pkg_install":
-		res := ptCompressPackageInstall(br, vis, gre, output)
-		if res == "" {
-			return "", true
-		}
-		feat := ptFeatureForCommand(command, output)
-		if feat == "" {
-			feat = "pkg_install"
-		}
-		return ptGateOrNone(eg, output, res, feat, "Bash", command, nil, false), true
-	case "terraform_plan", "gh_run_log", "mypy":
-		return "", false
+	switch p := ptExtraDetect(toks); p {
+	case "pkg_install", "terraform_plan", "gh_run_log", "mypy":
+		return ptCompressForPattern(p, output, command)
 	}
 	if p := ptExtractPrimaryTokens(toks); len(p) >= 2 && ptLastSlash(p[0]) == "npm" && ptIn(p[1], "install", "ci") {
 		return ptCompressPackageInstall(br, vis, gre, output), true

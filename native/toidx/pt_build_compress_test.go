@@ -103,8 +103,8 @@ func TestPtBuildInstallRun(t *testing.T) {
 		}
 		return ptPlanPostTool(in, time.Now())
 	}
-	if plan("mypy src", strings.Repeat("src/a.py:1: note: x\n", 40)) != nil {
-		t.Error("mypy's structured compressor is not ported: python")
+	if plan("mypy src", strings.Repeat("src/a.py:1: note: x\n", 40)) == nil {
+		t.Error("mypy (slice 5f) is native")
 	}
 	// The shapes of hook_equivalence.package_install_payloads.
 	rep := func(n int, f func(i int) string) string {

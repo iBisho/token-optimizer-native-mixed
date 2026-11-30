@@ -513,8 +513,41 @@ def build_tool_payloads(one):
         one("bash vite build (read-only build pattern)", bash_payload("vite build", vite), "posttool-native"),
         one("bash gradle identical lines", bash_payload("./gradlew build", same), "posttool-native"),
         one("bash build.sh shape fallback", bash_payload("./scripts/build.sh", shape), "posttool-native"),
-        one("bash mypy goes to python", bash_payload("mypy src", "".join(
-            f"src/a.py:{i}: note: Revealed type is \"builtins.int\"\n" for i in range(40))), "fast"),
+        one("bash mypy notes", bash_payload("mypy src", "".join(
+            f"src/a.py:{i}: note: Revealed type is \"builtins.int\"\n" for i in range(40))), "posttool-native"),
+    ] + extra_compressor_payloads(one)
+
+
+def extra_compressor_payloads(one):
+    """command_compress_extra's dedicated compressors: gh run view --log,
+    gh pr/run list, terraform/tofu plan and mypy overload dumps."""
+    ghlog = ("".join(f"build\tSet up job\t2026-11-29T10:00:{i:02d}Z Current runner version: 2.3{i}\n" for i in range(20))
+             + "".join(f"build\tRun actions/checkout@v4\t2026-11-29T10:00:30Z Syncing repository: x/y {i}\n" for i in range(8))
+             + "test\tRun pytest\t2026-11-29T10:01:00Z E   assert 1 == 2\n"
+             + "test\tRun pytest\t2026-11-29T10:01:01Z collected 3 items\n"
+             + "##[group]Post job cleanup\nremoving temp files\n##[endgroup]\n" + "".join(f"other line {i}\n" for i in range(5)))
+    prs = "".join(f"{i}\tFix thing {i}\tfeature-{i}\t{'FAILURE' if i % 9 == 4 else 'OPEN'}\t2026-11-29\n"
+                  for i in range(40))
+    runs = "".join(f"completed\t{'failure' if i % 7 == 3 else 'success'}\tCI\tmain\tpush\t{1000 + i}\t2m\t1d\n"
+                   for i in range(30))
+    tf = ("".join(f"aws_instance.web_{i}: Refreshing state... [id=i-{i}]\n" for i in range(10))
+          + "\nTerraform will perform the following actions:\n\n  # aws_instance.web will be updated in-place\n"
+          + '  ~ resource "aws_instance" "web" {\n      ~ instance_type = "t2.micro" -> "t3.micro"\n'
+          + "".join(f'        tag_{i} = "v"\n' for i in range(12))
+          + "        arn = (known after apply)\n        # (3 unchanged attributes hidden)\n    }\n\n"
+          + "Plan: 0 to add, 1 to change, 0 to destroy.\n")
+    mypy = ('a.py:1: error: No overload variant of "f" matches argument type "int"  [call-overload]\n'
+            "a.py:1: note: Possible overload variants:\n" + "a.py:1: note:     def f(x: str) -> str\n" * 6
+            + "".join(f"b.py:{i + 1}: note: Overload candidate {i}\n" for i in range(5))
+            + "".join(f"c.py:{i + 1}: error: Incompatible types in assignment  [assignment]\n" for i in range(8))
+            + "Found 9 errors in 3 files (checked 4 source files)\n")
+    return [
+        one("bash gh run view --log", bash_payload("gh run view 123 --log", ghlog), "posttool-native"),
+        one("bash gh pr list", bash_payload("gh pr list --limit 40", prs), "posttool-native"),
+        one("bash gh run list", bash_payload("gh run list", runs), "posttool-native"),
+        one("bash terraform plan", bash_payload("terraform plan", tf), "posttool-native"),
+        one("bash tofu plan", bash_payload("tofu plan -no-color", tf.replace("Terraform", "OpenTofu")), "posttool-native"),
+        one("bash mypy overloads", bash_payload("mypy src", mypy), "posttool-native"),
     ]
 
 

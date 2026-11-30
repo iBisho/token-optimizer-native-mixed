@@ -226,8 +226,21 @@ func TestPtGitCompressScenarios(t *testing.T) {
 		{"docker inspect web", `[{"Id": "a", "Id": "b", "N": NaN, "I": -Infinity, "Z": -0, "E": 1E400, "F": 2.50, "R": "na` + "ï" +
 			`ve", "Nested": {"k": [1, {"x": null}]}}` + strings.Repeat(`, {"Id": "c"}`, 30) + "]", true},
 		{"docker exec web journalctl -u app --no-pager", strings.Repeat("2026-11-29 container started\n", 30) + "ready\n", true},
-		{"docker inspect web", `[{"s": "` + `\` + `ud800"}` + strings.Repeat(`, {"s": "x"}`, 40) + "]", false},                               // a lone surrogate
-		{"mypy src", rep(40, func(i int) string { return fmt.Sprintf("src/a.py:%d: note: Revealed type is \"builtins.int\"\n", i) }), false}, // mypy is not ported yet
+		{"docker inspect web", `[{"s": "` + `\` + `ud800"}` + strings.Repeat(`, {"s": "x"}`, 40) + "]", false}, // a lone surrogate
+		{"mypy src", rep(40, func(i int) string { return fmt.Sprintf("src/a.py:%d: note: Revealed type is \"builtins.int\"\n", i) }), true},
+		{"gh run view 123 --log", rep(20, func(i int) string {
+			return fmt.Sprintf("build\tSet up job\t2026-11-29T10:00:%02dZ Current runner version: 2.3%d\n", i, i)
+		}) + "test\tRun pytest\t2026-11-29T10:01:00Z E   assert 1 == 2\n" + rep(5, func(i int) string { return fmt.Sprintf("other line %d\n", i) }), true},
+		{"gh pr list --limit 40", rep(40, func(i int) string { return fmt.Sprintf("%d\tFix thing %d\tfeature-%d\tOPEN\t2026-11-29\n", i, i, i) }), true},
+		{"terraform plan", rep(10, func(i int) string { return fmt.Sprintf("aws_instance.web_%d: Refreshing state... [id=i-%d]\n", i, i) }) +
+			"\nTerraform will perform the following actions:\n\n  # aws_instance.web will be updated in-place\n" +
+			"  ~ resource \"aws_instance\" \"web\" {\n      ~ instance_type = \"t2.micro\" -> \"t3.micro\"\n" +
+			rep(12, func(i int) string { return fmt.Sprintf("        tag_%d = \"v\"\n", i) }) +
+			"    }\n\nPlan: 0 to add, 1 to change, 0 to destroy.\n", true},
+		{"tofu plan -no-color", rep(10, func(i int) string { return fmt.Sprintf("aws_instance.web_%d: Refreshing state... [id=i-%d]\n", i, i) }) +
+			"\nOpenTofu will perform the following actions:\n" + rep(15, func(i int) string { return fmt.Sprintf("  + tag_%d = \"v\"\n", i) }) +
+			"Plan: 1 to add, 0 to change, 0 to destroy.\n", true},
+		{"cat src/a.py", rep(40, func(i int) string { return fmt.Sprintf("line %d\n", i) }), false}, // the cat re-read path is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",

@@ -697,7 +697,7 @@ var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": tr
 	"git_ls": true, "pytest": true, "jest": true, "build": true, "search_results": true,
 	"ls": true, "list": true, "tree": true, "logs": true, "progress": true, "disk_stats": true, "sqlite3": true,
 	"find": true, "find_raw": true, "lint": true, "csv": true, "k8s": true, "cloud_cli": true, "json": true,
-	"docker_output": true}
+	"docker_output": true, "gh_run_log": true, "gh_list": true, "terraform_plan": true, "pkg_install": true, "mypy": true, "npm_install": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
 // stderr) for the ported patterns; ok=false for any other pattern or text
@@ -826,16 +826,21 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 			return "", false
 		}
 		compressed = c
-	case "git_ls":
+	case "npm_install":
+		c, ok := ptCompressNpmInstall(cleaned)
+		if !ok {
+			return "", false
+		}
+		compressed = c
+	case "git_ls", "gh_run_log", "gh_list", "terraform_plan", "pkg_install", "mypy":
+		// No handler in _PATTERN_HANDLERS: compress_for_pattern, else cleaned.
+		res, ok := ptCompressForPattern(pattern, cleaned, command)
+		if !ok {
+			return "", false
+		}
 		compressed = cleaned
-		if res := ptCompressGitLs(gre, cleaned, command); res != "" && res != cleaned {
-			feat := ptFeatureForCommand(command, cleaned)
-			if feat == "" {
-				feat = pattern
-			}
-			if ok, _ := ptClassifyOutput(eg, cleaned, res, feat, "Bash", command, nil, false); ok {
-				compressed = res
-			}
+		if res != "" {
+			compressed = res
 		}
 	}
 	if len(preserved) > 0 {
