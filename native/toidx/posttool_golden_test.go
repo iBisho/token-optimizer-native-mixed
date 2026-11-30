@@ -407,20 +407,36 @@ func TestPostToolGolden(t *testing.T) {
 				t.Fatal(err)
 			}
 			fx := v.(pyObj)
+			if gb, _ := pyObjGet(fx, "golden_base"); gb != true {
+				t.Skip("recorded before the fixed golden base: re-record with hook_equivalence.py --record")
+			}
 			if wo, _ := pyObjGet(fx, "windows_only"); wo == true && runtime.GOOS != "windows" {
 				t.Skip("recorded on Windows with paths, CRLF text files or backslashes")
 			}
-			base := t.TempDir()
+			// The fixed base the recorder used: path-derived values (lengths in
+			// archived text and pointers, hashes of file paths) need the same paths.
+			base := os.Getenv("TOIDX_GOLDEN_BASE")
+			if base == "" {
+				base = "/tmp/toidx-golden"
+				if runtime.GOOS == "windows" {
+					base = `C:\toidx-golden`
+				}
+			}
+			_ = os.RemoveAll(base)
+			if err := os.MkdirAll(base, 0o777); err != nil {
+				t.Skipf("cannot use the golden base %s: %v", base, err)
+			}
+			t.Cleanup(func() { _ = os.RemoveAll(base) })
 			if r, ok := ptResolveExisting(base); ok {
 				base = r
 			}
-			home, work := filepath.Join(base, "home"), filepath.Join(base, "work")
-			for _, d := range []string{filepath.Join(home, "snap"), work} {
+			home, work, plugin := filepath.Join(base, "home"), filepath.Join(base, "work"), filepath.Join(base, "plugin")
+			for _, d := range []string{filepath.Join(home, "snap"), work, filepath.Join(plugin, "skills", "token-optimizer", "scripts")} {
 				if err := os.MkdirAll(d, 0o777); err != nil {
 					t.Fatal(err)
 				}
 			}
-			roots := []goldenRoot{{"home", home}, {"work", work}, {"plugin", repoRoot}}
+			roots := []goldenRoot{{"home", home}, {"work", work}, {"plugin", plugin}}
 			if wf, ok := pyObjGet(workDef, "files"); ok {
 				mt, _ := pyObjGet(workDef, "mtime_ns")
 				ts := time.Unix(0, goldenInt(mt))
@@ -439,8 +455,8 @@ func TestPostToolGolden(t *testing.T) {
 			pre, _ := pyObjGet(fx, "pre")
 			goldenRebuild(t, home, pre.([]any), roots)
 			env, _ := pyObjGet(fx, "env")
-			goldenEnv(t, home, repoRoot, env.(pyObj))
-			ptPluginRoot = repoRoot
+			goldenEnv(t, home, plugin, env.(pyObj))
+			ptPluginRoot = plugin
 			defer func() { ptPluginRoot, ptRawPayload = "", nil }()
 
 			payloads, _ := pyObjGet(fx, "payloads")

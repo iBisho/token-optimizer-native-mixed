@@ -1013,8 +1013,20 @@ def fx_snapshot(home, roots, now):
     return entries
 
 
+def golden_base():
+    """The fixed directory fixtures are recorded and replayed under: values
+    derived from a path (its length in archived text and pointers, hashes of
+    file paths) only replay when the paths are the same. TestPostToolGolden
+    uses the same default."""
+    return Path(os.environ.get("TOIDX_GOLDEN_BASE")
+                or ("C:\\toidx-golden" if sys.platform == "win32" else "/tmp/toidx-golden"))
+
+
 def record_fixtures(outdir):
-    base = Path(tempfile.mkdtemp()).resolve()
+    base = golden_base()
+    shutil.rmtree(base, ignore_errors=True)
+    base.mkdir(parents=True)
+    base = base.resolve()
     root = build_root(base)
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON"))}
     clean.update(TOKEN_OPTIMIZER_NO_PROC_SCAN="1")
@@ -1027,7 +1039,8 @@ def record_fixtures(outdir):
          "files": {p.name: fx_bytes(p.read_bytes(), {}) for p in sorted(work.iterdir())}}, indent=1) + "\n").encode())
     slugs = set()
     for idx, (name, stdins, setup, expected, extra) in enumerate(posttool_payloads()):
-        home = base / f"rec-home-{idx}"
+        home = base / "home"
+        shutil.rmtree(home, ignore_errors=True)
         (home / "snap").mkdir(parents=True)
         env = dict(clean, USERPROFILE=str(home), HOME=str(home), TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(home / "snap"),
                    CLAUDE_PLUGIN_ROOT=str(root), **(extra or {}))
@@ -1048,17 +1061,17 @@ def record_fixtures(outdir):
         while slug in slugs:
             slug += "-x"
         slugs.add(slug)
-        fixture = {"name": name, "expected_path": expected, "env": extra or {},
+        fixture = {"name": name, "golden_base": True, "expected_path": expected, "env": extra or {},
                    "payloads": [fx_bytes(s, roots) for s in stdins], "pre": pre,
                    "codes": codes, "stdouts": outs, "state": state}
         text = json.dumps(fixture, indent=1, ensure_ascii=False)
         # Recorded on Windows with paths, CRLF text files or backslashes: the
         # Go replay needs Windows semantics for those.
         fixture["windows_only"] = sys.platform == "win32" and any(
-            mark in text for mark in ("<work", "\\r\\n", "\\\\"))
+            mark in text for mark in ("<work", "<home", "<plugin", "<measure>", "\\r\\n", "\\\\"))
         (outdir / f"{slug}.json").write_bytes((json.dumps(fixture, indent=1, ensure_ascii=False) + "\n").encode())
         print(f"recorded {slug}: path={expected}")
-    shutil.rmtree(base, ignore_errors=True)
+    shutil.rmtree(base / "home", ignore_errors=True)
     return 0
 
 
