@@ -314,7 +314,34 @@ def git_compress_payloads(one, seq):
             env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
         one("bash ls -la goes to python", bash_payload("ls -la src", "".join(
             f"-rw-r--r--  1 dev staff  {i * 97:5d} Nov 29 10:00 module_{i:03d}.py\n" for i in range(60))), "fast"),
-    ] + test_runner_payloads(one)
+    ] + test_runner_payloads(one) + package_install_payloads(one)
+
+
+def package_install_payloads(one):
+    """Package installers through the not-read-only build output branch
+    (_try_build_output_compress with compress_package_install), and the
+    generic build compressor when the installer one gives up."""
+    pip = "".join(f"Collecting pkg{i}==1.{i}.0\n  Downloading pkg{i}-1.{i}.0-py3-none-any.whl (62 kB)\n"
+                  f"     {'━' * 40} 62.6/62.6 kB 1.2 MB/s eta 0:00:00\n" for i in range(10)) + (
+        "Installing collected packages: pkg0, pkg1\nSuccessfully installed "
+        + " ".join(f"pkg{i}-1.{i}.0" for i in range(10)) + "\n")
+    npm = "".join(f"reify:pkg{i}: timing reifyNode:node_modules/pkg{i} Completed in {i}ms\n" for i in range(30)) + (
+        "\nadded 812 packages, and audited 813 packages in 14s\n\nfound 0 vulnerabilities\n")
+    pnpm = "".join(f"Progress: resolved {i * 10}, reused {i * 9}, downloaded {i}, added {i}\n" for i in range(30)) + (
+        "Packages: +120\n" + "+" * 60 + "\n\ndependencies:\n+ react 18.3.1\n+ zod 3.23.8\n\nDone in 4.2s\n")
+    uv_sync = "Resolved 40 packages in 12ms\n" + "".join(f" + pkg{i}==1.{i}.0\n" for i in range(40))
+    brew = ("==> Downloading https://ghcr.io/v2/homebrew/core/wget/manifests/1.24.5\n" + "#" * 72 + " 100.0%\n") * 6 + (
+        "==> Pouring wget--1.24.5.arm64_sonoma.bottle.tar.gz\n" * 10
+        + "==> Caveats\nwget is keg-only.\n\n==> Summary\n/opt/homebrew/Cellar/wget/1.24.5: 92 files, 4.5MB\n")
+    return [
+        one("bash pip install", bash_payload("pip install -r requirements.txt", pip), "posttool-native"),
+        one("bash npm install (reify noise)", bash_payload("npm install", npm), "posttool-native"),
+        one("bash pnpm install", bash_payload("pnpm install", pnpm), "posttool-native"),
+        one("bash uv sync (nothing to collapse)", bash_payload("uv sync", uv_sync), "posttool-native"),
+        one("bash brew install", bash_payload("brew install wget", brew), "posttool-native"),
+        one("bash make goes to python", bash_payload("make all", "".join(
+            f"gcc -O2 -c src/file_{i}.c -o build/file_{i}.o\n" for i in range(40))), "fast"),
+    ]
 
 
 def test_runner_payloads(one):

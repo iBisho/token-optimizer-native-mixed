@@ -747,17 +747,19 @@ func ptClassifyByShape(output, command string) (bool, bool) {
 }
 
 // ptNotReadOnlyGate is the not-read-only branch of bash_compress_hook._run
-// up to its coverage row: (reason, true) when the hook ends there without
-// compressing; ok=false when it compresses (or this port is not sure).
-func ptNotReadOnlyGate(re *ptGateRegexps, command, stdout string) (string, bool) {
+// up to its coverage row: (reason, false, true) when the hook ends there
+// without compressing, (reason, true, true) when _try_build_output_compress
+// runs first (the reason is the row when it returns None); ok=false when it
+// compresses another way (or this port is not sure).
+func ptNotReadOnlyGate(re *ptGateRegexps, command, stdout string) (string, bool, bool) {
 	isRO, reason := ptIsReadOnlyPipeline(command)
 	if isRO {
-		return "", false // the read-only compression pipeline
+		return "", false, false // the read-only compression pipeline
 	}
 	if ptPostRunMode() != "off" {
 		eff, ok := ptEligibleEffective(command)
 		if !ok || eff != "" {
-			return "", false // compressed as the effective command (or a shadow row)
+			return "", false, false // compressed as the effective command (or a shadow row)
 		}
 	}
 	switch strings.ToLower(pyStrip(os.Getenv("TOKEN_OPTIMIZER_POST_RUN_CLASSIFY"))) {
@@ -765,17 +767,20 @@ func ptNotReadOnlyGate(re *ptGateRegexps, command, stdout string) (string, bool)
 	default:
 		cls, ok := ptClassifySafePipeline(re, command)
 		if !ok || cls {
-			return "", false // pipe_compress
+			return "", false, false // pipe_compress
 		}
 	}
-	if len(pySplitlines(stdout)) >= 25 {
+	if stdout != "" && len(pySplitlines(stdout)) >= 25 {
 		if ptBuildClassify(command) {
-			return "", false // build output compression
+			return reason, true, true // build output compression
 		}
 		shape, ok := ptClassifyByShape(stdout, command)
-		if !ok || shape {
-			return "", false
+		if !ok {
+			return "", false, false
+		}
+		if shape {
+			return reason, true, true
 		}
 	}
-	return reason, true
+	return reason, false, true
 }
