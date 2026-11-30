@@ -2,9 +2,10 @@ package main
 
 // pt_archive.go: archive_result.archive_result(quiet=True) for results it
 // does not archive (posttool-spec.md section 4): recovery outputs, media,
-// empty results and results under 4096 characters. Larger results are
-// archived to disk with leases, retention and MCP replacement: those calls
-// go to Python.
+// empty results and results under 4096 characters. Larger results go to
+// pt_archive_big.go. Still handed to Python: Bash/PowerShell commands that
+// mention "expand" (recovery_output may claim them) and MCP results while
+// MAX_MCP_OUTPUT_TOKENS is set (a savings row may be due).
 
 import (
 	"encoding/json"

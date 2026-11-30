@@ -1,10 +1,12 @@
 package main
 
-// pt_bash.go: bash_compress_hook.main for the results it never compresses
-// (posttool-spec.md section 7): early returns, and stdout under 100
-// characters (thrash guard, coverage row, nudge envelope). Anything that
-// reaches the compression pipeline goes to Python. Also the
-// PostToolUseFailure handler (section 8).
+// pt_bash.go: bash_compress_hook.main (posttool-spec.md section 7): the plan
+// (early returns, the gates in pt_bash_gates.go, then cat re-reads, pipe
+// compression, build output, eligible-effective chains and the read-only
+// compression pipeline in pt_bash_compress.go) and the run (thrash guard,
+// coverage row, nudge envelope). Hand-offs that remain are listed in
+// posttool-spec.md section 11c. Also the PostToolUseFailure handler
+// (section 8).
 
 import (
 	"math"

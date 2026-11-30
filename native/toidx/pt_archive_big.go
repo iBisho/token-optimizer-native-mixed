@@ -1,14 +1,15 @@
 package main
 
-// pt_archive_big.go: archive_result for results of 4096+ characters from
-// tools whose archive is durability metadata only (Read, PowerShell, Bash,
-// Agent, ... : no "__" and not Grep/Glob, which may be replaced; a Bash
-// result reaches here natively only when bash_compress itself is native).
-// The full redacted result goes to
-// <snap>/tool-archive/<sid>/<key>.json plus a manifest line under the
-// session lease, a tool_outputs row through the spool, and for large
-// Agent/Task results an opportunity row in trends.db. A retention pass that
-// is due goes to Python (posttool-spec.md section 4).
+// pt_archive_big.go: archive_result for results of 4096+ characters: Read,
+// PowerShell, Bash, Agent (durability metadata only), Grep/Glob (replaced
+// through builtin_tool_compress, pt_builtin.go) and MCP tools (replaced
+// with a preview and pointer, the tripwire in pt_mcp.go). A Bash result
+// reaches here natively only when bash_compress itself is native. The full
+// redacted result goes to <snap>/tool-archive/<sid>/<key>.json plus a
+// manifest line under the session lease, a tool_outputs row through the
+// spool, and for large Agent/Task results an opportunity row in trends.db;
+// a due retention pass runs here too (cleanupIfDue). Results over 5 MB (the
+// redact-then-cut truncation) go to Python (posttool-spec.md section 4).
 
 import (
 	"errors"

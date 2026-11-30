@@ -4,8 +4,8 @@ package main
 // output branch of bash_compress_hook._run (_try_build_output_compress) with
 // build_output_compress.compress and command_compress_extra's package
 // installer compressor, and the read-only "build" pattern (_compress_build).
-// Build commands whose structured compressor is not ported (terraform plan,
-// gh run view --log, mypy) hand off.
+// The structured build-tool compressors (terraform plan, gh run view --log,
+// mypy) live in pt_compress_extra.go.
 
 import (
 	"fmt"
