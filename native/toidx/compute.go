@@ -56,6 +56,8 @@ type computeCtx struct {
 	TZMax int64      `json:"tz_max"`
 
 	installed map[string]bool
+	cardHash  map[string]string // model -> digest of its card (compute_cache.go)
+	keyBase   map[string][]byte // kind -> context parts in its cache key
 }
 
 func (c *computeCtx) offsetAt(sec int64) (int64, bool) {
@@ -94,16 +96,24 @@ func (c *computeCtx) resolveSkill(name string) (string, bool) {
 type jobState struct {
 	ctx     *computeCtx
 	missing map[string]bool
+	deps    computeDeps // what the result read from the context (result cache)
 }
 
 var noneCard = &priceCard{Kind: "none"}
 
 func (j *jobState) card(model string) *priceCard {
 	if m, ok := j.ctx.Models[model]; ok {
+		j.deps.noteCard(model)
 		return m
 	}
 	j.missing[model] = true
 	return noneCard // result is discarded when anything is missing
+}
+
+// localDay is computeCtx.localDay, recording the second for the result cache.
+func (j *jobState) localDay(t pyDT) string {
+	j.deps.noteSecond(divideNearest(t.us, 1_000_000))
+	return j.ctx.localDay(t)
 }
 
 // ---- pricing (pricing._get_model_cost, runtime._price_usage_parts) ----------
@@ -400,11 +410,8 @@ func runCompute(args []string) int {
 		fmt.Fprintln(os.Stderr, "ctx:", err)
 		return 1
 	}
-	ctx.installed = map[string]bool{}
-	for _, n := range ctx.Skills.Names {
-		ctx.installed[n] = true
-	}
-	initComputeCache(cacheDir, data)
+	ctx.prepare()
+	initComputeCache(cacheDir)
 
 	var list []computeJob
 	sc := bufio.NewScanner(os.Stdin)
@@ -476,12 +483,12 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 		return header(j, "fallback", obj{{"reason", jsonStr("large transcript")}})
 	}
 	size, mtime := st.Size(), st.ModTime().UnixNano()
-	if b, ok := cachedResult(j, size, mtime); ok {
+	if b, ok := cachedResult(ctx, j, size, mtime); ok {
 		h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
 		return append(append(h, '\t'), b...)
 	}
 	if j.kind == "counted" {
-		return computeCountedJob(j, size, mtime, p)
+		return computeCountedJob(ctx, j, size, mtime, p)
 	}
 	dir := filepath.Join(cacheDir, profName, fmt.Sprintf("v%d", formatVersion))
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -529,7 +536,7 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 		}
 		return header(j, "need_models", obj{{"models", encodeArr(items)}})
 	}
-	storeResult(j, size, mtime, result)
+	storeResult(ctx, j, &js.deps, size, mtime, result)
 	h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
 	return append(append(h, '\t'), result...)
 }
@@ -537,7 +544,7 @@ func computeOne(ctx *computeCtx, cacheDir string, j computeJob, p *fastjson.Pars
 // computeCountedJob runs the "counted" kind (counted.go) over the raw file:
 // exactly the bytes the stat described, and only while it still has that
 // size and mtime.
-func computeCountedJob(j computeJob, size, mtime int64, p *fastjson.Parser) (line []byte) {
+func computeCountedJob(ctx *computeCtx, j computeJob, size, mtime int64, p *fastjson.Parser) (line []byte) {
 	defer func() {
 		if r := recover(); r != nil {
 			reason := fmt.Sprint(r)
@@ -556,7 +563,7 @@ func computeCountedJob(j computeJob, size, mtime int64, p *fastjson.Parser) (lin
 	if st, err := os.Stat(j.src); err != nil || st.Size() != size || st.ModTime().UnixNano() != mtime {
 		return header(j, "fallback", obj{{"reason", jsonStr("changed")}})
 	}
-	storeResult(j, size, mtime, result)
+	storeResult(ctx, j, nil, size, mtime, result)
 	h := header(j, "ok", obj{{"size", jsonInt(size)}, {"mtime_ns", jsonInt(mtime)}})
 	return append(append(h, '\t'), result...)
 }

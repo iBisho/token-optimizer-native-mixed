@@ -370,9 +370,14 @@ Native layer:
 - `_measure/nudge_followthrough.py`: `_rows` reads `nudge`.
 - `_measure/daemon.py`: `_native_procs_csv` replaces the three PowerShell calls.
 - `native/toidx/compute_cache.go`: `toidx compute` keeps ok results on disk,
-  keyed by binary + ctx + job and named by the source's size and mtime
-  (`TOIDX_COMPUTE_CACHE=0` turns it off); `_tz_table` ends on a day boundary
-  so the ctx changes once a day.
+  keyed by binary + job + the ctx parts the kind reads as a whole (none for
+  `counted` / `product`, skills for `session`) and named by the source's size
+  and mtime (`TOIDX_COMPUTE_CACHE=0` turns it off). Price cards and the
+  time-zone table are not in the key: each entry records the cards it priced
+  with and the table entries over the seconds it converted, and is served
+  while the current ctx gives the same ones. So a new model string (the cold
+  run's `need_models` rounds rewrite the ctx) or the table's daily end move
+  no longer re-runs every job on the next regen.
 - `_measure/native_compute.py`: the Codex-path check resolves each directory
   once instead of three paths per file.
 - `_measure/nudge_followthrough.py`: `resolve` returns before indexing when no

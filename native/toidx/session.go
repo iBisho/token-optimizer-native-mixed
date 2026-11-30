@@ -312,7 +312,7 @@ func computeSession(j *jobState, lines func(func(val) bool), job computeJob) []b
 		}
 		recordDay := ""
 		if ts != nil {
-			recordDay = j.ctx.localDay(*ts)
+			recordDay = j.localDay(*ts)
 		}
 		priorMessages := messageCount
 		for _, d := range delta {
@@ -495,7 +495,7 @@ func computeSession(j *jobState, lines func(func(val) bool), job computeJob) []b
 	for _, k := range reqKeys {
 		u := reqs[k]
 		if u.ts.parsed != nil {
-			u.day = j.ctx.localDay(*u.ts.parsed)
+			u.day = j.localDay(*u.ts.parsed)
 		}
 		totIn += u.b.inp
 		totOut += u.b.out
