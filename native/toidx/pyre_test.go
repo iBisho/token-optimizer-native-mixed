@@ -71,7 +71,7 @@ func TestPyreUnicodeDigitSpace(t *testing.T) {
 		{pat: `\D`, subj: "²", want: "²"},
 		{pat: `\s`, subj: "\x1c", want: "\x1c"}, // str.isspace() includes \x1c-\x1f
 		{pat: `\s`, subj: "\x1f", want: "\x1f"},
-		{pat: `\s`, subj: "\x85", want: "\x85"},
+		{pat: `\s`, subj: "\xc2\x85", want: "\xc2\x85"}, // U+0085: str.isspace() is True
 		{pat: `\s`, subj: " ", want: " "},
 		{pat: `\s`, subj: " ", want: " "},
 		{pat: `\s`, subj: "　", want: "　"},
@@ -106,7 +106,7 @@ func TestPyreAnchors(t *testing.T) {
 		{pat: `\Ab`, flags: reM, subj: "a\nb", none: true},
 		{pat: `.`, subj: "\n", none: true},
 		{pat: `.`, flags: reS, subj: "\n", want: "\n"},
-		{pat: `.`, subj: "\x85", want: "\x85"},
+		{pat: `.`, subj: "\xc2\x85", want: "\xc2\x85"}, // U+0085: "." excludes only "\n"
 		{pat: `.`, subj: "\r", want: "\r"},
 		{pat: `a.c`, subj: "a c", want: "a c"},
 	})

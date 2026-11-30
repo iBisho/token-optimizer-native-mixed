@@ -426,7 +426,9 @@ func pyreVersionRiskyRune(r rune) bool {
 		i := sort.Search(len(pyreStableLN), func(i int) bool { return pyreStableLN[i][1] >= r })
 		return i == len(pyreStableLN) || r < pyreStableLN[i][0]
 	}
-	return !unicode.In(r, unicode.M, unicode.P, unicode.S, unicode.Z, unicode.C)
+	// Not unicode.C: Go's C table also holds the unassigned code points (Cn),
+	// exactly the ones a newer CPython may know.
+	return !unicode.In(r, unicode.M, unicode.P, unicode.S, unicode.Z, unicode.Cc, unicode.Cf, unicode.Co, unicode.Cs)
 }
 
 // ---- parser -------------------------------------------------------------------------

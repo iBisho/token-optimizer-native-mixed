@@ -641,7 +641,11 @@ func TestWriteRedactStatusNoConfig(t *testing.T) {
 	if rdPyISOUTC(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)) != "2026-01-02T03:04:05+00:00" {
 		t.Error("isoformat without microseconds")
 	}
-	if got := rdPyJSONString("é\U0001F600\"\\\n\x01\x7f/"); got != `"é😀\"\\\n\u0001\u007f/"` {
+	// json.dumps (ensure_ascii=True): non-ASCII and DEL escaped. Escapes are
+	// spelled out so no tool can turn them into characters.
+	bs := `\`
+	wantJSON := `"` + bs + "u00e9" + bs + "ud83d" + bs + "ude00" + `\"\\\n` + bs + "u0001" + bs + "u007f" + `/"`
+	if got := rdPyJSONString("\xc3\xa9\xf0\x9f\x98\x80\"\\\n\x01\x7f/"); got != wantJSON {
 		t.Errorf("json.dumps = %s", got)
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", home)

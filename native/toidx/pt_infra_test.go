@@ -9,6 +9,9 @@ import (
 )
 
 func TestPyDumps(t *testing.T) {
+	bs := `\` // escapes are spelled out so no tool can turn them into characters
+	asciiWant := `"` + bs + "u00e9" + bs + "u007f" + bs + "ud83d" + bs + "ude00" + `"`
+	sum := func(a, b float64) float64 { return a + b } // a constant 0.1+0.2 is exactly 0.3
 	cases := []struct {
 		v    any
 		ea   bool
@@ -16,11 +19,14 @@ func TestPyDumps(t *testing.T) {
 	}{
 		{pyObj{{"a", 1}, {"b", "x\ny"}}, false, `{"a": 1, "b": "x\ny"}`},
 		{"é \x7f\x01", false, "\"é \x7f\\u0001\""},
-		{"é\x7f😀", true, `"é\u007f😀"`},
+		// ensure_ascii=True escapes everything outside " ".."~", DEL included
+		// (json.encoder ESCAPE_ASCII = r'([\\"]|[^\ -~])').
+		{"\xc3\xa9\x7f\xf0\x9f\x98\x80", true, asciiWant},
 		{[]any{json.Number("1.10"), json.Number("10"), json.Number("1e400"), nil, true}, true, `[1.1, 10, Infinity, null, true]`},
 		{map[string]any{"b": 1, "a": []any{}}, true, `{"a": [], "b": 1}`},
 		{1.0, true, `1.0`},
-		{0.1 + 0.2, true, `0.30000000000000004`},
+		{sum(0.1, 0.2), true, `0.30000000000000004`},
+		{0.3, true, `0.3`},
 	}
 	for _, c := range cases {
 		if got := pyDumps(c.v, c.ea, true); got != c.want {
