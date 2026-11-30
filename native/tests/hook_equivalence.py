@@ -332,10 +332,10 @@ def bash_gate_payloads(one, seq):
                                                           f"+line {i}\n" for i in range(80))), "posttool-native"),
         one("bash rg search hits with error words", bash_payload("rg -n 'error:' src", "".join(
             f"src/mod_{i}.py:{i}:    raise ValueError('error: bad input {i}')\n" for i in range(60))), "posttool-native"),
-    ] + search_generic_payloads(one)
+    ] + search_generic_payloads(one, seq)
 
 
-def search_generic_payloads(one):
+def search_generic_payloads(one, seq):
     """search_results (grouping, per-file caps, the 20-file cap, noisy-folder
     folding, non-file lines) and commands with no pattern (generic head/tail,
     stack traces, short output returned as is)."""
@@ -360,10 +360,10 @@ def search_generic_payloads(one):
             "posttool-native"),
         one("bash ps aux (generic head/tail)", bash_payload("ps aux", ps), "posttool-native"),
         one("bash java stack trace (no pattern)", bash_payload("git stash show -p", trace), "posttool-native"),
-    ] + listing_payloads(one)
+    ] + listing_payloads(one, seq)
 
 
-def listing_payloads(one):
+def listing_payloads(one, seq):
     """The listing and log handlers: ls (long format, spaces, symlinks), list
     (pip list, docker ps, npm ls tree), tree depth, du, journalctl duplicate
     runs and sqlite3 result sets; find still goes to Python."""
@@ -859,7 +859,6 @@ def dump_state(home):
     """Every SQLite table and every file under home, with what differs by
     nature masked: wall-clock values, random ids, the home path."""
     import re
-    import sqlite3
     iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
     ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
     state = {"files": [], "db": {}}
