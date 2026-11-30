@@ -381,7 +381,21 @@ Native layer:
 - `_measure/native_compute.py`: the Codex-path check resolves each directory
   once instead of three paths per file.
 - `_measure/nudge_followthrough.py`: `resolve` returns before indexing when no
-  event is pending. `lean_resume_carry.py`: each event is scored once per key.
+  event is pending. `lean_resume_carry.py`: each event is scored once per key
+  (the key holds the compaction sizes the score reads, so every merged-savings
+  window shares it), and scores are kept next to trends.db per transcript
+  state, code digest and the resolver's recorded answers;
+  `lean_resume_threshold._scan` is kept per file state
+  (`TOKEN_OPTIMIZER_LEAN_SCORE_CACHE=0` turns the disk part off).
+- `_measure/audit.py` (coach) and `_measure/savings.py` (`_counted_window_summary`):
+  recent / in-window transcripts that changed after the regen's batch are
+  re-sent to `toidx compute` (`native_compute.refresh_session` /
+  `refresh_counted`, only when they add up to 4 MB); `_extract_costly_prompts`
+  is kept per file state (`TOKEN_OPTIMIZER_COACH_PROMPT_CACHE=0`).
+- `_measure/savings.py`: the build memo's sub-results no longer key on
+  `skip_comparison` (only the merged view reads it), the weekly overage window
+  skips the before/after comparison it never reads, and
+  `structural_value.load_requests` reads one window's claims once per build.
 - `_measure/cache_policy.py`: `coach` warms the native parsers for 30 days
   first (`native_index.warm_window`), as a dashboard regen does.
 - `detectors/`: `run_all_detectors` parses a transcript once (up to 64 MB)
