@@ -452,6 +452,9 @@ func ptCatPlan(in map[string]any, command, stdout, stderr string, exitCode *int6
 	}
 	cursor, foundBoundary, ok := ptPlanCompactScan(rawCursor, haveCursor, transcript)
 	if !ok || foundBoundary {
+		if foundBoundary {
+			ptHandOff("bash_cat_compaction")
+		}
 		return nil, false, false // a compaction boundary: reset_context_state is not ported
 	}
 	j.cursor = cursor

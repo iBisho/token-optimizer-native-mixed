@@ -47,6 +47,7 @@ func ptInvalidatePlan(in map[string]any, snap string) (*ptInvalidateJob, bool) {
 	}
 	filePath, ok := ptResolveExisting(raw)
 	if !ok {
+		ptHandOff("edit_path")
 		return nil, false
 	}
 	sid := "unknown"
@@ -80,6 +81,7 @@ func ptInvalidatePlan(in map[string]any, snap string) (*ptInvalidateJob, bool) {
 		if row != nil {
 			rj, ok := ptRefreshPlan(filePath)
 			if !ok {
+				ptHandOff("edit_refresh")
 				return nil, false
 			}
 			job.refresh = rj
@@ -87,6 +89,9 @@ func ptInvalidatePlan(in map[string]any, snap string) (*ptInvalidateJob, bool) {
 		for _, kind := range []string{"shadow_fr:", "active_fr:"} {
 			row, err := db.queryRow("SELECT value FROM session_meta WHERE key = ?", kind+red)
 			if err != nil || (row != nil && ptColTruthy(row[0])) {
+				if err == nil {
+					ptHandOff("edit_first_read_marker")
+				}
 				return nil, false
 			}
 		}

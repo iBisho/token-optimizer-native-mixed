@@ -49,6 +49,7 @@ func ptRecovery(tool string, in map[string]any) (bool, bool) {
 		return false, true
 	}
 	if strings.Contains(cmd, "expand") {
+		ptHandOff("expand_recovery")
 		return false, false
 	}
 	return false, true
@@ -207,6 +208,7 @@ func ptArchivePlan(in map[string]any, now time.Time) (*ptArchiveJob, bool) {
 		return nil, true
 	}
 	if strings.Contains(tool, "__") && ptMCPCapMaybeSet() {
+		ptHandOff("mcp_cap")
 		return nil, false // a savings_events row may be due
 	}
 	if pyStrLen(text) < ptArchiveThreshold {

@@ -378,6 +378,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 		agentCtx = ptMainAgentSentinel
 	}
 	if pyStrip(os.Getenv("TOKEN_OPTIMIZER_HOLDOUT")) != "" {
+		ptHandOff("bash_holdout")
 		return nil, false
 	}
 	noUpdated := pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) != ""
@@ -388,6 +389,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 	var cat *ptCatJob
 	if pyStrLen(stdout) >= 100 && !noUpdated {
 		if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
+			ptHandOff("bash_large_output_env")
 			return nil, false
 		}
 		gate, reason, ok := ptBashGateFull(command, stdout, stderr, exitCode, exitNonZero)
@@ -416,7 +418,8 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 				}
 				cj, ok := ptCompressPlan(command, compressCommand, stdout, stderr, exitCode, exitNonZero, sessionEnv)
 				if !ok {
-					return nil, false // a pattern whose compressor is not ported
+					ptHandOff("bash_compress")
+					return nil, false // text or a pattern this port cannot judge
 				}
 				comp = cj
 			case "build", "pipe", "pipe+build":
@@ -436,6 +439,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 				}
 				gate = "not_read_only"
 			default:
+				ptHandOff("bash_gate")
 				return nil, false // an unported gate
 			}
 		}

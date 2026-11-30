@@ -91,6 +91,7 @@ func ptDetectTokens(tokens []string) (string, bool) {
 	}
 	for _, t := range tokens {
 		if t == "|&" || (!hasPipe && strings.Contains(t, "|")) {
+			ptHandOff("bash_pipe_in_token")
 			return "", false // shlex punctuation re-tokenizing: not ported
 		}
 	}

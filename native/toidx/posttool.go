@@ -101,9 +101,17 @@ func runPostTool(interp string, plan hookPlan) int {
 	// The whole runner in Go (pt_run.go) when every handler the payload needs
 	// is ported and every ported Python module is the version it mirrors.
 	ptPluginRoot = plan.root
-	if in.eof && pinsMatch(plan.root, postToolNativePins) && ptNative(in.buf, time.Now()) {
+	now := time.Now()
+	switch {
+	case !in.eof:
+		ptRecordHandOff("stdin", now) // over 1 MiB, or no EOF in time
+	case !pinsMatch(plan.root, postToolNativePins):
+		ptRecordHandOff("pins", now)
+	case ptNative(in.buf, now):
 		hookTrace("posttool-native")
 		return 0
+	default:
+		ptRecordHandOff(ptHandOffReason("plan"), now)
 	}
 	if _, err := spawnWaitFed(interp, plan.args, plan.env, 120, in.feed); err != nil {
 		// Never started. stdin is consumed, so the launcher's own path will

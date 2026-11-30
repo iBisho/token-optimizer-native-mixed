@@ -89,6 +89,7 @@ func ptSettingsMayName(key string) bool {
 func ptMCPExempt(tool string) (bool, bool) {
 	for _, k := range []string{"TOKEN_OPTIMIZER_ARCHIVE_EXEMPT_TOOLS", "TOKEN_OPTIMIZER_ARCHIVE_EXEMPT_DEFAULTS"} {
 		if pyStrip(os.Getenv(k)) != "" || ptSettingsMayName(k) {
+			ptHandOff("mcp_exempt_config")
 			return false, false
 		}
 	}
@@ -108,7 +109,11 @@ func ptMCPExempt(tool string) (bool, bool) {
 // user list may be configured or the case mapping is uncertain.
 func ptLiveState(tool string) (bool, bool) {
 	const env = "TOKEN_OPTIMIZER_LIVE_STATE_TOOLS"
-	if pyStrip(os.Getenv(env)) != "" || ptSettingsMayName(env) || pyCaseRisky(tool) {
+	if pyStrip(os.Getenv(env)) != "" || ptSettingsMayName(env) {
+		ptHandOff("mcp_live_state_config")
+		return false, false
+	}
+	if pyCaseRisky(tool) {
 		return false, false
 	}
 	name := strings.ToLower(tool)

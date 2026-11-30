@@ -215,6 +215,7 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 		return nil, false
 	}
 	if customRedactionInPlay() || !ptRedactStatusSure() {
+		ptHandOff(ptRedactStatusWhy())
 		return nil, false
 	}
 	snap, ok := ptSnapshotDir()
@@ -238,6 +239,7 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	key := ptSafeArchiveKey(tuid)
 	charCount := pyStrLen(text)
 	if charCount > ptArchiveMaxSize {
+		ptHandOff("archive_5mb")
 		return nil, false // the 5MB truncation (redact past the cap, then cut) is not ported
 	}
 	var mcp *ptMCPJob

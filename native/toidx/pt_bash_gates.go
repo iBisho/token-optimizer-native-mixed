@@ -439,6 +439,7 @@ func ptBashGateFull(command, stdout, stderr string, exitCode *int64, exitNonZero
 	}
 	re := ptGateRegex()
 	if re == nil || pyUnicodeRisky(command) || ptCommandDigitsRisky(command) {
+		ptHandOff("bash_unicode")
 		return "", "", false
 	}
 	if ptHasExplicitOutputLimit(re, command) {
@@ -461,6 +462,7 @@ func ptBashGateRest(command, stdout, stderr string, exitCode *int64, exitNonZero
 	}
 	// post_run_classify.unsafe_compound_output (slice 2)
 	if ptCommandFiltersInPlay() {
+		ptHandOff("bash_cmd_filters")
 		return "", "", false
 	}
 	unsafe, sure := ptUnsafeCompoundOutput(command)
@@ -491,6 +493,7 @@ func ptBashGateRest(command, stdout, stderr string, exitCode *int64, exitNonZero
 		}
 		if eff != "" {
 			if mode != "on" {
+				ptHandOff("bash_eff_shadow")
 				return "", "", false
 			}
 			r, ok := ptReadOnlyErrorGate(eff, stdout, stderr, exitCode, exitNonZero)

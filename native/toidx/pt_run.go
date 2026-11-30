@@ -59,6 +59,17 @@ func ptRedactStatusSure() bool {
 	return home != "" && isAbsClean(home)
 }
 
+// ptRedactStatusWhy names why ptRedactStatusSure said no.
+func ptRedactStatusWhy() string {
+	switch {
+	case customRedactionInPlay():
+		return "custom_redact"
+	case strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR")) != "":
+		return "claude_config_dir"
+	}
+	return "redact_status"
+}
+
 func isAbsClean(p string) bool {
 	return len(p) > 0 && p == filepath.Clean(p) && filepath.IsAbs(p)
 }
@@ -97,18 +108,25 @@ type ptPlanned struct {
 func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if v, present := in["tool_name"]; present && v != nil {
 		if _, ok := v.(string); !ok {
+			ptHandOff("payload")
 			return nil
 		}
 	}
 	if !ptLocalHost() {
+		ptHandOff("not_local")
 		return nil
 	}
 	ptWarmRegexps(in)
 	if ev, ok := in["hook_event_name"].(string); ok && ev == "PostToolUseFailure" {
-		return ptPlanFailure(in)
+		p := ptPlanFailure(in)
+		if p == nil {
+			ptHandOff("failure")
+		}
+		return p
 	}
 	toolName, exact := pyStrOrEmpty(in, "tool_name")
 	if !exact {
+		ptHandOff("payload")
 		return nil
 	}
 	has := func(names ...string) bool {
@@ -133,6 +151,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if has("Bash") {
 		job, ok := ptBashPlan(in)
 		if !ok {
+			ptHandOff("bash")
 			return nil
 		}
 		bash = job
@@ -144,6 +163,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if has("Bash", "PowerShell", "Read", "Glob", "Grep", "Agent", "mcp__") {
 		job, ok := ptArchivePlan(in, now)
 		if !ok {
+			ptHandOff("archive")
 			return nil
 		}
 		archive = job
@@ -154,6 +174,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if has("Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__") {
 		job, ok := ptIntelPlan(in)
 		if !ok {
+			ptHandOff("intel")
 			return nil
 		}
 		intel = job
@@ -165,10 +186,12 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if has("Edit", "Write", "MultiEdit", "NotebookEdit") && len(in) > 0 {
 		snap, ok := ptSnapshotDir()
 		if !ok {
+			ptHandOff("snap_dir")
 			return nil
 		}
 		job, ok := ptInvalidatePlan(in, snap)
 		if !ok {
+			ptHandOff("edit")
 			return nil
 		}
 		inval = job
@@ -177,16 +200,19 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 		}
 	}
 	if !ptQualityIdle(in, now) {
+		ptHandOff("quality_due")
 		return nil
 	}
 	if needSnap {
 		snap, ok := ptSnapshotDir()
 		if !ok {
+			ptHandOff("snap_dir")
 			return nil
 		}
 		p.snap = snap
 	}
 	if needStatus && !ptRedactStatusSure() {
+		ptHandOff(ptRedactStatusWhy())
 		return nil
 	}
 	if has("Bash") {
@@ -312,11 +338,14 @@ func ptNative(data []byte, now time.Time) bool {
 // ptNativeTo is ptNative writing to the given streams (stdout before the
 // text-mode newline translation); the golden fixture test calls it in-process.
 func ptNativeTo(data []byte, now time.Time, stdout, stderr io.Writer) bool {
+	ptWhy = ""
 	if os.Getenv("TOKEN_OPTIMIZER_NATIVE_POSTTOOL_FULL") == "0" {
+		ptHandOff("switch_off")
 		return false
 	}
 	in, ok := ptParsePayload(data)
 	if !ok {
+		ptHandOff("payload")
 		return false
 	}
 	ptRawPayload = data
