@@ -71,7 +71,7 @@ func TestPtPlanDecisions(t *testing.T) {
 		{`{"tool_name":"Grep","session_id":"s1","tool_response":{"mode":"files_with_matches","filenames":["a"]}}`, true},
 		{`{"tool_name":"mcp__srv__tool","session_id":"s1","tool_response":[{"type":"text","text":"ok"}]}`, true},
 		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"ls"},"tool_response":{"stdout":"a\nb","stderr":""}}`, true},
-		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"cat src/a.py"},"tool_response":{"stdout":"` + strings.Repeat("z", 200) + `","stderr":""}}`, false},
+		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"cd /repo && rg -n z src"},"tool_response":{"stdout":"` + strings.Repeat("z", 200) + `","stderr":""}}`, false},
 		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"python measure.py expand x"},"tool_response":{"stdout":"a"}}`, false},
 		{`{"tool_name":"PowerShell","session_id":"s1","tool_input":{"command":"dir"},"tool_response":"ok"}`, true},
 		{`{"tool_name":"WebFetch","session_id":"s1"}`, true},

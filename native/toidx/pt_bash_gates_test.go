@@ -84,7 +84,7 @@ func TestPtBashGate(t *testing.T) {
 	}{
 		{"ls -la", "[Full result archived (9 chars)]\n" + long, "already_compressed", "marker", true},
 		{"tail -n 50 app.log", long, "not_read_only", "explicit_limit", true},
-		{"cat app.log", long, "", "", false}, // the cat re-read path
+		{"cat app.log", long, "cat", "", false}, // the cat re-read path (pt_cat.go)
 		{"jq . data.json", long, "not_read_only", "deliberate_read", true},
 		{"git log --oneline", long, "compress", "", false}, // compression pipeline
 	}

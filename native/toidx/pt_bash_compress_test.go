@@ -240,7 +240,8 @@ func TestPtGitCompressScenarios(t *testing.T) {
 		{"tofu plan -no-color", rep(10, func(i int) string { return fmt.Sprintf("aws_instance.web_%d: Refreshing state... [id=i-%d]\n", i, i) }) +
 			"\nOpenTofu will perform the following actions:\n" + rep(15, func(i int) string { return fmt.Sprintf("  + tag_%d = \"v\"\n", i) }) +
 			"Plan: 1 to add, 0 to change, 0 to destroy.\n", true},
-		{"cat src/a.py", rep(40, func(i int) string { return fmt.Sprintf("line %d\n", i) }), false}, // the cat re-read path is not ported yet
+		{"cat src/a.py", rep(40, func(i int) string { return fmt.Sprintf("line %d\n", i) }), true},
+		{"cd /repo && rg -n line src", rep(40, func(i int) string { return fmt.Sprintf("src/a.py:%d:line %d\n", i, i) }), false}, // eligible-effective is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",

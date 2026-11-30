@@ -277,7 +277,7 @@ def bash_gate_payloads(one, seq):
         one("bash python -c dump", bash_payload('python3 -c "import json; print(json.dumps(list(range(500))))"',
                                                 json.dumps(list(range(500)))), "posttool-native"),
         one("bash already compressed", bash_payload("rg -n x src", archived), "posttool-native"),
-        one("bash cat goes to python", bash_payload("cat src/app.py", "x = 1\n" * 40), "fast"),
+        one("bash cat without cwd (deliberate read)", bash_payload("cat src/app.py", "x = 1\n" * 40), "posttool-native"),
         one("bash git status without headers", bash_payload("git status", "\n".join(
             f"\tmodified:   src/file_{i}.py" for i in range(40))), "posttool-native"),
         seq("bash tail -n streak", [bash_payload("tail -n 400 logs/worker.log", log)] * 3, "posttool-native"),
@@ -391,7 +391,36 @@ def listing_payloads(one):
         one("bash journalctl duplicates", bash_payload("journalctl -u app --no-pager", journal), "posttool-native"),
         one("bash sqlite3 rows", bash_payload("sqlite3 app.db 'select id, name from t'", sqlite), "posttool-native"),
         one("bash find", bash_payload("find . -type f", find), "posttool-native"),
-    ] + find_payloads(one) + misc_payloads(one) + pipe_payloads(one)
+    ] + find_payloads(one) + misc_payloads(one) + pipe_payloads(one) + cat_payloads(one, seq)
+
+
+def cat_payloads(one, seq):
+    """Bare `cat <file>` re-reads (hook_try_cat_reread): the first full read is
+    recorded in file_reads, an unchanged second one becomes a note with an
+    archived original; small files, missing files and other shapes keep the
+    output; a compaction boundary in the transcript goes to Python."""
+    work = SHARED["big"].parent
+    big = SHARED["big"].read_text(encoding="utf-8")
+
+    def cat(command, stdout, tuid, transcript=None, **extra):
+        return bash_payload(command, stdout, tool_use_id=tuid, cwd=str(work),
+                            transcript_path=str(transcript or SHARED["transcript"]), **extra)
+
+    return [
+        one("bash cat first full read", cat("cat big.py", big, "toolu_cat1"), "posttool-native"),
+        seq("bash cat unchanged re-read", [cat("cat big.py", big, "toolu_cat1"), cat("cat big.py", big, "toolu_cat2")],
+            "posttool-native"),
+        seq("bash cat same tool_use_id twice", [cat("cat big.py", big, "toolu_cat1"), cat("cat big.py", big, "toolu_cat1")],
+            "posttool-native"),
+        # (relative cd: a path in the command would change the archive key between machines)
+        seq("bash cd && cat re-read", [cat("cd . && cat big.py", big, "toolu_cat1"),
+                                       cat("cat -- big.py", big, "toolu_cat2")], "posttool-native"),
+        one("bash cat small file", cat("cat edited.py", "x = 1\n" * 30, "toolu_cat3"), "posttool-native"),
+        one("bash cat missing file", cat("cat missing.py", big, "toolu_cat4"), "posttool-native"),
+        one("bash cat with stderr", cat("cat big.py", big, "toolu_cat5", tool_response={
+            "stdout": big, "stderr": "warning", "interrupted": False, "isImage": False}), "posttool-native"),
+        one("bash cat after a compaction goes to python", cat("cat big.py", big, "toolu_cat6", SHARED["compacted"]), "fast"),
+    ]
 
 
 def pipe_payloads(one):
@@ -937,9 +966,13 @@ def shared_work(base):
     transcript.write_text(json.dumps({"message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_eq_gfull",
                                                                "content": builtin_grep_content()}]}}) + "\n",
                           encoding="utf-8")
+    compacted = work / "compacted.jsonl"
+    compacted.write_text('{"type": "user"}\n{"type": "system", "subtype": "compact_boundary", "uuid": "b1"}\n',
+                         encoding="utf-8")
     for p in work.iterdir():
         os.utime(p, ns=(WORK_MTIME_NS, WORK_MTIME_NS))
-    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py", transcript=transcript)
+    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py", transcript=transcript,
+                  compacted=compacted)
     return work
 
 

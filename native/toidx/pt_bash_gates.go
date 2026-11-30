@@ -445,7 +445,16 @@ func ptBashGateFull(command, stdout, stderr string, exitCode *int64, exitNonZero
 		return "not_read_only", "explicit_limit", true
 	}
 	if strings.Contains(command, "cat") {
-		return "", "", false // hook_try_cat_reread
+		return "cat", "", false // hook_try_cat_reread (pt_cat.go), then ptBashGateRest
+	}
+	return ptBashGateRest(command, stdout, stderr, exitCode, exitNonZero)
+}
+
+// ptBashGateRest is the hook's gates after the cat re-read step.
+func ptBashGateRest(command, stdout, stderr string, exitCode *int64, exitNonZero bool) (gate, reason string, ok bool) {
+	re := ptGateRegex()
+	if re == nil {
+		return "", "", false
 	}
 	if ptIsDeliberateContentRead(re, command) {
 		return "not_read_only", "deliberate_read", true

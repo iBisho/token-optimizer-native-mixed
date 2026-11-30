@@ -244,6 +244,7 @@ type ptBashJob struct {
 	comp      *ptCompressJob // the read-only compression path (pt_bash_compress.go)
 	build     *ptBuildJob    // the build output path (pt_build_compress.go)
 	pipe      *ptPipeJob     // safe pipelines (pt_pipe_compress.go), tried before build
+	cat       *ptCatJob      // bare `cat <file>` re-reads (pt_cat.go)
 }
 
 func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
@@ -252,7 +253,7 @@ func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
 // thrash guard, or pop_redaction_warning before an envelope).
 func (j *ptBashJob) needsStatus() bool {
 	return j != nil && j.active && (j.thrash != nil || j.noUpdated || (j.comp != nil && j.comp.helped) ||
-		(j.build != nil && j.build.archive) || (j.pipe != nil && j.pipe.archive))
+		(j.build != nil && j.build.archive) || (j.pipe != nil && j.pipe.archive) || (j.cat != nil && j.cat.archive))
 }
 
 // ptBashPlan: ok=false hands off; job=nil means the handler returns at once.
@@ -382,11 +383,24 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 	var comp *ptCompressJob
 	var build *ptBuildJob
 	var pipe *ptPipeJob
+	var cat *ptCatJob
 	if pyStrLen(stdout) >= 100 && !noUpdated {
 		if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
 			return nil, false
 		}
 		gate, reason, ok := ptBashGateFull(command, stdout, stderr, exitCode, exitNonZero)
+		if !ok && gate == "cat" {
+			cj, isCat, ok2 := ptCatPlan(in, command, stdout, stderr, exitCode, exitNonZero, sessionEnv, ptDedupStoreID(sessionEnv, agentCtx))
+			if !ok2 {
+				return nil, false
+			}
+			if isCat {
+				cat = cj
+				gate, reason, ok = "not_read_only", "cat_file_read", true
+			} else {
+				gate, reason, ok = ptBashGateRest(command, stdout, stderr, exitCode, exitNonZero)
+			}
+		}
 		if !ok {
 			switch gate {
 			case "compress":
@@ -422,7 +436,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 		return nil, false
 	}
 	return &ptBashJob{active: true, thrash: thrash, stdout: stdout, stderr: stderr, covSID: sessionEnv,
-		noUpdated: noUpdated, covGate: covGate, covReason: covReason, comp: comp, build: build, pipe: pipe}, true
+		noUpdated: noUpdated, covGate: covGate, covReason: covReason, comp: comp, build: build, pipe: pipe, cat: cat}, true
 }
 
 func pyNumberIsIntStr(s string) bool { return !strings.ContainsAny(s, ".eE") }
@@ -454,6 +468,12 @@ func (j *ptBashJob) run(r *ptRun) string {
 	}
 	if j.comp != nil {
 		return j.comp.run(r, j.stdout, j.stderr, nudge, j.covSID)
+	}
+	if j.cat != nil {
+		if out := j.cat.run(r, j.covSID); out != "" {
+			ptCoverageFull(r.snap, "compressed", "bash_reread_unchanged", "cat", j.stdout, j.cat.removedToks, j.covSID)
+			return ptUpdatedToolOutput(out, j.stderr, nudge)
+		}
 	}
 	if j.pipe != nil {
 		if out := j.pipe.run(r, j.covSID); out != "" {
