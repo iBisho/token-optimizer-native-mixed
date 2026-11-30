@@ -236,6 +236,24 @@ def bash_gate_payloads(one, seq):
             "added 812 packages, and audited 813 packages in 14s\n\n" + "".join(
                 f"vite v5.4.{i} building for production...\n" for i in range(10)) + "found 0 vulnerabilities\n"),
             "posttool-native"),
+        # not read-only, no compressor takes it: coverage not_read_only/<category>
+        one("bash curl json", bash_payload("curl -s https://api.example.com/v1/items", json.dumps(
+            [{"id": i, "name": f"item {i}"} for i in range(40)])), "posttool-native"),
+        one("bash make install (short)", bash_payload("make install PREFIX=/opt/x", "".join(
+            f"install -m 0755 bin/tool{i} /opt/x/bin\n" for i in range(12))), "posttool-native"),
+        one("bash kubectl apply", bash_payload("kubectl apply -f k8s/", "".join(
+            f"deployment.apps/service-{i} configured\n" for i in range(40))), "posttool-native"),
+        one("bash ruby script", bash_payload("ruby scripts/report.rb", "".join(
+            f"row {i}: total={i * 3}\n" for i in range(60))), "posttool-native"),
+        one("bash git push", bash_payload("git push origin main", "To github.com:x/y.git\n" + "".join(
+            f"remote: Resolving deltas: {i}%\n" for i in range(0, 100, 10)) + "   abc123..def456  main -> main\n"),
+            "posttool-native"),
+        one("bash npm run build goes to python", bash_payload("npm run build", "".join(
+            f"vite v5.4.0 building for production... {i}\n" for i in range(40))), "fast"),
+        one("bash terraform apply goes to python", bash_payload("terraform apply -auto-approve", "".join(
+            f"aws_instance.web[{i}]: Creating...\n" for i in range(40))), "fast"),
+        one("bash read-only git status goes to python", bash_payload("git status", "On branch main\n" + "".join(
+            f"\tmodified:   src/file_{i}.py\n" for i in range(20))), "fast"),
     ]
 
 

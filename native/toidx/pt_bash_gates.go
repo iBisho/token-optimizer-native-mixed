@@ -455,5 +455,14 @@ func ptBashGate(command, stdout string) (gate, reason string, ok bool) {
 	if unsafe {
 		return "not_read_only", "mixed_output", true
 	}
-	return "", "", false
+	// Not read-only and no compressor takes it (slice 3).
+	why, ok := ptNotReadOnlyGate(re, command, stdout)
+	if !ok {
+		return "", "", false
+	}
+	cat, ok := ptRejectCategory(why)
+	if !ok {
+		return "", "", false
+	}
+	return "not_read_only", cat, true
 }
