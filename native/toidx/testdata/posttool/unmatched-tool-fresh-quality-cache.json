@@ -1,5 +1,6 @@
 {
  "name": "unmatched tool, fresh quality cache",
+ "golden_base": 2,
  "expected_path": "posttool",
  "env": {},
  "payloads": [

@@ -1,5 +1,6 @@
 {
  "name": "bash docker inspect lone surrogate goes to python",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "docker_output",
        151,
-       38
+       17
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "docker inspect web",
        151,
-       113,
-       0.2517,
+       134,
+       0.1126,
        1,
        1,
        null,

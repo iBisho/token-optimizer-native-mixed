@@ -1,5 +1,6 @@
 {
  "name": "bash pytest pass",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "pytest",
        268,
-       145
+       124
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "pytest",
        268,
-       123,
-       0.541,
+       144,
+       0.4627,
        1,
        1,
        null,

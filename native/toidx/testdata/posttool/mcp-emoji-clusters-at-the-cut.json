@@ -1,5 +1,6 @@
 {
  "name": "mcp emoji clusters at the cut",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "mcp__srv__echo",
        "mcp",
        "mcp__srv__echo",
-       "0f7a0189cff68c1e",
+       "<hash>",
        7809,
        2366,
        "start family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧 family 👨‍👩‍👧",
@@ -282,7 +283,7 @@
        1,
        "mcp__srv__echo",
        7809,
-       3791,
+       3860,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -297,7 +298,7 @@
        "eq-sess",
        "toolu_mc",
        "<ts>",
-       1218
+       1197
       ]
      ],
      "savings_events": [
@@ -305,10 +306,10 @@
        1,
        "<ts>",
        "tool_archive",
-       1218,
-       0.003654,
+       1197,
+       0.003591,
        "eq-sess",
-       "replaced mcp__srv__echo (7,809 chars -> 3,791 chars)",
+       "replaced mcp__srv__echo (7,809 chars -> 3,860 chars)",
        "local"
       ]
      ]

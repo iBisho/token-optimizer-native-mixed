@@ -1,5 +1,6 @@
 {
  "name": "powershell git log",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "PowerShell",
        "powershell",
        "git log -120",
-       "89fd6f6bd99e21e2",
+       "<hash>",
        22294,
        6755,
        "stdout:\ncommit 0000000000000000000000000000000000000000\nAuthor: Dev Person <dev0@example.com>\nDate:   Mon Nov 1 10:00:00 2026 +0100\n\n    Fix module_0 edge case when the cache is cold (#1000)\n\ncommit 0000000000000000000000000000000000000001\nAuthor: Dev Person <dev1@example.com>\nDate:   Mon Nov 2 10:01:00 2026 +0100\n\n    Fix module_1 edge case when the cache is cold (#1001)\n\ncommit 0000000000000000000000000000000000000002\nAuthor: Dev Person <dev2@example.com>\nDate:   Mon Nov 3 10:02:00 2026 +0100\n\n    Fix module_2 edge case when the cache is cold (#1002)\n\ncommit 0000000000000000000000000000000000000003\nAuthor: Dev Person <dev3@example.com>\nDate:   Mon Nov 4 10:03:00 2026 +0100\n\n    Fix module_3 edge case when the cache is cold (#1003)\n\ncommit 0000000000000000000000000000000000000004\nAuthor: Dev Person <dev4@example.com>\nDate:   Mon Nov 5 10:04:00 2026 +0100\n\n    Fix module_4 edge case when the cache is cold (#1004)\n\ncommit 0000000000000000000000000000000000000005\nAuthor: Dev Person <dev5@example.com>\nDate:   Mon Nov 6 10:05:00 2026 +0100\n\n    Fix module_5 edge case when the cache is cold (#1005)\n\ncommit 0000000000000000000000000000000000000006\nAuthor: Dev Person <dev6@example.com>\nDate:   Mon Nov 7 10:06:00 2026 +0100\n\n    Fix module_6 edge case when the cache is cold (#1006)\n\ncommit 0000000000000000000000000000000000000007\nAuthor: Dev Person <dev0@example.com>\nDate:   Mon Nov 8 10:07:00 2026 +0100\n\n    Fix module_7 edge case when the cache is cold (#1007)\n\ncommit 0000000000000",

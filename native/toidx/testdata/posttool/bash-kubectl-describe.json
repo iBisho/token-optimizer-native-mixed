@@ -1,5 +1,6 @@
 {
  "name": "bash kubectl describe",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "k8s",
        304,
-       42
+       21
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_kubectl_describe",
        "kubectl describe pod web-0",
        304,
-       262,
-       0.1382,
+       283,
+       0.0691,
        1,
        1,
        null,

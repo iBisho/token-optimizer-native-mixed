@@ -1,5 +1,6 @@
 {
  "name": "bash go test -v",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "pytest",
        474,
-       357
+       337
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "go test -v ./...",
        474,
-       117,
-       0.7532,
+       137,
+       0.711,
        1,
        1,
        null,

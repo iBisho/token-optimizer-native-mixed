@@ -1,5 +1,6 @@
 {
  "name": "bash compress git log twice",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -242,7 +243,7 @@
        "Bash",
        "bash",
        "git log -60",
-       "35f31e9937e60eb8",
+       "<hash>",
        9576,
        2901,
        "stdout:\ncommit 0000000000000000000000000000000000000000\nAuthor: Dev 0 <dev0@example.com>\nDate:   Mon Nov 1 10:00:00 2026 +0100\n\n    Change number 0: adjust module 0\n\ncommit 0000000000000000000000000000000000001eef\nAuthor: Dev 1 <dev1@example.com>\nDate:   Mon Nov 2 10:01:00 2026 +0100\n\n    Change number 1: adjust module 1\n\ncommit 0000000000000000000000000000000000003dde\nAuthor: Dev 2 <dev2@example.com>\nDate:   Mon Nov 3 10:02:00 2026 +0100\n\n    Change number 2: adjust module 2\n\ncommit 0000000000000000000000000000000000005ccd\nAuthor: Dev 0 <dev0@example.com>\nDate:   Mon Nov 4 10:03:00 2026 +0100\n\n    Change number 3: adjust module 3\n\ncommit 0000000000000000000000000000000000007bbc\nAuthor: Dev 1 <dev1@example.com>\nDate:   Mon Nov 5 10:04:00 2026 +0100\n\n    Change number 4: adjust module 4\n\ncommit 0000000000000000000000000000000000009aab\nAuthor: Dev 2 <dev2@example.com>\nDate:   Mon Nov 6 10:05:00 2026 +0100\n\n    Change number 5: adjust module 5\n\ncommit 000000000000000000000000000000000000b99a\nAuthor: Dev 0 <dev0@example.com>\nDate:   Mon Nov 7 10:06:00 2026 +0100\n\n    Change number 6: adjust module 6\n\ncommit 000000000000000000000000000000000000d889\nAuthor: Dev 1 <dev1@example.com>\nDate:   Mon Nov 8 10:07:00 2026 +0100\n\n    Change number 7: adjust module 7\n\ncommit 000000000000000000000000000000000000f778\nAuthor: Dev 2 <dev2@example.com>\nDate:   Mon Nov 9 10:08:00 2026 +0100\n\n    Change number 8: adjust module 8\n\ncommit 0000000000000000000000000000000000011667\nAuthor: Dev 0 <dev0@ex",
@@ -287,7 +288,7 @@
        "read_only",
        "git_log",
        2900,
-       1337
+       1316
       ],
       [
        2,
@@ -297,7 +298,7 @@
        "read_only",
        "git_log",
        2900,
-       1337
+       1316
       ]
      ],
      "compression_events": [
@@ -309,8 +310,8 @@
        "bash_compress_pipeline",
        "git log -60",
        2900,
-       1563,
-       0.461,
+       1584,
+       0.4538,
        1,
        1,
        null,
@@ -326,8 +327,8 @@
        "bash_compress_pipeline",
        "git log -60",
        2900,
-       1563,
-       0.461,
+       1584,
+       0.4538,
        1,
        1,
        null,

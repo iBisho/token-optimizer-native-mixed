@@ -1,5 +1,6 @@
 {
  "name": "bash npm install && npm run build",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

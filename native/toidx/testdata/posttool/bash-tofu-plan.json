@@ -1,5 +1,6 @@
 {
  "name": "bash tofu plan",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "terraform_plan",
        314,
-       67
+       47
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_terraform",
        "tofu plan -no-color",
        314,
-       247,
-       0.2134,
+       267,
+       0.1497,
        1,
        1,
        null,

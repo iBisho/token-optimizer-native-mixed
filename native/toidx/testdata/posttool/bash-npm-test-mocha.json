@@ -1,5 +1,6 @@
 {
  "name": "bash npm test (mocha)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "pytest",
        174,
-       60
+       40
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "npm test",
        174,
-       114,
-       0.3448,
+       134,
+       0.2299,
        1,
        1,
        null,

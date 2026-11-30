@@ -1,5 +1,6 @@
 {
  "name": "glob builtin truncated with a total",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "Glob",
        "glob",
        "Glob",
-       "76eb29f67e325785",
+       "<hash>",
        10290,
        3118,
        "{\"durationMs\": 12, \"filenames\": [\"/repo/src/components/feature_0/Component000.tsx\", \"/repo/src/components/feature_1/Component001.tsx\", \"/repo/src/components/feature_2/Component002.tsx\", \"/repo/src/components/feature_3/Component003.tsx\", \"/repo/src/components/feature_0/Component004.tsx\", \"/repo/src/components/feature_1/Component005.tsx\", \"/repo/src/components/feature_2/Component006.tsx\", \"/repo/src/components/feature_3/Component007.tsx\", \"/repo/src/components/feature_0/Component008.tsx\", \"/repo/src/components/feature_1/Component009.tsx\", \"/repo/src/components/feature_2/Component010.tsx\", \"/repo/src/components/feature_3/Component011.tsx\", \"/repo/src/components/feature_0/Component012.tsx\", \"/repo/src/components/feature_1/Component013.tsx\", \"/repo/src/components/feature_2/Component014.tsx\", \"/repo/src/components/feature_3/Component015.tsx\", \"/repo/src/components/feature_0/Component016.tsx\", \"/repo/src/components/feature_1/Component017.tsx\", \"/repo/src/components/feature_2/Component018.tsx\", \"/repo/src/components/feature_3/Component019.tsx\", \"/repo/src/components/feature_0/Component020.tsx\", \"/repo/src/components/feature_1/Component021.tsx\", \"/repo/src/components/feature_2/Component022.tsx\", \"/repo/src/components/feature_3/Component023.tsx\", \"/repo/src/components/feature_0/Component024.tsx\", \"/repo/src/components/feature_1/Component025.tsx\", \"/repo/src/components/feature_2/Component026.tsx\", \"/repo/src/components/feature_3/Component027.tsx\", \"/repo/src/components/feature_0/Compone",
@@ -254,7 +255,7 @@
        1,
        "Glob",
        9600,
-       4040,
+       4109,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -266,10 +267,10 @@
        1,
        "<ts>",
        "builtin_glob",
-       1685,
-       0.005055,
+       1664,
+       0.004992,
        "eq-sess",
-       "replaced Glob (9,600 chars -> 4,040 chars)",
+       "replaced Glob (9,600 chars -> 4,109 chars)",
        "local"
       ]
      ]

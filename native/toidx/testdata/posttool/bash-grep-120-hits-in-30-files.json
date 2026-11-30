@@ -1,5 +1,6 @@
 {
  "name": "bash grep 120 hits in 30 files",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -228,7 +229,7 @@
        "Bash",
        "bash",
        "grep -rn compute src",
-       "92998408314276d2",
+       "<hash>",
        5668,
        1717,
        "stdout:\nsrc/pkg_0/mod.py:1:    value = compute(arg_0)\nsrc/pkg_0/mod.py:8:    value = compute(arg_1)\nsrc/pkg_0/mod.py:15:    value = compute(arg_2)\nsrc/pkg_0/mod.py:22:    value = compute(arg_3)\nsrc/pkg_1/mod.py:1:    value = compute(arg_0)\nsrc/pkg_1/mod.py:8:    value = compute(arg_1)\nsrc/pkg_1/mod.py:15:    value = compute(arg_2)\nsrc/pkg_1/mod.py:22:    value = compute(arg_3)\nsrc/pkg_2/mod.py:1:    value = compute(arg_0)\nsrc/pkg_2/mod.py:8:    value = compute(arg_1)\nsrc/pkg_2/mod.py:15:    value = compute(arg_2)\nsrc/pkg_2/mod.py:22:    value = compute(arg_3)\nsrc/pkg_3/mod.py:1:    value = compute(arg_0)\nsrc/pkg_3/mod.py:8:    value = compute(arg_1)\nsrc/pkg_3/mod.py:15:    value = compute(arg_2)\nsrc/pkg_3/mod.py:22:    value = compute(arg_3)\nsrc/pkg_4/mod.py:1:    value = compute(arg_0)\nsrc/pkg_4/mod.py:8:    value = compute(arg_1)\nsrc/pkg_4/mod.py:15:    value = compute(arg_2)\nsrc/pkg_4/mod.py:22:    value = compute(arg_3)\nsrc/pkg_5/mod.py:1:    value = compute(arg_0)\nsrc/pkg_5/mod.py:8:    value = compute(arg_1)\nsrc/pkg_5/mod.py:15:    value = compute(arg_2)\nsrc/pkg_5/mod.py:22:    value = compute(arg_3)\nsrc/pkg_6/mod.py:1:    value = compute(arg_0)\nsrc/pkg_6/mod.py:8:    value = compute(arg_1)\nsrc/pkg_6/mod.py:15:    value = compute(arg_2)\nsrc/pkg_6/mod.py:22:    value = compute(arg_3)\nsrc/pkg_7/mod.py:1:    value = compute(arg_0)\nsrc/pkg_7/mod.py:8:    value = compute(arg_1)\nsrc/pkg_7/mod.py:15:    value = compute(arg_2)\nsrc/pkg_7/mod.py:22:    value = compute(arg_3)\nsrc/",
@@ -273,7 +274,7 @@
        "read_only",
        "search_results",
        1716,
-       232
+       212
       ]
      ],
      "compression_events": [
@@ -285,8 +286,8 @@
        "bash_compress_pipeline",
        "grep -rn compute src",
        1716,
-       1484,
-       0.1352,
+       1504,
+       0.1235,
        1,
        1,
        null,

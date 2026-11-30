@@ -1,5 +1,6 @@
 {
  "name": "bash journalctl duplicates",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "logs",
        534,
-       274
+       254
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "journalctl -u app --no-pager",
        534,
-       260,
-       0.5131,
+       280,
+       0.4757,
        1,
        1,
        null,

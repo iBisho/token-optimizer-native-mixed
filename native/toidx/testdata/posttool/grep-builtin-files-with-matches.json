@@ -1,5 +1,6 @@
 {
  "name": "grep builtin files_with_matches",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "Grep",
        "grep",
        "Grep",
-       "28cd44729b31cfdd",
+       "<hash>",
        10262,
        3109,
        "{\"filenames\": [\"/repo/src/components/feature_0/Component000.tsx\", \"/repo/src/components/feature_1/Component001.tsx\", \"/repo/src/components/feature_2/Component002.tsx\", \"/repo/src/components/feature_3/Component003.tsx\", \"/repo/src/components/feature_0/Component004.tsx\", \"/repo/src/components/feature_1/Component005.tsx\", \"/repo/src/components/feature_2/Component006.tsx\", \"/repo/src/components/feature_3/Component007.tsx\", \"/repo/src/components/feature_0/Component008.tsx\", \"/repo/src/components/feature_1/Component009.tsx\", \"/repo/src/components/feature_2/Component010.tsx\", \"/repo/src/components/feature_3/Component011.tsx\", \"/repo/src/components/feature_0/Component012.tsx\", \"/repo/src/components/feature_1/Component013.tsx\", \"/repo/src/components/feature_2/Component014.tsx\", \"/repo/src/components/feature_3/Component015.tsx\", \"/repo/src/components/feature_0/Component016.tsx\", \"/repo/src/components/feature_1/Component017.tsx\", \"/repo/src/components/feature_2/Component018.tsx\", \"/repo/src/components/feature_3/Component019.tsx\", \"/repo/src/components/feature_0/Component020.tsx\", \"/repo/src/components/feature_1/Component021.tsx\", \"/repo/src/components/feature_2/Component022.tsx\", \"/repo/src/components/feature_3/Component023.tsx\", \"/repo/src/components/feature_0/Component024.tsx\", \"/repo/src/components/feature_1/Component025.tsx\", \"/repo/src/components/feature_2/Component026.tsx\", \"/repo/src/components/feature_3/Component027.tsx\", \"/repo/src/components/feature_0/Component028.tsx\", \"/repo",
@@ -254,7 +255,7 @@
        1,
        "Grep",
        9600,
-       4027,
+       4096,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -266,10 +267,10 @@
        1,
        "<ts>",
        "builtin_grep",
-       1689,
-       0.005067,
+       1668,
+       0.005004,
        "eq-sess",
-       "replaced Grep (9,600 chars -> 4,027 chars)",
+       "replaced Grep (9,600 chars -> 4,096 chars)",
        "local"
       ]
      ]

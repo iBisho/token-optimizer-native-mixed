@@ -1,5 +1,6 @@
 {
  "name": "bash uv sync (nothing to collapse)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

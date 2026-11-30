@@ -1,5 +1,6 @@
 {
  "name": "bash kubectl get pods",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "k8s",
        581,
-       166
+       145
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "kubectl get pods",
        581,
-       415,
-       0.2857,
+       436,
+       0.2496,
        1,
        1,
        null,

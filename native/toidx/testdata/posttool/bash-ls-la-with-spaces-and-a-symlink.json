@@ -1,5 +1,6 @@
 {
  "name": "bash ls -la with spaces and a symlink",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

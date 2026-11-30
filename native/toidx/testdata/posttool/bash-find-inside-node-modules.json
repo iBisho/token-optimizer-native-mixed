@@ -1,5 +1,6 @@
 {
  "name": "bash find inside node_modules",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "find",
        407,
-       183
+       162
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "find node_modules/lib -type f",
        407,
-       224,
-       0.4496,
+       245,
+       0.398,
        1,
        1,
        null,

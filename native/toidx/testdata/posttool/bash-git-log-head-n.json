@@ -1,5 +1,6 @@
 {
  "name": "bash git log | head -n",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

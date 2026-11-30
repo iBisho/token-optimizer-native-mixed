@@ -1,5 +1,6 @@
 {
  "name": "edit, delta mode off",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {
   "TOKEN_OPTIMIZER_READ_CACHE_DELTA": "0"
@@ -219,7 +220,7 @@
        "2"
       ],
       [
-       "checkpoint_edit:52aa3297095571712293295975ef0abb36fe8ecffba7f4f1d4a4c881c5d2d388",
+       "checkpoint_edit:<sha256:work/edited.py>",
        "1"
       ]
      ],

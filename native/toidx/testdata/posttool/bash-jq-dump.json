@@ -1,5 +1,6 @@
 {
  "name": "bash jq dump",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -224,7 +225,7 @@
        "Bash",
        "bash",
        "jq . data.json",
-       "1b31f7b45917733c",
+       "<hash>",
        8247,
        2499,
        "stdout:\n{\n  \"items\": [\n    {\n      \"id\": 0,\n      \"name\": \"item-0\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 1,\n      \"name\": \"item-1\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 2,\n      \"name\": \"item-2\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 3,\n      \"name\": \"item-3\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 4,\n      \"name\": \"item-4\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 5,\n      \"name\": \"item-5\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 6,\n      \"name\": \"item-6\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 7,\n      \"name\": \"item-7\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 8,\n      \"name\": \"item-8\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 9,\n      \"name\": \"item-9\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 10,\n      \"name\": \"item-10\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 11,\n      \"name\": \"item-11\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 12,\n      \"name\": \"item-12\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 13,\n      \"name\": \"item-13\",\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ]\n    },\n    {\n      \"id\": 14,\n      \"name\": \"item-14\",\n      \"t",

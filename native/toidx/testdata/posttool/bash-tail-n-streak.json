@@ -1,5 +1,6 @@
 {
  "name": "bash tail -n streak",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -252,7 +253,7 @@
        "Bash",
        "bash",
        "tail -n 400 logs/worker.log",
-       "e514c61136f311c1",
+       "<hash>",
        25435,
        7707,
        "stdout:\n<iso>Z INFO worker-0 processed batch 0 in 0ms\n<iso>Z INFO worker-1 processed batch 1 in 7ms\n<iso>Z INFO worker-2 processed batch 2 in 14ms\n<iso>Z INFO worker-3 processed batch 3 in 21ms\n<iso>Z INFO worker-0 processed batch 4 in 28ms\n<iso>Z INFO worker-1 processed batch 5 in 35ms\n<iso>Z INFO worker-2 processed batch 6 in 42ms\n<iso>Z INFO worker-3 processed batch 7 in 49ms\n<iso>Z INFO worker-0 processed batch 8 in 56ms\n<iso>Z INFO worker-1 processed batch 9 in 63ms\n<iso>Z INFO worker-2 processed batch 10 in 70ms\n<iso>Z INFO worker-3 processed batch 11 in 77ms\n<iso>Z INFO worker-0 processed batch 12 in 84ms\n<iso>Z INFO worker-1 processed batch 13 in 91ms\n<iso>Z INFO worker-2 processed batch 14 in 98ms\n<iso>Z INFO worker-3 processed batch 15 in 105ms\n<iso>Z INFO worker-0 processed batch 16 in 112ms\n<iso>Z INFO worker-1 processed batch 17 in 119ms\n<iso>Z INFO worker-2 processed batch 18 in 126ms\n<iso>Z INFO worker-3 processed batch 19 in 133ms\n<iso>Z INFO worker-0 processed batch 20 in 140ms\n<iso>Z INFO worker-1 processed batch 21 in 147ms\n<iso>Z INFO worker-2 processed batch 22 in 154ms\n<iso>Z INFO worker-3 processed batch 23 in 161ms\n2026-11",

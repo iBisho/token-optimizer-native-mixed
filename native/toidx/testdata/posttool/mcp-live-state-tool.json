@@ -1,5 +1,6 @@
 {
  "name": "mcp live-state tool",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "mcp__claude-in-chrome__read_page",
        "mcp",
        "mcp__claude-in-chrome__read_page",
-       "762d0ff438b496d4",
+       "<hash>",
        14119,
        4278,
        "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for",
@@ -282,7 +283,7 @@
        1,
        "mcp__claude-in-chrome__read_page",
        14119,
-       3808,
+       3877,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -297,7 +298,7 @@
        "eq-sess",
        "toolu_mc",
        "<ts>",
-       3125
+       3104
       ]
      ],
      "savings_events": [
@@ -305,10 +306,10 @@
        1,
        "<ts>",
        "tool_archive",
-       3125,
-       0.009375,
+       3104,
+       0.009312,
        "eq-sess",
-       "replaced mcp__claude-in-chrome__read_page (14,119 chars -> 3,808 chars)",
+       "replaced mcp__claude-in-chrome__read_page (14,119 chars -> 3,877 chars)",
        "local"
       ]
      ]

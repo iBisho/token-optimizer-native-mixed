@@ -1,5 +1,6 @@
 {
  "name": "grep builtin single file",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "Grep",
        "grep",
        "Grep",
-       "9e20f597a9283c49",
+       "<hash>",
        8219,
        2490,
        "src/only/file.py:0:    value = compute_something(argument_0) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:1:    value = compute_something(argument_1) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:2:    value = compute_something(argument_2) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:3:    value = compute_something(argument_3) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:4:    value = compute_something(argument_4) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:5:    value = compute_something(argument_5) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:6:    value = compute_something(argument_6) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:7:    value = compute_something(argument_7) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:8:    value = compute_something(argument_8) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:9:    value = compute_something(argument_9) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:10:    value = compute_something(argument_10) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:11:    value = compute_something(argument_11) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:12:    value = compute_something(argument_12) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:13:    value = compute_something(argument_13) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:14:    value = compute_something(argument_14) pad pad pad pad",

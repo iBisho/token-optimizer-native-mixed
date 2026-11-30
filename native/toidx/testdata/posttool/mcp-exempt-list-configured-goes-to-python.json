@@ -1,5 +1,6 @@
 {
  "name": "mcp exempt list configured goes to python",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {
   "TOKEN_OPTIMIZER_ARCHIVE_EXEMPT_TOOLS": "mcp__srv__*"
@@ -213,7 +214,7 @@
        "mcp__srv__tool",
        "mcp",
        "mcp__srv__tool",
-       "762d0ff438b496d4",
+       "<hash>",
        14119,
        4278,
        "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for",

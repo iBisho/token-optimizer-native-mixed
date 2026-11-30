@@ -1,0 +1,274 @@
+{
+ "name": "bash eff: env prefix && git status",
+ "golden_base": 2,
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"cd /repo && LC_ALL=C git status\"}, \"tool_response\": {\"stdout\": \"On branch main\\nYour branch is up to date with 'origin/main'.\\n\\nChanges to be committed:\\n  (use \\\"git restore --staged <file>...\\\" to unstage)\\n\\tmodified:   src/staged_0.py\\n\\tmodified:   src/staged_1.py\\n\\tmodified:   src/staged_2.py\\n\\tmodified:   src/staged_3.py\\n\\tmodified:   src/staged_4.py\\n\\tmodified:   src/staged_5.py\\n\\tmodified:   src/staged_6.py\\n\\tmodified:   src/staged_7.py\\n\\tmodified:   src/staged_8.py\\n\\tmodified:   src/staged_9.py\\n\\tmodified:   src/staged_10.py\\n\\tmodified:   src/staged_11.py\\n\\tmodified:   src/staged_12.py\\n\\tmodified:   src/staged_13.py\\n\\tmodified:   src/staged_14.py\\n\\nChanges not staged for commit:\\n  (use \\\"git add <file>...\\\" to update what will be committed)\\n  (use \\\"git restore <file>...\\\" to discard changes in working directory)\\n\\tmodified:   src/unstaged_0.py\\n\\tmodified:   src/unstaged_1.py\\n\\tmodified:   src/unstaged_2.py\\n\\tmodified:   src/unstaged_3.py\\n\\tmodified:   src/unstaged_4.py\\n\\tmodified:   src/unstaged_5.py\\n\\tmodified:   src/unstaged_6.py\\n\\tmodified:   src/unstaged_7.py\\n\\tmodified:   src/unstaged_8.py\\n\\tmodified:   src/unstaged_9.py\\n\\tmodified:   src/unstaged_10.py\\n\\tmodified:   src/unstaged_11.py\\n\\tmodified:   src/unstaged_12.py\\n\\tmodified:   src/unstaged_13.py\\n\\tmodified:   src/unstaged_14.py\\n\\tmodified:   src/unstaged_15.py\\n\\tmodified:   src/unstaged_16.py\\n\\tmodified:   src/unstaged_17.py\\n\\tmodified:   src/unstaged_18.py\\n\\tmodified:   src/unstaged_19.py\\n\\tmodified:   src/unstaged_20.py\\n\\tmodified:   src/unstaged_21.py\\n\\tmodified:   src/unstaged_22.py\\n\\tmodified:   src/unstaged_23.py\\n\\tmodified:   src/unstaged_24.py\\n\\nUntracked files:\\n  (use \\\"git add <file>...\\\" to include in what will be committed)\\n\\tnotes/draft_0.md\\n\\tnotes/draft_1.md\\n\\tnotes/draft_2.md\\n\\tnotes/draft_3.md\\n\\tnotes/draft_4.md\\n\\tnotes/draft_5.md\\n\\tnotes/draft_6.md\\n\\tnotes/draft_7.md\\n\\tnotes/draft_8.md\\n\\tnotes/draft_9.md\\n\\tnotes/draft_10.md\\n\\tnotes/draft_11.md\\n\\tnotes/draft_12.md\\n\\tnotes/draft_13.md\\n\\tnotes/draft_14.md\\n\\tnotes/draft_15.md\\n\\tnotes/draft_16.md\\n\\tnotes/draft_17.md\\n\\tnotes/draft_18.md\\n\\tnotes/draft_19.md\\n\\nno changes added to commit (use \\\"git add\\\" and/or \\\"git commit -a\\\")\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"branch: main\\n15 staged: src/staged_0.py, src/staged_1.py, src/staged_2.py, src/staged_3.py, src/staged_4.py, src/staged_5.py, src/staged_6.py, src/staged_7.py, src/staged_8.py, src/staged_9.py, src/staged_10.py, src/staged_11.py, src/staged_12.py, src/staged_13.py, src/staged_14.py\\n25 unstaged: src/unstaged_0.py, src/unstaged_1.py, src/unstaged_2.py, src/unstaged_3.py, src/unstaged_4.py, src/unstaged_5.py, src/unstaged_6.py, src/unstaged_7.py, src/unstaged_8.py, src/unstaged_9.py, src/unstaged_10.py, src/unstaged_11.py, src/unstaged_12.py, src/unstaged_13.py, src/unstaged_14.py, src/unstaged_15.py, src/unstaged_16.py, src/unstaged_17.py, src/unstaged_18.py, src/unstaged_19.py, src/unstaged_20.py, src/unstaged_21.py, src/unstaged_22.py, src/unstaged_23.py, src/unstaged_24.py\\n20 untracked: notes/draft_0.md, notes/draft_1.md, notes/draft_2.md, notes/draft_3.md, notes/draft_4.md, notes/draft_5.md, notes/draft_6.md, notes/draft_7.md, notes/draft_8.md, notes/draft_9.md, notes/draft_10.md, notes/draft_11.md, notes/draft_12.md, notes/draft_13.md, notes/draft_14.md, notes/draft_15.md, notes/draft_16.md, notes/draft_17.md, notes/draft_18.md, notes/draft_19.md\\n... 70 lines omitted (lines 1-2, lines 4-20, lines 22-49, lines 51-72, line 74) ...\\n\\n[Full result archived (2,054 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 49f27f4853a6cc96\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/49f27f4853a6cc96.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"49f27f4853a6cc96\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 2054, \"original_chars\": 2054, \"tokens_est\": 622, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\", \"response\": \"On branch main\\nYour branch is up to date with 'origin/main'.\\n\\nChanges to be committed:\\n  (use \\\"git restore --staged <file>...\\\" to unstage)\\n\\tmodified:   src/staged_0.py\\n\\tmodified:   src/staged_1.py\\n\\tmodified:   src/staged_2.py\\n\\tmodified:   src/staged_3.py\\n\\tmodified:   src/staged_4.py\\n\\tmodified:   src/staged_5.py\\n\\tmodified:   src/staged_6.py\\n\\tmodified:   src/staged_7.py\\n\\tmodified:   src/staged_8.py\\n\\tmodified:   src/staged_9.py\\n\\tmodified:   src/staged_10.py\\n\\tmodified:   src/staged_11.py\\n\\tmodified:   src/staged_12.py\\n\\tmodified:   src/staged_13.py\\n\\tmodified:   src/staged_14.py\\n\\nChanges not staged for commit:\\n  (use \\\"git add <file>...\\\" to update what will be committed)\\n  (use \\\"git restore <file>...\\\" to discard changes in working directory)\\n\\tmodified:   src/unstaged_0.py\\n\\tmodified:   src/unstaged_1.py\\n\\tmodified:   src/unstaged_2.py\\n\\tmodified:   src/unstaged_3.py\\n\\tmodified:   src/unstaged_4.py\\n\\tmodified:   src/unstaged_5.py\\n\\tmodified:   src/unstaged_6.py\\n\\tmodified:   src/unstaged_7.py\\n\\tmodified:   src/unstaged_8.py\\n\\tmodified:   src/unstaged_9.py\\n\\tmodified:   src/unstaged_10.py\\n\\tmodified:   src/unstaged_11.py\\n\\tmodified:   src/unstaged_12.py\\n\\tmodified:   src/unstaged_13.py\\n\\tmodified:   src/unstaged_14.py\\n\\tmodified:   src/unstaged_15.py\\n\\tmodified:   src/unstaged_16.py\\n\\tmodified:   src/unstaged_17.py\\n\\tmodified:   src/unstaged_18.py\\n\\tmodified:   src/unstaged_19.py\\n\\tmodified:   src/unstaged_20.py\\n\\tmodified:   src/unstaged_21.py\\n\\tmodified:   src/unstaged_22.py\\n\\tmodified:   src/unstaged_23.py\\n\\tmodified:   src/unstaged_24.py\\n\\nUntracked files:\\n  (use \\\"git add <file>...\\\" to include in what will be committed)\\n\\tnotes/draft_0.md\\n\\tnotes/draft_1.md\\n\\tnotes/draft_2.md\\n\\tnotes/draft_3.md\\n\\tnotes/draft_4.md\\n\\tnotes/draft_5.md\\n\\tnotes/draft_6.md\\n\\tnotes/draft_7.md\\n\\tnotes/draft_8.md\\n\\tnotes/draft_9.md\\n\\tnotes/draft_10.md\\n\\tnotes/draft_11.md\\n\\tnotes/draft_12.md\\n\\tnotes/draft_13.md\\n\\tnotes/draft_14.md\\n\\tnotes/draft_15.md\\n\\tnotes/draft_16.md\\n\\tnotes/draft_17.md\\n\\tnotes/draft_18.md\\n\\tnotes/draft_19.md\\n\\nno changes added to commit (use \\\"git add\\\" and/or \\\"git commit -a\\\")\\n\"}"
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"49f27f4853a6cc96\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 2054, \"original_chars\": 2054, \"tokens_est\": 622, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\"}\r\n"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Bash",
+       "bash_other",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [
+      [
+       "e5c93f3169a156200cd2bb3c8aca13e11a0d034936bc2ad5b941332bb7754a04",
+       "cd /repo && LC_ALL=C git status",
+       "736f32b3ea4175ea0993ec9f8d33288f9717d5b80ad032adf5b023619220ec66",
+       1,
+       null,
+       "<ts>",
+       0,
+       null,
+       0,
+       null
+      ]
+     ],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": []
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "bash_coverage",
+      "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
+     ],
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "idx_bash_coverage_ts",
+      "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "bash_coverage": [
+      [
+       1,
+       "<ts>",
+       null,
+       "compressed",
+       "read_only",
+       "",
+       623,
+       132
+      ]
+     ],
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "bash_compress_pipeline",
+       "cd /repo && LC_ALL=C git status",
+       623,
+       491,
+       0.2119,
+       1,
+       1,
+       null,
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

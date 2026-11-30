@@ -1,5 +1,6 @@
 {
  "name": "bash compress, no updatedToolOutput",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {
   "TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"
@@ -226,7 +227,7 @@
        "Bash",
        "bash",
        "git diff",
-       "71cbc79f8e5d50ae",
+       "<hash>",
        4564,
        1383,
        "stdout:\ndiff --git a/src/mod_0.py b/src/mod_0.py\nindex 0000000..0000001 100644\n--- a/src/mod_0.py\n+++ b/src/mod_0.py\n@@ -1,18 +1,18 @@\n context line 0\n-old value 0\n+new value 0\n context line 1\n-old value 1\n+new value 1\n context line 2\n-old value 2\n+new value 2\n context line 3\n-old value 3\n+new value 3\n context line 4\n-old value 4\n+new value 4\n context line 5\n-old value 5\n+new value 5\ndiff --git a/src/mod_1.py b/src/mod_1.py\nindex 0000001..0000002 100644\n--- a/src/mod_1.py\n+++ b/src/mod_1.py\n@@ -1,18 +1,18 @@\n context line 0\n-old value 0\n+new value 0\n context line 1\n-old value 1\n+new value 1\n context line 2\n-old value 2\n+new value 2\n context line 3\n-old value 3\n+new value 3\n context line 4\n-old value 4\n+new value 4\n context line 5\n-old value 5\n+new value 5\ndiff --git a/src/mod_2.py b/src/mod_2.py\nindex 0000002..0000003 100644\n--- a/src/mod_2.py\n+++ b/src/mod_2.py\n@@ -1,18 +1,18 @@\n context line 0\n-old value 0\n+new value 0\n context line 1\n-old value 1\n+new value 1\n context line 2\n-old value 2\n+new value 2\n context line 3\n-old value 3\n+new value 3\n context line 4\n-old value 4\n+new value 4\n context line 5\n-old value 5\n+new value 5\ndiff --git a/src/mod_3.py b/src/mod_3.py\nindex 0000003..0000004 100644\n--- a/src/mod_3.py\n+++ b/src/mod_3.py\n@@ -1,18 +1,18 @@\n context line 0\n-old value 0\n+new value 0\n context line 1\n-old value 1\n+new value 1\n context line 2\n-old value 2\n+new value 2\n context line 3\n-old value 3\n+new value 3\n context line 4\n-old value 4\n+new value 4\n context line 5\n-o",

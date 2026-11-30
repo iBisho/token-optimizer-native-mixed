@@ -1,5 +1,6 @@
 {
  "name": "mcp exempt (context7 docs)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "mcp__context7__query-docs",
        "mcp",
        "mcp__context7__query-docs",
-       "762d0ff438b496d4",
+       "<hash>",
        14119,
        4278,
        "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for",

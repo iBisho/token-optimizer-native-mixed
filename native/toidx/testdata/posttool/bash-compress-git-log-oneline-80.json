@@ -1,5 +1,6 @@
 {
  "name": "bash compress git log --oneline -80",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

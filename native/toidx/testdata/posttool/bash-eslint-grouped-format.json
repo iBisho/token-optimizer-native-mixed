@@ -1,5 +1,6 @@
 {
  "name": "bash eslint (grouped format)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

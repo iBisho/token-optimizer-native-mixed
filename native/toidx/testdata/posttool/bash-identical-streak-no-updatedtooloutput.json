@@ -1,5 +1,6 @@
 {
  "name": "bash identical streak, no updatedToolOutput",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {
   "TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"

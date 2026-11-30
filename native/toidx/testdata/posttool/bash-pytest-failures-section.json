@@ -1,5 +1,6 @@
 {
  "name": "bash pytest failures section",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -19,7 +20,7 @@
  ],
  "stdouts": [
   {
-   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"tests/test_a.py:3: AssertionError\\nFAILED tests/test_a.py::test_a - assert 1 == 2\\n1 failed, 19 passed in 0.10s =========================\\n\\n___ test_a ___\\n    def test_a():\\n>       assert 1 == 2\\nE       assert 1 == 2\\n\\ntests/test_a.py:3: AssertionError\\n=================================== FAILURES ===================================\\n========================= 1 failed, 19 passed in 0.10s =========================\\n... 13 lines omitted (lines 1-4, lines 6-13, line 21) ...\\n\\n[Full result archived (765 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 2df411fee8d14bd8\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+   "text": ""
   }
  ],
  "state": {
@@ -221,10 +222,6 @@
       "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
      ],
      [
-      "compression_events",
-      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
-     ],
-     [
       "idx_bash_coverage_ts",
       "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
      ],
@@ -239,30 +236,11 @@
        1,
        "<ts>",
        null,
-       "compressed",
+       "under_10pct",
        "read_only",
        "pytest",
        232,
        0
-      ]
-     ],
-     "compression_events": [
-      [
-       1,
-       "<ts>",
-       "eq-sess",
-       null,
-       "bash_compress_pipeline",
-       "python -m pytest tests",
-       232,
-       232,
-       0.0,
-       1,
-       1,
-       null,
-       "unknown",
-       "measured",
-       "local"
       ]
      ]
     }

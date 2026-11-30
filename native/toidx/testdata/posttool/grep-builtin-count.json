@@ -1,5 +1,6 @@
 {
  "name": "grep builtin count",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "Grep",
        "grep",
        "Grep",
-       "2372c7d4d68d7f21",
+       "<hash>",
        13499,
        4090,
        "src/pkg_0/deeply/nested/module_name_000.py:1\nsrc/pkg_1/deeply/nested/module_name_001.py:2\nsrc/pkg_2/deeply/nested/module_name_002.py:3\nsrc/pkg_0/deeply/nested/module_name_003.py:4\nsrc/pkg_1/deeply/nested/module_name_004.py:5\nsrc/pkg_2/deeply/nested/module_name_005.py:6\nsrc/pkg_0/deeply/nested/module_name_006.py:7\nsrc/pkg_1/deeply/nested/module_name_007.py:1\nsrc/pkg_2/deeply/nested/module_name_008.py:2\nsrc/pkg_0/deeply/nested/module_name_009.py:3\nsrc/pkg_1/deeply/nested/module_name_010.py:4\nsrc/pkg_2/deeply/nested/module_name_011.py:5\nsrc/pkg_0/deeply/nested/module_name_012.py:6\nsrc/pkg_1/deeply/nested/module_name_013.py:7\nsrc/pkg_2/deeply/nested/module_name_014.py:1\nsrc/pkg_0/deeply/nested/module_name_015.py:2\nsrc/pkg_1/deeply/nested/module_name_016.py:3\nsrc/pkg_2/deeply/nested/module_name_017.py:4\nsrc/pkg_0/deeply/nested/module_name_018.py:5\nsrc/pkg_1/deeply/nested/module_name_019.py:6\nsrc/pkg_2/deeply/nested/module_name_020.py:7\nsrc/pkg_0/deeply/nested/module_name_021.py:1\nsrc/pkg_1/deeply/nested/module_name_022.py:2\nsrc/pkg_2/deeply/nested/module_name_023.py:3\nsrc/pkg_0/deeply/nested/module_name_024.py:4\nsrc/pkg_1/deeply/nested/module_name_025.py:5\nsrc/pkg_2/deeply/nested/module_name_026.py:6\nsrc/pkg_0/deeply/nested/module_name_027.py:7\nsrc/pkg_1/deeply/nested/module_name_028.py:1\nsrc/pkg_2/deeply/nested/module_name_029.py:2\nsrc/pkg_0/deeply/nested/module_name_030.py:3\nsrc/pkg_1/deeply/nested/module_name_031.py:4\nsrc/pkg_2/deeply/nested/module_name_032.py:5\nsrc/pkg_0/deepl",

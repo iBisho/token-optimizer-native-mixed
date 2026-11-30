@@ -1,5 +1,6 @@
 {
  "name": "edit of a missing file",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [
@@ -180,7 +181,7 @@
        "2"
       ],
       [
-       "checkpoint_edit:fa8076f90169ce9937a62425ae024344f52e70a59b8ad5946b8a87e35a49b94b",
+       "checkpoint_edit:<sha256:work/missing.py>",
        "1"
       ]
      ],

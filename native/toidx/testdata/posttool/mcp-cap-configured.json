@@ -1,5 +1,6 @@
 {
  "name": "mcp cap configured",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {
   "MAX_MCP_OUTPUT_TOKENS": "1000"

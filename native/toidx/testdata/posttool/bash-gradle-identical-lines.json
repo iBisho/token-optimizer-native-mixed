@@ -1,5 +1,6 @@
 {
  "name": "bash gradle identical lines",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "build_output",
        "build_output",
        332,
-       200
+       179
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "build_output_compress",
        "./gradlew build",
        332,
-       132,
-       0.6024,
+       153,
+       0.5392,
        1,
        1,
        null,

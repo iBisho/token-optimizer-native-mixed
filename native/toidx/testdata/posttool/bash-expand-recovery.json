@@ -1,5 +1,6 @@
 {
  "name": "bash expand recovery",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [
@@ -212,5 +213,5 @@
    }
   }
  },
- "windows_only": false
+ "windows_only": true
 }

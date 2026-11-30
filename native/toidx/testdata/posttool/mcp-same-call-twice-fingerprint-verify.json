@@ -1,5 +1,6 @@
 {
  "name": "mcp same call twice (fingerprint, verify)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -229,7 +230,7 @@
        "mcp__srv__tool",
        "mcp",
        "mcp__srv__tool",
-       "6751c99c0618b920",
+       "<hash>",
        5024,
        1522,
        "| id | name | state |\n|----|------|-------|\n| 0 | item 0 | open |\n| 1 | item 1 | open |\n| 2 | item 2 | open |\n| 3 | item 3 | open |\n| 4 | item 4 | open |\n| 5 | item 5 | open |\n| 6 | item 6 | open |\n| 7 | item 7 | open |\n| 8 | item 8 | open |\n| 9 | item 9 | open |\n| 10 | item 10 | open |\n| 11 | item 11 | open |\n| 12 | item 12 | open |\n| 13 | item 13 | open |\n| 14 | item 14 | open |\n| 15 | item 15 | open |\n| 16 | item 16 | open |\n| 17 | item 17 | open |\n| 18 | item 18 | open |\n| 19 | item 19 | open |\n| 20 | item 20 | open |\n| 21 | item 21 | open |\n| 22 | item 22 | open |\n| 23 | item 23 | open |\n| 24 | item 24 | open |\n| 25 | item 25 | open |\n| 26 | item 26 | open |\n| 27 | item 27 | open |\n| 28 | item 28 | open |\n| 29 | item 29 | open |\n| 30 | item 30 | open |\n| 31 | item 31 | open |\n| 32 | item 32 | open |\n| 33 | item 33 | open |\n| 34 | item 34 | open |\n| 35 | item 35 | open |\n| 36 | item 36 | open |\n| 37 | item 37 | open |\n| 38 | item 38 | open |\n| 39 | item 39 | open |\n| 40 | item 40 | open |\n| 41 | item 41 | open |\n| 42 | item 42 | open |\n| 43 | item 43 | open |\n| 44 | item 44 | open |\n| 45 | item 45 | open |\n| 46 | item 46 | open |\n| 47 | item 47 | open |\n| 48 | item 48 | open |\n| 49 | item 49 | open |\n| 50 | item 50 | open |\n| 51 | item 51 | open |\n| 52 | item 52 | open |\n| 53 | item 53 | open |\n| 54 | item 54 | open |\n| 55 | item 55 | open |\n| 56 | item 56 | open |\n| 57 | item 57 | open |\n| 58 | item 58 | open |\n| 59 | item 59 | open |\n| 60 | item 60 | open |\n| 61 | item ",
@@ -246,7 +247,7 @@
        "mcp__srv__tool",
        "mcp",
        "mcp__srv__tool",
-       "6751c99c0618b920",
+       "<hash>",
        5024,
        1522,
        "| id | name | state |\n|----|------|-------|\n| 0 | item 0 | open |\n| 1 | item 1 | open |\n| 2 | item 2 | open |\n| 3 | item 3 | open |\n| 4 | item 4 | open |\n| 5 | item 5 | open |\n| 6 | item 6 | open |\n| 7 | item 7 | open |\n| 8 | item 8 | open |\n| 9 | item 9 | open |\n| 10 | item 10 | open |\n| 11 | item 11 | open |\n| 12 | item 12 | open |\n| 13 | item 13 | open |\n| 14 | item 14 | open |\n| 15 | item 15 | open |\n| 16 | item 16 | open |\n| 17 | item 17 | open |\n| 18 | item 18 | open |\n| 19 | item 19 | open |\n| 20 | item 20 | open |\n| 21 | item 21 | open |\n| 22 | item 22 | open |\n| 23 | item 23 | open |\n| 24 | item 24 | open |\n| 25 | item 25 | open |\n| 26 | item 26 | open |\n| 27 | item 27 | open |\n| 28 | item 28 | open |\n| 29 | item 29 | open |\n| 30 | item 30 | open |\n| 31 | item 31 | open |\n| 32 | item 32 | open |\n| 33 | item 33 | open |\n| 34 | item 34 | open |\n| 35 | item 35 | open |\n| 36 | item 36 | open |\n| 37 | item 37 | open |\n| 38 | item 38 | open |\n| 39 | item 39 | open |\n| 40 | item 40 | open |\n| 41 | item 41 | open |\n| 42 | item 42 | open |\n| 43 | item 43 | open |\n| 44 | item 44 | open |\n| 45 | item 45 | open |\n| 46 | item 46 | open |\n| 47 | item 47 | open |\n| 48 | item 48 | open |\n| 49 | item 49 | open |\n| 50 | item 50 | open |\n| 51 | item 51 | open |\n| 52 | item 52 | open |\n| 53 | item 53 | open |\n| 54 | item 54 | open |\n| 55 | item 55 | open |\n| 56 | item 56 | open |\n| 57 | item 57 | open |\n| 58 | item 58 | open |\n| 59 | item 59 | open |\n| 60 | item 60 | open |\n| 61 | item ",
@@ -317,7 +318,7 @@
        1,
        "mcp__srv__tool",
        5024,
-       3800,
+       3869,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -329,7 +330,7 @@
        2,
        "mcp__srv__tool",
        5024,
-       3800,
+       3869,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -344,14 +345,14 @@
        "eq-sess",
        "toolu_mc1",
        "<ts>",
-       371
+       350
       ],
       [
        "mcp__srv__tool",
        "eq-sess",
        "toolu_mc2",
        "<ts>",
-       371
+       350
       ]
      ],
      "savings_events": [
@@ -359,20 +360,20 @@
        1,
        "<ts>",
        "tool_archive",
-       371,
-       0.001113,
+       350,
+       0.00105,
        "eq-sess",
-       "replaced mcp__srv__tool (5,024 chars -> 3,800 chars)",
+       "replaced mcp__srv__tool (5,024 chars -> 3,869 chars)",
        "local"
       ],
       [
        2,
        "<ts>",
        "tool_archive",
-       371,
-       0.001113,
+       350,
+       0.00105,
        "eq-sess",
-       "replaced mcp__srv__tool (5,024 chars -> 3,800 chars)",
+       "replaced mcp__srv__tool (5,024 chars -> 3,869 chars)",
        "local"
       ]
      ]

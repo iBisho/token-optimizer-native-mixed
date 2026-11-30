@@ -1,5 +1,6 @@
 {
  "name": "bash find with noise trees",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "find",
        424,
-       99
+       78
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "find .",
        424,
-       325,
-       0.2335,
+       346,
+       0.184,
        1,
        1,
        null,

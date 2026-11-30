@@ -1,5 +1,6 @@
 {
  "name": "bash grep 30k",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -19,7 +20,7 @@
  ],
  "stdouts": [
   {
-   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[Search results: 460 matches across 460 files. ALL matching filenames listed; up to 3 matches per file shown for the first 20 files. Other match content omitted.]\\nsrc/module_0000.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0001.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0002.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0003.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0004.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0005.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0006.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0007.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0008.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0009.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0010.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0011.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0012.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0013.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0014.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0015.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0016.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0017.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0018.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0019.py:42:    value = compute_something(arg_a, arg_b)\\n... plus 440 more files with matches (filenames + counts, content omitted):\\n  src/module_0020.py: 1 matches (line 42)\\n  src/module_0021.py: 1 matches (line 42)\\n  src/module_0022.py: 1 matches (line 42)\\n  src/module_0023.py: 1 matches (line 42)\\n  src/module_0024.py: 1 matches (line 42)\\n  src/module_0025.py: 1 matches (line 42)\\n... 440 lines omitted (lines 21-460) ...\\n\\n[Full result archived (30,360 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 8f00f2555b2be08c\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[Search results: 460 matches across 460 files. ALL matching filenames listed; up to 3 matches per file shown for the first 20 files. Other match content omitted.]\\nsrc/module_0000.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0001.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0002.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0003.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0004.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0005.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0006.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0007.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0008.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0009.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0010.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0011.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0012.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0013.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0014.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0015.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0016.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0017.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0018.py:42:    value = compute_something(arg_a, arg_b)\\nsrc/module_0019.py:42:    value = compute_something(arg_a, arg_b)\\n... plus 440 more files with matches (filenames + counts, content omitted):\\n  src/module_0020.py: 1 matches (line 42)\\n  src/module_0021.py: 1 matches (line 42)\\n  src/module_0022.py: 1 matches (line 42)\\n  src/module_0023.py: 1 matches (line 42)\\n... 440 lines omitted (lines 21-460) ...\\n\\n[Full result archived (30,360 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 8f00f2555b2be08c\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
   }
  ],
  "state": {
@@ -228,7 +229,7 @@
        "Bash",
        "bash",
        "grep -rn compute_something src",
-       "dedc32e26695059b",
+       "<hash>",
        30368,
        9202,
        "stdout:\nsrc/module_0000.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0001.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0002.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0003.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0004.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0005.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0006.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0007.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0008.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0009.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0010.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0011.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0012.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0013.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0014.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0015.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0016.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0017.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0018.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0019.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0020.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0021.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0022.py:42:    value = comput",
@@ -273,7 +274,7 @@
        "read_only",
        "search_results",
        9200,
-       8548
+       8553
       ]
      ],
      "compression_events": [
@@ -285,8 +286,8 @@
        "bash_compress_pipeline",
        "grep -rn compute_something src",
        9200,
-       652,
-       0.9291,
+       647,
+       0.9297,
        1,
        1,
        null,

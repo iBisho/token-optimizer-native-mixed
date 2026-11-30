@@ -1,5 +1,6 @@
 {
  "name": "bash compress git ls-files",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -228,7 +229,7 @@
        "Bash",
        "bash",
        "git ls-files",
-       "f0a81e599d139661",
+       "<hash>",
        7258,
        2199,
        "stdout:\nsrc/pkg_0/module_000.py\nsrc/pkg_1/module_001.py\nsrc/pkg_2/module_002.py\nsrc/pkg_3/module_003.py\nsrc/pkg_4/module_004.py\nsrc/pkg_5/module_005.py\nsrc/pkg_6/module_006.py\nsrc/pkg_7/module_007.py\nsrc/pkg_8/module_008.py\nsrc/pkg_9/module_009.py\nsrc/pkg_10/module_010.py\nsrc/pkg_11/module_011.py\nsrc/pkg_0/module_012.py\nsrc/pkg_1/module_013.py\nsrc/pkg_2/module_014.py\nsrc/pkg_3/module_015.py\nsrc/pkg_4/module_016.py\nsrc/pkg_5/module_017.py\nsrc/pkg_6/module_018.py\nsrc/pkg_7/module_019.py\nsrc/pkg_8/module_020.py\nsrc/pkg_9/module_021.py\nsrc/pkg_10/module_022.py\nsrc/pkg_11/module_023.py\nsrc/pkg_0/module_024.py\nsrc/pkg_1/module_025.py\nsrc/pkg_2/module_026.py\nsrc/pkg_3/module_027.py\nsrc/pkg_4/module_028.py\nsrc/pkg_5/module_029.py\nsrc/pkg_6/module_030.py\nsrc/pkg_7/module_031.py\nsrc/pkg_8/module_032.py\nsrc/pkg_9/module_033.py\nsrc/pkg_10/module_034.py\nsrc/pkg_11/module_035.py\nsrc/pkg_0/module_036.py\nsrc/pkg_1/module_037.py\nsrc/pkg_2/module_038.py\nsrc/pkg_3/module_039.py\nsrc/pkg_4/module_040.py\nsrc/pkg_5/module_041.py\nsrc/pkg_6/module_042.py\nsrc/pkg_7/module_043.py\nsrc/pkg_8/module_044.py\nsrc/pkg_9/module_045.py\nsrc/pkg_10/module_046.py\nsrc/pkg_11/module_047.py\nsrc/pkg_0/module_048.py\nsrc/pkg_1/module_049.py\nsrc/pkg_2/module_050.py\nsrc/pkg_3/module_051.py\nsrc/pkg_4/module_052.py\nsrc/pkg_5/module_053.py\nsrc/pkg_6/module_054.py\nsrc/pkg_7/module_055.py\nsrc/pkg_8/module_056.py\nsrc/pkg_9/module_057.py\nsrc/pkg_10/module_058.py\nsrc/pkg_11/module_059.py\nsrc/pkg_0/module_060.py\nsrc/pkg_1/module_0",
@@ -273,7 +274,7 @@
        "read_only",
        "git_ls",
        2197,
-       777
+       756
       ]
      ],
      "compression_events": [
@@ -285,8 +286,8 @@
        "cmd_git_ls",
        "git ls-files",
        2197,
-       1420,
-       0.3537,
+       1441,
+       0.3441,
        1,
        1,
        null,

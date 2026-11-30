@@ -1,5 +1,6 @@
 {
  "name": "bash exit code in string response",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

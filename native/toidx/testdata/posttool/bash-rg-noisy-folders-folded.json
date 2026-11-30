@@ -1,5 +1,6 @@
 {
  "name": "bash rg noisy folders folded",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "search_results",
        631,
-       246
+       225
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_search_noise_fold",
        "rg -n \"import x\" .",
        631,
-       385,
-       0.3899,
+       406,
+       0.3566,
        1,
        1,
        null,

@@ -1,5 +1,6 @@
 {
  "name": "bash rg search hits with error words",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "search_results",
        1100,
-       129
+       108
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "rg -n 'error:' src",
        1100,
-       971,
-       0.1173,
+       992,
+       0.0982,
        1,
        1,
        null,

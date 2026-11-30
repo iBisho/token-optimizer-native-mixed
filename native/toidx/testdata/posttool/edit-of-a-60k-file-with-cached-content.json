@@ -1,5 +1,6 @@
 {
  "name": "edit of a 60k file with cached content",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -210,7 +211,7 @@
        "2"
       ],
       [
-       "checkpoint_edit:b71bf1ccefcaf6b102ca3e1bd67721d2d1bbc7310c9256c6682766ab83e29bd5",
+       "checkpoint_edit:<sha256:work/big.py>",
        "1"
       ]
      ],

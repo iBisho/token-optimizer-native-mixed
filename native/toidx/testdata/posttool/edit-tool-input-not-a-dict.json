@@ -1,5 +1,6 @@
 {
  "name": "edit, tool_input not a dict",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [

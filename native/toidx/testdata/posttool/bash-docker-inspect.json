@@ -1,5 +1,6 @@
 {
  "name": "bash docker inspect",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "docker_output",
        1086,
-       636
+       615
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "docker inspect web",
        1086,
-       450,
-       0.5856,
+       471,
+       0.5663,
        1,
        1,
        null,

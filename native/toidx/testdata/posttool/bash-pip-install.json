@@ -1,5 +1,6 @@
 {
  "name": "bash pip install",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "build_output",
        "build_output",
        517,
-       365
+       344
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_pkg_install",
        "pip install -r requirements.txt",
        517,
-       152,
-       0.706,
+       173,
+       0.6654,
        1,
        1,
        null,

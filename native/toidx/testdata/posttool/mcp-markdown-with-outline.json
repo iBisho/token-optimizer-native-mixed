@@ -1,5 +1,6 @@
 {
  "name": "mcp markdown with outline",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "mcp__docs__read",
        "mcp",
        "mcp__docs__read",
-       "762d0ff438b496d4",
+       "<hash>",
        14119,
        4278,
        "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for",
@@ -282,7 +283,7 @@
        1,
        "mcp__docs__read",
        14119,
-       3793,
+       3862,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -297,7 +298,7 @@
        "eq-sess",
        "toolu_mc",
        "<ts>",
-       3129
+       3108
       ]
      ],
      "savings_events": [
@@ -305,10 +306,10 @@
        1,
        "<ts>",
        "tool_archive",
-       3129,
-       0.009387,
+       3108,
+       0.009324,
        "eq-sess",
-       "replaced mcp__docs__read (14,119 chars -> 3,793 chars)",
+       "replaced mcp__docs__read (14,119 chars -> 3,862 chars)",
        "local"
       ]
      ]

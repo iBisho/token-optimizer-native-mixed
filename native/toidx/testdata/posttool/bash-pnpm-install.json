@@ -1,5 +1,6 @@
 {
  "name": "bash pnpm install",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "build_output",
        "build_output",
        573,
-       445
+       424
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_pkg_install",
        "pnpm install",
        573,
-       128,
-       0.7766,
+       149,
+       0.74,
        1,
        1,
        null,

@@ -1,5 +1,6 @@
 {
  "name": "bash node --test (build output branch)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -19,7 +20,7 @@
  ],
  "stdouts": [
   {
-   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[build output: 40 progress lines collapsed (lines 3-101)]\\nTAP version 13\\n# Subtest: t 0\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 1\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 2\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 3\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 4\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 5\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 6\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 7\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 8\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 9\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 10\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 11\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 12\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 13\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 14\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 15\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 16\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 17\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 18\\n  ---\\n  duration_ms: 0.5\\n# Subtest: t 19\\n  ---\\n  duration_ms: 0.5\\n1..20\\n# tests 20\\n# pass 20\\n# fail 0\\n\\n[Full result archived (1,222 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand fc585f5324238626\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+   "text": ""
   }
  ],
  "state": {
@@ -221,10 +222,6 @@
       "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
      ],
      [
-      "compression_events",
-      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
-     ],
-     [
       "idx_bash_coverage_ts",
       "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
      ],
@@ -239,30 +236,11 @@
        1,
        "<ts>",
        null,
-       "compressed",
-       "build_output",
-       "build_output",
+       "not_read_only",
+       "node-not-whitelisted",
+       "",
        371,
-       2
-      ]
-     ],
-     "compression_events": [
-      [
-       1,
-       "<ts>",
-       "eq-sess",
-       null,
-       "build_output_compress",
-       "node --test",
-       371,
-       369,
-       0.0054,
-       1,
-       1,
-       null,
-       "unknown",
-       "measured",
-       "local"
+       0
       ]
      ]
     }

@@ -1,5 +1,6 @@
 {
  "name": "mcp tripwire demotes (shadow)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -18,7 +19,7 @@
    "age": 0,
    "kind": "db",
    "journal_mode": "delete",
-   "sql": "BEGIN TRANSACTION;\nCREATE TABLE mcp_archive_net_observations (tool TEXT NOT NULL, session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(session, archive_id));\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o0',1.796012644227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o1',1.796012643227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o2',1.796012642227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o3',1.796012641227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o4',1.796012640227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o5',1.796012639227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o6',1.796012638227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o7',1.796012637227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o8',1.796012636227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o9',1.796012635227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o10',1.796012634227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o11',1.796012633227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o12',1.796012632227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o13',1.796012631227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o14',1.796012630227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o15',1.796012629227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o16',1.796012628227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o17',1.796012627227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o18',1.796012626227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o19',1.796012625227347851e+09,0);\nCREATE TABLE savings_events (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, event_type TEXT NOT NULL, tokens_saved INTEGER NOT NULL DEFAULT 0, cost_saved_usd REAL NOT NULL DEFAULT 0.0, session_id TEXT, detail TEXT);\nDELETE FROM \"sqlite_sequence\";\nCOMMIT;"
+   "sql": "BEGIN TRANSACTION;\nCREATE TABLE mcp_archive_net_observations (tool TEXT NOT NULL, session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(session, archive_id));\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o0',1.796017986940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o1',1.796017985940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o2',1.796017984940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o3',1.796017983940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o4',1.796017982940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o5',1.796017981940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o6',1.796017980940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o7',1.796017979940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o8',1.796017978940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o9',1.796017977940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o10',1.796017976940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o11',1.796017975940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o12',1.796017974940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o13',1.796017973940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o14',1.796017972940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o15',1.796017971940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o16',1.796017970940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o17',1.796017969940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o18',1.796017968940248251e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o19',1.796017967940248251e+09,0);\nCREATE TABLE savings_events (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, event_type TEXT NOT NULL, tokens_saved INTEGER NOT NULL DEFAULT 0, cost_saved_usd REAL NOT NULL DEFAULT 0.0, session_id TEXT, detail TEXT);\nDELETE FROM \"sqlite_sequence\";\nCOMMIT;"
   }
  ],
  "codes": [
@@ -218,7 +219,7 @@
        "mcp__srv__noisy",
        "mcp",
        "mcp__srv__noisy",
-       "762d0ff438b496d4",
+       "<hash>",
        14119,
        4278,
        "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for",
@@ -289,7 +290,7 @@
        1,
        "mcp__srv__noisy",
        14119,
-       3793,
+       3862,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -453,7 +454,7 @@
        "eq-sess",
        "toolu_mc",
        "<ts>",
-       3129
+       3108
       ]
      ],
      "savings_events": [
@@ -461,10 +462,10 @@
        1,
        "<ts>",
        "tool_archive",
-       3129,
-       0.009387,
+       3108,
+       0.009324,
        "eq-sess",
-       "replaced mcp__srv__noisy (14,119 chars -> 3,793 chars)",
+       "replaced mcp__srv__noisy (14,119 chars -> 3,862 chars)",
        "local"
       ]
      ]

@@ -1,5 +1,6 @@
 {
  "name": "bash cargo test",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "pytest",
        268,
-       110
+       89
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "cargo test",
        268,
-       158,
-       0.4104,
+       179,
+       0.3321,
        1,
        1,
        null,

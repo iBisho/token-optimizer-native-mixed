@@ -1,5 +1,6 @@
 {
  "name": "bash compress git status",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "git_status",
        623,
-       153
+       132
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "git status",
        623,
-       470,
-       0.2456,
+       491,
+       0.2119,
        1,
        1,
        null,

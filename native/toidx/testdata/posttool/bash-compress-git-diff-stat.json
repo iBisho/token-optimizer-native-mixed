@@ -1,5 +1,6 @@
 {
  "name": "bash compress git diff --stat",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "git_diff",
        379,
-       93
+       72
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_git_diff_stat",
        "git diff --stat",
        379,
-       286,
-       0.2454,
+       307,
+       0.19,
        1,
        1,
        null,

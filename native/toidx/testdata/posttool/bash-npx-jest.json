@@ -1,5 +1,6 @@
 {
  "name": "bash npx jest",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "jest",
        292,
-       164
+       143
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "npx jest",
        292,
-       128,
-       0.5616,
+       149,
+       0.4897,
        1,
        1,
        null,

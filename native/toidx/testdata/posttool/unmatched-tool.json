@@ -1,5 +1,6 @@
 {
  "name": "unmatched tool",
+ "golden_base": 2,
  "expected_path": "posttool",
  "env": {},
  "payloads": [

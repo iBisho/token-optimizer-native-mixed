@@ -1,5 +1,6 @@
 {
  "name": "lone surrogate",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [

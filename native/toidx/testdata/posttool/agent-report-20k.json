@@ -1,5 +1,6 @@
 {
  "name": "agent report 20k",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -199,7 +200,7 @@
        "Agent",
        "agent",
        "Agent",
-       "6e1df0f3c4fffed0",
+       "<hash>",
        15774,
        4780,
        "## Findings\n\n- `src/pkg_0/mod.py:0`: the loop re-reads the config on every call; hoist it out (saves ~0ms)\n- `src/pkg_1/mod.py:3`: the loop re-reads the config on every call; hoist it out (saves ~1ms)\n- `src/pkg_2/mod.py:6`: the loop re-reads the config on every call; hoist it out (saves ~2ms)\n- `src/pkg_3/mod.py:9`: the loop re-reads the config on every call; hoist it out (saves ~3ms)\n- `src/pkg_4/mod.py:12`: the loop re-reads the config on every call; hoist it out (saves ~4ms)\n- `src/pkg_5/mod.py:15`: the loop re-reads the config on every call; hoist it out (saves ~5ms)\n- `src/pkg_6/mod.py:18`: the loop re-reads the config on every call; hoist it out (saves ~6ms)\n- `src/pkg_7/mod.py:21`: the loop re-reads the config on every call; hoist it out (saves ~7ms)\n- `src/pkg_8/mod.py:24`: the loop re-reads the config on every call; hoist it out (saves ~8ms)\n- `src/pkg_9/mod.py:27`: the loop re-reads the config on every call; hoist it out (saves ~9ms)\n- `src/pkg_10/mod.py:30`: the loop re-reads the config on every call; hoist it out (saves ~10ms)\n- `src/pkg_11/mod.py:33`: the loop re-reads the config on every call; hoist it out (saves ~11ms)\n- `src/pkg_12/mod.py:36`: the loop re-reads the config on every call; hoist it out (saves ~12ms)\n- `src/pkg_13/mod.py:39`: the loop re-reads the config on every call; hoist it out (saves ~13ms)\n- `src/pkg_14/mod.py:42`: the loop re-reads the config on every call; hoist it out (saves ~14ms)\n- `src/pkg_15/mod.py:45`: the loop re-reads the config o",

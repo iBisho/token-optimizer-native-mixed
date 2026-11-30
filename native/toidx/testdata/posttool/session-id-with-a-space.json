@@ -1,5 +1,6 @@
 {
  "name": "session id with a space",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [

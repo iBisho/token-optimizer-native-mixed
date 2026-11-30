@@ -1,5 +1,6 @@
 {
  "name": "bash find -name search",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "find",
        416,
-       52
+       32
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "find . -name 'test_*.py'",
        416,
-       364,
-       0.125,
+       384,
+       0.0769,
        1,
        1,
        null,

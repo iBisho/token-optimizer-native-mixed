@@ -1,5 +1,6 @@
 {
  "name": "bash ps aux (generic head/tail)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -228,7 +229,7 @@
        "Bash",
        "bash",
        "ps aux",
-       "c48e8a0ba136d7a1",
+       "<hash>",
        4826,
        1462,
        "stdout:\nUSER  PID %CPU %MEM COMMAND\ndev   1000  0.0  1.0 /usr/bin/worker --id 0 --queue jobs-0\ndev   1001  0.1  1.1 /usr/bin/worker --id 1 --queue jobs-1\ndev   1002  0.2  1.2 /usr/bin/worker --id 2 --queue jobs-2\ndev   1003  0.3  1.3 /usr/bin/worker --id 3 --queue jobs-3\ndev   1004  0.4  1.4 /usr/bin/worker --id 4 --queue jobs-4\ndev   1005  0.5  1.5 /usr/bin/worker --id 5 --queue jobs-0\ndev   1006  0.6  1.6 /usr/bin/worker --id 6 --queue jobs-1\ndev   1007  0.7  1.0 /usr/bin/worker --id 7 --queue jobs-2\ndev   1008  0.8  1.1 /usr/bin/worker --id 8 --queue jobs-3\ndev   1009  0.9  1.2 /usr/bin/worker --id 9 --queue jobs-4\ndev   1010  0.0  1.3 /usr/bin/worker --id 10 --queue jobs-0\ndev   1011  0.1  1.4 /usr/bin/worker --id 11 --queue jobs-1\ndev   1012  0.2  1.5 /usr/bin/worker --id 12 --queue jobs-2\ndev   1013  0.3  1.6 /usr/bin/worker --id 13 --queue jobs-3\ndev   1014  0.4  1.0 /usr/bin/worker --id 14 --queue jobs-4\ndev   1015  0.5  1.1 /usr/bin/worker --id 15 --queue jobs-0\ndev   1016  0.6  1.2 /usr/bin/worker --id 16 --queue jobs-1\ndev   1017  0.7  1.3 /usr/bin/worker --id 17 --queue jobs-2\ndev   1018  0.8  1.4 /usr/bin/worker --id 18 --queue jobs-3\ndev   1019  0.9  1.5 /usr/bin/worker --id 19 --queue jobs-4\ndev   1020  0.0  1.6 /usr/bin/worker --id 20 --queue jobs-0\ndev   1021  0.1  1.0 /usr/bin/worker --id 21 --queue jobs-1\ndev   1022  0.2  1.1 /usr/bin/worker --id 22 --queue jobs-2\ndev   1023  0.3  1.2 /usr/bin/worker --id 23 --queue jobs-3\ndev   1024  0.4  1.3 /usr/bin/work",
@@ -273,7 +274,7 @@
        "read_only",
        "",
        1460,
-       643
+       622
       ]
      ],
      "compression_events": [
@@ -285,8 +286,8 @@
        "bash_compress_pipeline",
        "ps aux",
        1460,
-       817,
-       0.4404,
+       838,
+       0.426,
        1,
        1,
        null,

@@ -1,5 +1,6 @@
 {
  "name": "tool name not a str",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {},
  "payloads": [

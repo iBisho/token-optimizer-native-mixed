@@ -1,5 +1,6 @@
 {
  "name": "bash cmake build (noise, warnings, head/tail)",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -228,7 +229,7 @@
        "Bash",
        "bash",
        "make -j8",
-       "5b4856a05f79f1b5",
+       "<hash>",
        6834,
        2070,
        "stdout:\n   Compiling dep_0 v0.1.0\n   Compiling dep_1 v0.1.1\n   Compiling dep_2 v0.1.2\n   Compiling dep_3 v0.1.3\n   Compiling dep_4 v0.1.4\n   Compiling dep_5 v0.1.5\n   Compiling dep_6 v0.1.6\n   Compiling dep_7 v0.1.7\n   Compiling dep_8 v0.1.8\n   Compiling dep_9 v0.1.9\n   Compiling dep_10 v0.1.10\n   Compiling dep_11 v0.1.11\n   Compiling dep_12 v0.1.12\n   Compiling dep_13 v0.1.13\n   Compiling dep_14 v0.1.14\n   Compiling dep_15 v0.1.15\n   Compiling dep_16 v0.1.16\n   Compiling dep_17 v0.1.17\n   Compiling dep_18 v0.1.18\n   Compiling dep_19 v0.1.19\n   Compiling dep_20 v0.1.20\n   Compiling dep_21 v0.1.21\n   Compiling dep_22 v0.1.22\n   Compiling dep_23 v0.1.23\n   Compiling dep_24 v0.1.24\n   Compiling dep_25 v0.1.25\n   Compiling dep_26 v0.1.26\n   Compiling dep_27 v0.1.27\n   Compiling dep_28 v0.1.28\n   Compiling dep_29 v0.1.29\n[  0%] Building C object CMakeFiles/app.dir/src/f_0.c.o\n[  1%] Building C object CMakeFiles/app.dir/src/f_1.c.o\n[  2%] Building C object CMakeFiles/app.dir/src/f_2.c.o\n[  3%] Building C object CMakeFiles/app.dir/src/f_3.c.o\n[  4%] Building C object CMakeFiles/app.dir/src/f_4.c.o\n[  5%] Building C object CMakeFiles/app.dir/src/f_5.c.o\n[  6%] Building C object CMakeFiles/app.dir/src/f_6.c.o\n[  7%] Building C object CMakeFiles/app.dir/src/f_7.c.o\n[  8%] Building C object CMakeFiles/app.dir/src/f_8.c.o\n[  9%] Building C object CMakeFiles/app.dir/src/f_9.c.o\n[ 10%] Building C object CMakeFiles/app.dir/src/f_10.c.o\n[ 11%] Building C object CMakeFiles/app.dir/src/f_11.c.",
@@ -273,7 +274,7 @@
        "build_output",
        "build_output",
        2069,
-       1250
+       1229
       ]
      ],
      "compression_events": [
@@ -285,8 +286,8 @@
        "build_output_compress",
        "make -j8",
        2069,
-       819,
-       0.6042,
+       840,
+       0.594,
        1,
        1,
        null,

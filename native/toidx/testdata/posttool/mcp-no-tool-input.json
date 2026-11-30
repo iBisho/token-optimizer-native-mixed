@@ -1,5 +1,6 @@
 {
  "name": "mcp no tool_input",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -264,7 +265,7 @@
        1,
        "mcp__srv__tool",
        14119,
-       3792,
+       3861,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -279,7 +280,7 @@
        "eq-sess",
        "toolu_mc",
        "<ts>",
-       3129
+       3108
       ]
      ],
      "savings_events": [
@@ -287,10 +288,10 @@
        1,
        "<ts>",
        "tool_archive",
-       3129,
-       0.009387,
+       3108,
+       0.009324,
        "eq-sess",
-       "replaced mcp__srv__tool (14,119 chars -> 3,792 chars)",
+       "replaced mcp__srv__tool (14,119 chars -> 3,861 chars)",
        "local"
       ]
      ]

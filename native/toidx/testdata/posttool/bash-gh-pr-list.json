@@ -1,5 +1,6 @@
 {
  "name": "bash gh pr list",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "gh_list",
        516,
-       153
+       132
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_gh_list",
        "gh pr list --limit 40",
        516,
-       363,
-       0.2965,
+       384,
+       0.2558,
        1,
        1,
        null,

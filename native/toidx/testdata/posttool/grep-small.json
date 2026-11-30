@@ -1,5 +1,6 @@
 {
  "name": "grep small",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [

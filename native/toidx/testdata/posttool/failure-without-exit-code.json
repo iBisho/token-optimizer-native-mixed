@@ -1,5 +1,6 @@
 {
  "name": "failure without exit code",
+ "golden_base": 2,
  "expected_path": "posttool",
  "env": {},
  "payloads": [

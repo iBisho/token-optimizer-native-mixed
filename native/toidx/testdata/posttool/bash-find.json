@@ -1,5 +1,6 @@
 {
  "name": "bash find",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "find",
        397,
-       66
+       45
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "find . -type f",
        397,
-       331,
-       0.1662,
+       352,
+       0.1134,
        1,
        1,
        null,

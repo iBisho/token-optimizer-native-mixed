@@ -1,5 +1,6 @@
 {
  "name": "mcp json blob 40k",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "mcp__github__list_issues",
        "mcp",
        "mcp__github__list_issues",
-       "7b65238c061bbc38",
+       "<hash>",
        34220,
        10369,
        "[{\"number\": 0, \"title\": \"Issue 0\", \"state\": \"open\", \"labels\": [\"bug\"], \"body\": \"Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: \"}, {\"number\": 1, \"title\": \"Issue 1\", \"state\": \"open\", \"labels\": [\"bug\"], \"body\": \"Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: \"}, {\"number\": 2, \"title\": \"Issue 2\", \"state\": \"open\", \"labels\": [\"bug\"], \"body\": \"Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: \"}, {\"number\": 3, \"title\": \"Issue 3\", \"state\": \"open\", \"labels\": [\"bug\"], \"body\": \"Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: \"}, {\"number\": 4, \"title\": \"Issue 4\", \"state\": \"open\", \"labels\": [\"bug\"], \"body\": \"Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: Steps to reproduce: \"}, {\"number\": 5, \"title\": \"Issue 5\", \"state\": \"open\", \"labels\": [\"bug\"], \"body\": \"Steps",
@@ -284,7 +285,7 @@
        "eq-sess",
        "toolu_mj",
        "<ts>",
-       9215
+       9194
       ]
      ],
      "savings_events": [
@@ -292,10 +293,10 @@
        1,
        "<ts>",
        "tool_archive",
-       9215,
-       0.027645,
+       9194,
+       0.027582,
        "eq-sess",
-       "replaced mcp__github__list_issues (34,220 chars -> 3,809 chars)",
+       "replaced mcp__github__list_issues (34,220 chars -> 3,878 chars)",
        "local"
       ]
      ]

@@ -1,5 +1,6 @@
 {
  "name": "bash holdout",
+ "golden_base": 2,
  "expected_path": "fast",
  "env": {
   "TOKEN_OPTIMIZER_HOLDOUT": "1"

@@ -1,5 +1,6 @@
 {
  "name": "mcp path list",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "mcp__fs__list",
        "mcp",
        "mcp__fs__list",
-       "ca556e685b713b11",
+       "<hash>",
        9000,
        2727,
        "/repo/src/pkg_0/module_000.py\n/repo/src/pkg_1/module_001.py\n/repo/src/pkg_2/module_002.py\n/repo/src/pkg_3/module_003.py\n/repo/src/pkg_4/module_004.py\n/repo/src/pkg_5/module_005.py\n/repo/src/pkg_6/module_006.py\n/repo/src/pkg_7/module_007.py\n/repo/src/pkg_8/module_008.py\n/repo/src/pkg_0/module_009.py\n/repo/src/pkg_1/module_010.py\n/repo/src/pkg_2/module_011.py\n/repo/src/pkg_3/module_012.py\n/repo/src/pkg_4/module_013.py\n/repo/src/pkg_5/module_014.py\n/repo/src/pkg_6/module_015.py\n/repo/src/pkg_7/module_016.py\n/repo/src/pkg_8/module_017.py\n/repo/src/pkg_0/module_018.py\n/repo/src/pkg_1/module_019.py\n/repo/src/pkg_2/module_020.py\n/repo/src/pkg_3/module_021.py\n/repo/src/pkg_4/module_022.py\n/repo/src/pkg_5/module_023.py\n/repo/src/pkg_6/module_024.py\n/repo/src/pkg_7/module_025.py\n/repo/src/pkg_8/module_026.py\n/repo/src/pkg_0/module_027.py\n/repo/src/pkg_1/module_028.py\n/repo/src/pkg_2/module_029.py\n/repo/src/pkg_3/module_030.py\n/repo/src/pkg_4/module_031.py\n/repo/src/pkg_5/module_032.py\n/repo/src/pkg_6/module_033.py\n/repo/src/pkg_7/module_034.py\n/repo/src/pkg_8/module_035.py\n/repo/src/pkg_0/module_036.py\n/repo/src/pkg_1/module_037.py\n/repo/src/pkg_2/module_038.py\n/repo/src/pkg_3/module_039.py\n/repo/src/pkg_4/module_040.py\n/repo/src/pkg_5/module_041.py\n/repo/src/pkg_6/module_042.py\n/repo/src/pkg_7/module_043.py\n/repo/src/pkg_8/module_044.py\n/repo/src/pkg_0/module_045.py\n/repo/src/pkg_1/module_046.py\n/repo/src/pkg_2/module_047.py\n/repo/src/pkg_3/module_048.py\n/repo/src/pkg_4/module_049.py\n",
@@ -282,7 +283,7 @@
        1,
        "mcp__fs__list",
        9000,
-       3798,
+       3867,
        "<work>\\transcript.jsonl",
        "<iso>",
        null,
@@ -297,7 +298,7 @@
        "eq-sess",
        "toolu_mc",
        "<ts>",
-       1577
+       1556
       ]
      ],
      "savings_events": [
@@ -305,10 +306,10 @@
        1,
        "<ts>",
        "tool_archive",
-       1577,
-       0.004731,
+       1556,
+       0.004668,
        "eq-sess",
-       "replaced mcp__fs__list (9,000 chars -> 3,798 chars)",
+       "replaced mcp__fs__list (9,000 chars -> 3,867 chars)",
        "local"
       ]
      ]

@@ -1,5 +1,6 @@
 {
  "name": "grep builtin with -C",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "Grep",
        "grep",
        "Grep",
-       "3f332156a16d3f6d",
+       "<hash>",
        7139,
        2163,
        "src/components/very_long_directory_name/module_00/file_with_a_long_name.py:1:    value = compute_something(argument_0)\nsrc/components/very_long_directory_name/module_00/file_with_a_long_name.py:2:    value = compute_something(argument_1)\nsrc/components/very_long_directory_name/module_01/file_with_a_long_name.py:1:    value = compute_something(argument_0)\nsrc/components/very_long_directory_name/module_01/file_with_a_long_name.py:2:    value = compute_something(argument_1)\nsrc/components/very_long_directory_name/module_02/file_with_a_long_name.py:1:    value = compute_something(argument_0)\nsrc/components/very_long_directory_name/module_02/file_with_a_long_name.py:2:    value = compute_something(argument_1)\nsrc/components/very_long_directory_name/module_03/file_with_a_long_name.py:1:    value = compute_something(argument_0)\nsrc/components/very_long_directory_name/module_03/file_with_a_long_name.py:2:    value = compute_something(argument_1)\nsrc/components/very_long_directory_name/module_04/file_with_a_long_name.py:1:    value = compute_something(argument_0)\nsrc/components/very_long_directory_name/module_04/file_with_a_long_name.py:2:    value = compute_something(argument_1)\nsrc/components/very_long_directory_name/module_05/file_with_a_long_name.py:1:    value = compute_something(argument_0)\nsrc/components/very_long_directory_name/module_05/file_with_a_long_name.py:2:    value = compute_something(argument_1)\nsrc/components/very_long_directory_name/module_06/file_with_a_long_name.",

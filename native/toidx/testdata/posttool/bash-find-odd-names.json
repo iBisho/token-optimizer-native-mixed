@@ -1,5 +1,6 @@
 {
  "name": "bash find odd names",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "find",
        393,
-       156
+       135
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "find . -type f",
        393,
-       237,
-       0.3969,
+       258,
+       0.3435,
        1,
        1,
        null,

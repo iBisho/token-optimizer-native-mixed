@@ -1,5 +1,6 @@
 {
  "name": "bash gh run view --log",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "gh_run_log",
        667,
-       445
+       424
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_gh_log",
        "gh run view 123 --log",
        667,
-       222,
-       0.6672,
+       243,
+       0.6357,
        1,
        1,
        null,

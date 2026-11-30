@@ -1,5 +1,6 @@
 {
  "name": "bash find absolute root",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "read_only",
        "find",
        388,
-       137
+       116
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "bash_compress_pipeline",
        "find /srv/app -type f",
        388,
-       251,
-       0.3531,
+       272,
+       0.299,
        1,
        1,
        null,

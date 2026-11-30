@@ -1,10 +1,11 @@
 {
- "name": "bash cat goes to python",
- "expected_path": "fast",
+ "name": "bash pipe: cd && find",
+ "golden_base": 2,
+ "expected_path": "posttool-native",
  "env": {},
  "payloads": [
   {
-   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"cat src/app.py\"}, \"tool_response\": {\"stdout\": \"x = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\nx = 1\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"cd /repo && find . -type f\"}, \"tool_response\": {\"stdout\": \"./src/pkg_0/mod_0.py\\n./src/pkg_1/mod_1.py\\n./src/pkg_2/mod_2.py\\n./src/pkg_3/mod_3.py\\n./src/pkg_4/mod_4.py\\n./src/pkg_5/mod_5.py\\n./src/pkg_0/mod_6.py\\n./src/pkg_1/mod_7.py\\n./src/pkg_2/mod_8.py\\n./src/pkg_3/mod_9.py\\n./src/pkg_4/mod_10.py\\n./src/pkg_5/mod_11.py\\n./src/pkg_0/mod_12.py\\n./src/pkg_1/mod_13.py\\n./src/pkg_2/mod_14.py\\n./src/pkg_3/mod_15.py\\n./src/pkg_4/mod_16.py\\n./src/pkg_5/mod_17.py\\n./src/pkg_0/mod_18.py\\n./src/pkg_1/mod_19.py\\n./src/pkg_2/mod_20.py\\n./src/pkg_3/mod_21.py\\n./src/pkg_4/mod_22.py\\n./src/pkg_5/mod_23.py\\n./src/pkg_0/mod_24.py\\n./src/pkg_1/mod_25.py\\n./src/pkg_2/mod_26.py\\n./src/pkg_3/mod_27.py\\n./src/pkg_4/mod_28.py\\n./src/pkg_5/mod_29.py\\n./src/pkg_0/mod_30.py\\n./src/pkg_1/mod_31.py\\n./src/pkg_2/mod_32.py\\n./src/pkg_3/mod_33.py\\n./src/pkg_4/mod_34.py\\n./src/pkg_5/mod_35.py\\n./src/pkg_0/mod_36.py\\n./src/pkg_1/mod_37.py\\n./src/pkg_2/mod_38.py\\n./src/pkg_3/mod_39.py\\n./src/pkg_4/mod_40.py\\n./src/pkg_5/mod_41.py\\n./src/pkg_0/mod_42.py\\n./src/pkg_1/mod_43.py\\n./src/pkg_2/mod_44.py\\n./src/pkg_3/mod_45.py\\n./src/pkg_4/mod_46.py\\n./src/pkg_5/mod_47.py\\n./src/pkg_0/mod_48.py\\n./src/pkg_1/mod_49.py\\n./src/pkg_2/mod_50.py\\n./src/pkg_3/mod_51.py\\n./src/pkg_4/mod_52.py\\n./src/pkg_5/mod_53.py\\n./src/pkg_0/mod_54.py\\n./src/pkg_1/mod_55.py\\n./src/pkg_2/mod_56.py\\n./src/pkg_3/mod_57.py\\n./src/pkg_4/mod_58.py\\n./src/pkg_5/mod_59.py\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
   }
  ],
  "pre": [
@@ -19,7 +20,7 @@
  ],
  "stdouts": [
   {
-   "text": ""
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[find: 60 paths total, grouped by directory; a name ending in / has its own children listed in that directory's group. Lines starting with * are collapsed groups (60 files collapsed in collapsed groups): they show a count, a type breakdown and a few example names only, not every entry. The full original output is recoverable.]\\n* ./src/pkg_0/ (10 entries: *.py x10) e.g. mod_0.py mod_6.py mod_12.py\\n* ./src/pkg_1/ (10 entries: *.py x10) e.g. mod_1.py mod_7.py mod_13.py\\n* ./src/pkg_2/ (10 entries: *.py x10) e.g. mod_2.py mod_8.py mod_14.py\\n* ./src/pkg_3/ (10 entries: *.py x10) e.g. mod_3.py mod_9.py mod_15.py\\n* ./src/pkg_4/ (10 entries: *.py x10) e.g. mod_4.py mod_10.py mod_16.py\\n* ./src/pkg_5/ (10 entries: *.py x10) e.g. mod_5.py mod_11.py mod_17.py\\n\\n[Full result archived (1,310 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand fd9da2cd78d94b00\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
   }
  ],
  "state": {
@@ -27,6 +28,22 @@
    [
     ".claude/token-optimizer/redact-patterns-status.json",
     "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/fd9da2cd78d94b00.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"fd9da2cd78d94b00\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 1310, \"original_chars\": 1310, \"tokens_est\": 396, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\", \"response\": \"./src/pkg_0/mod_0.py\\n./src/pkg_1/mod_1.py\\n./src/pkg_2/mod_2.py\\n./src/pkg_3/mod_3.py\\n./src/pkg_4/mod_4.py\\n./src/pkg_5/mod_5.py\\n./src/pkg_0/mod_6.py\\n./src/pkg_1/mod_7.py\\n./src/pkg_2/mod_8.py\\n./src/pkg_3/mod_9.py\\n./src/pkg_4/mod_10.py\\n./src/pkg_5/mod_11.py\\n./src/pkg_0/mod_12.py\\n./src/pkg_1/mod_13.py\\n./src/pkg_2/mod_14.py\\n./src/pkg_3/mod_15.py\\n./src/pkg_4/mod_16.py\\n./src/pkg_5/mod_17.py\\n./src/pkg_0/mod_18.py\\n./src/pkg_1/mod_19.py\\n./src/pkg_2/mod_20.py\\n./src/pkg_3/mod_21.py\\n./src/pkg_4/mod_22.py\\n./src/pkg_5/mod_23.py\\n./src/pkg_0/mod_24.py\\n./src/pkg_1/mod_25.py\\n./src/pkg_2/mod_26.py\\n./src/pkg_3/mod_27.py\\n./src/pkg_4/mod_28.py\\n./src/pkg_5/mod_29.py\\n./src/pkg_0/mod_30.py\\n./src/pkg_1/mod_31.py\\n./src/pkg_2/mod_32.py\\n./src/pkg_3/mod_33.py\\n./src/pkg_4/mod_34.py\\n./src/pkg_5/mod_35.py\\n./src/pkg_0/mod_36.py\\n./src/pkg_1/mod_37.py\\n./src/pkg_2/mod_38.py\\n./src/pkg_3/mod_39.py\\n./src/pkg_4/mod_40.py\\n./src/pkg_5/mod_41.py\\n./src/pkg_0/mod_42.py\\n./src/pkg_1/mod_43.py\\n./src/pkg_2/mod_44.py\\n./src/pkg_3/mod_45.py\\n./src/pkg_4/mod_46.py\\n./src/pkg_5/mod_47.py\\n./src/pkg_0/mod_48.py\\n./src/pkg_1/mod_49.py\\n./src/pkg_2/mod_50.py\\n./src/pkg_3/mod_51.py\\n./src/pkg_4/mod_52.py\\n./src/pkg_5/mod_53.py\\n./src/pkg_0/mod_54.py\\n./src/pkg_1/mod_55.py\\n./src/pkg_2/mod_56.py\\n./src/pkg_3/mod_57.py\\n./src/pkg_4/mod_58.py\\n./src/pkg_5/mod_59.py\\n\"}"
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"fd9da2cd78d94b00\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 1310, \"original_chars\": 1310, \"tokens_est\": 396, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\"}\r\n"
    ]
   ],
   "db": {
@@ -168,9 +185,9 @@
      "command_outputs": [],
      "command_run_streaks": [
       [
-       "42ed13ef5df5d156391e6404b2b745f990a0c91326ded3a37d4aaa8316939821",
-       "cat src/app.py",
-       "c3b6c8b1c5548bac6edb498526f685182ab7d404b99931b42ef4e74681cd3511",
+       "3764071c028fb7eddeb75ecd7b846b6ed487bb7eb5e78b682fedb8fe34caffe2",
+       "cd /repo && find . -type f",
+       "c5e3cc2abddc54405ba85308de52f3b93bbceb09f031ff83d2cc153722c0a546",
        1,
        null,
        "<ts>",
@@ -205,6 +222,10 @@
       "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
      ],
      [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
       "idx_bash_coverage_ts",
       "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
      ],
@@ -219,11 +240,30 @@
        1,
        "<ts>",
        null,
-       "not_read_only",
-       "deliberate_read",
-       "",
-       73,
-       0
+       "compressed",
+       "pipe_compress",
+       "find",
+       397,
+       56
+      ]
+     ],
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "pipe_compress",
+       "cd /repo && find . -type f",
+       397,
+       341,
+       0.1411,
+       1,
+       1,
+       null,
+       "unknown",
+       "measured",
+       "local"
       ]
      ]
     }

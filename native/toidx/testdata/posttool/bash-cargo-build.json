@@ -1,5 +1,6 @@
 {
  "name": "bash cargo build",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "build_output",
        "build_output",
        377,
-       250
+       229
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "build_output_compress",
        "cargo build --release",
        377,
-       127,
-       0.6631,
+       148,
+       0.6074,
        1,
        1,
        null,

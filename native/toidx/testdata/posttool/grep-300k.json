@@ -1,5 +1,6 @@
 {
  "name": "grep 300k",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -211,7 +212,7 @@
        "Grep",
        "grep",
        "Grep",
-       "4156c1de2868f1d7",
+       "<hash>",
        303600,
        92000,
        "src/module_0000.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0001.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0002.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0003.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0004.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0005.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0006.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0007.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0008.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0009.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0010.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0011.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0012.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0013.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0014.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0015.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0016.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0017.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0018.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0019.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0020.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0021.py:42:    value = compute_something(arg_a, arg_b)\nsrc/module_0022.py:42:    value = compute_someth",

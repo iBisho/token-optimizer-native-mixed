@@ -1,5 +1,6 @@
 {
  "name": "bash brew install",
+ "golden_base": 2,
  "expected_path": "posttool-native",
  "env": {},
  "payloads": [
@@ -243,7 +244,7 @@
        "build_output",
        "build_output",
        461,
-       322
+       301
       ]
      ],
      "compression_events": [
@@ -255,8 +256,8 @@
        "cmd_pkg_install",
        "brew install wget",
        461,
-       139,
-       0.6985,
+       160,
+       0.6529,
        1,
        1,
        null,
