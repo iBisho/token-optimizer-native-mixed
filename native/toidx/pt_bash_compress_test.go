@@ -222,7 +222,12 @@ func TestPtGitCompressScenarios(t *testing.T) {
 			return fmt.Sprintf("2026-11-29 10:00:%02d       %d obj_%d.json\n", i, i*100, i)
 		}), true},
 		{"csvcut -c 1,2 data.csv", "id,name\n" + rep(30, func(i int) string { return fmt.Sprintf("%d,row %d\n", i, i) }), true},
-		{"docker inspect web", "[\n" + rep(40, func(i int) string { return fmt.Sprintf("  {\"Id\": \"%d\", \"Name\": \"web-%d\"},\n", i, i) }) + "  {}\n]\n", false}, // docker_output is not ported yet
+		{"docker inspect web", "[\n" + rep(40, func(i int) string { return fmt.Sprintf("  {\"Id\": \"%d\", \"Name\": \"web-%d\"},\n", i, i) }) + "  {}\n]\n", true},
+		{"docker inspect web", `[{"Id": "a", "Id": "b", "N": NaN, "I": -Infinity, "Z": -0, "E": 1E400, "F": 2.50, "R": "na` + "ï" +
+			`ve", "Nested": {"k": [1, {"x": null}]}}` + strings.Repeat(`, {"Id": "c"}`, 30) + "]", true},
+		{"docker exec web journalctl -u app --no-pager", strings.Repeat("2026-11-29 container started\n", 30) + "ready\n", true},
+		{"docker inspect web", `[{"s": "` + `\` + `ud800"}` + strings.Repeat(`, {"s": "x"}`, 40) + "]", false},                               // a lone surrogate
+		{"mypy src", rep(40, func(i int) string { return fmt.Sprintf("src/a.py:%d: note: Revealed type is \"builtins.int\"\n", i) }), false}, // mypy is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",

@@ -366,7 +366,29 @@ def misc_payloads(one):
         one("bash kubectl describe", bash_payload("kubectl describe pod web-0", describe), "posttool-native"),
         one("bash gcloud list", bash_payload("gcloud compute instances list", gcloud), "posttool-native"),
         one("bash aws s3 ls", bash_payload("aws s3 ls s3://bucket", aws), "posttool-native"),
-        one("bash docker inspect goes to python", bash_payload("docker inspect web", inspect), "fast"),
+        one("bash docker inspect", bash_payload("docker inspect web", inspect), "posttool-native"),
+    ] + json_payloads(one)
+
+
+def json_payloads(one):
+    """docker_output and json through the order-preserving json.loads port:
+    duplicate keys, NaN/Infinity, -0, big exponents, escaped and raw
+    non-ASCII (dumped with ensure_ascii=True for docker), invalid JSON
+    falling back to the log compressor; lone surrogates go to Python."""
+    bs = "\\"
+    esc = '"caf' + bs + 'u00e9 ' + bs + 'ud83d' + bs + 'ude00"'
+    odd = ('[{"Id": "a", "Id": "b", "N": NaN, "I": -Infinity, "Z": -0, "E": 1E400, "F": 2.50, "S": ' + esc
+           + ', "R": "na' + chr(0xef) + 've", "Nested": {"k": [1, {"x": null}]}}' + ', {"Id": "c"}' * 30 + "]")
+    obj = json.dumps({f"Key{i}": {"v": i} for i in range(25)}, indent=2)
+    broken = "[" + '{"a": 1},\n' * 40 + "\n"
+    lone = '[{"s": "' + bs + 'ud800"}' + ', {"s": "x"}' * 40 + "]"
+    logs = "".join("2026-11-29 container started\n" for _ in range(30)) + "ready\n"
+    return [
+        one("bash docker inspect odd json", bash_payload("docker inspect web", odd), "posttool-native"),
+        one("bash docker inspect object", bash_payload("docker inspect --type container web", obj), "posttool-native"),
+        one("bash docker inspect broken json", bash_payload("docker inspect web", broken), "posttool-native"),
+        one("bash docker exec logs", bash_payload("docker exec web journalctl -u app --no-pager", logs), "posttool-native"),
+        one("bash docker inspect lone surrogate goes to python", bash_payload("docker inspect web", lone), "fast"),
     ]
 
 

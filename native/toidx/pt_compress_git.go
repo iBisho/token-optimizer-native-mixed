@@ -696,7 +696,8 @@ func ptFeatureForCommand(command, output string) string {
 var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true,
 	"git_ls": true, "pytest": true, "jest": true, "build": true, "search_results": true,
 	"ls": true, "list": true, "tree": true, "logs": true, "progress": true, "disk_stats": true, "sqlite3": true,
-	"find": true, "find_raw": true, "lint": true, "csv": true, "k8s": true, "cloud_cli": true}
+	"find": true, "find_raw": true, "lint": true, "csv": true, "k8s": true, "cloud_cli": true, "json": true,
+	"docker_output": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
 // stderr) for the ported patterns; ok=false for any other pattern or text
@@ -773,6 +774,16 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		compressed = ptCompressK8s(mre, vis, gre, cleaned)
 	case "cloud_cli":
 		compressed = ptCompressCloudCLI(mre, cleaned)
+	case "json", "docker_output":
+		f := ptCompressJSON
+		if pattern == "docker_output" {
+			f = ptCompressDockerOutput
+		}
+		c, ok := f(cleaned)
+		if !ok {
+			return "", false
+		}
+		compressed = c
 	case "ls":
 		compressed = ptCompressLs(cleaned)
 	case "list":
