@@ -248,10 +248,10 @@ def bash_gate_payloads(one, seq):
         one("bash git push", bash_payload("git push origin main", "To github.com:x/y.git\n" + "".join(
             f"remote: Resolving deltas: {i}%\n" for i in range(0, 100, 10)) + "   abc123..def456  main -> main\n"),
             "posttool-native"),
-        one("bash npm run build goes to python", bash_payload("npm run build", "".join(
-            f"vite v5.4.0 building for production... {i}\n" for i in range(40))), "fast"),
-        one("bash terraform apply goes to python", bash_payload("terraform apply -auto-approve", "".join(
-            f"aws_instance.web[{i}]: Creating...\n" for i in range(40))), "fast"),
+        one("bash npm run build", bash_payload("npm run build", "".join(
+            f"vite v5.4.0 building for production... {i}\n" for i in range(40))), "posttool-native"),
+        one("bash terraform apply", bash_payload("terraform apply -auto-approve", "".join(
+            f"aws_instance.web[{i}]: Creating...\n" for i in range(40))), "posttool-native"),
         one("bash git status short", bash_payload("git status", "On branch main\n" + "".join(
             f"\tmodified:   src/file_{i}.py\n" for i in range(20))), "posttool-native"),
     ] + git_compress_payloads(one, seq) + [
@@ -339,8 +339,41 @@ def package_install_payloads(one):
         one("bash pnpm install", bash_payload("pnpm install", pnpm), "posttool-native"),
         one("bash uv sync (nothing to collapse)", bash_payload("uv sync", uv_sync), "posttool-native"),
         one("bash brew install", bash_payload("brew install wget", brew), "posttool-native"),
-        one("bash make goes to python", bash_payload("make all", "".join(
-            f"gcc -O2 -c src/file_{i}.c -o build/file_{i}.o\n" for i in range(40))), "fast"),
+    ] + build_tool_payloads(one)
+
+
+def build_tool_payloads(one):
+    """Build tools: the generic build_output_compress path (noise drop,
+    identical and near-identical collapse, traceback frames, head/tail with
+    the omitted-lines marker, shape fallback) and the read-only "build"
+    pattern (_compress_build)."""
+    cmake = ("".join(f"   Compiling dep_{i} v0.1.{i}\n" for i in range(30))
+             + "".join(f"[{i:3d}%] Building C object CMakeFiles/app.dir/src/f_{i}.c.o\n" for i in range(100))
+             + "".join(f"src/f_7.c:{12 + i * 10}:5: warning: unused variable 'x' [-Wunused-variable]\n" for i in range(4))
+             + "[100%] Linking C executable app\n[100%] Built target app\n")
+    gcc = "".join(f"gcc -O2 -c src/file_{i}.c -o build/file_{i}.o\n" for i in range(40))
+    cargo = "".join(f"   Compiling crate_{i} v0.1.{i}\n" for i in range(40)) + (
+        "    Finished `release` profile [optimized] target(s) in 12.31s\n")
+    train = ("".join(f" {i * 3:3d}%|{'█' * (i // 3):<10}| {i * 3}/100 [00:0{i % 10}<00:10]\n" for i in range(30))
+             + "Traceback (most recent call last):\n"
+             + "".join(f"  File \"/repo/lib/mod_{i}.py\", line {i + 10}, in step_{i}\n    step_{i + 1}()\n" for i in range(6))
+             + "ValueError: bad batch shape (32, 3)\n")
+    vite = ("vite v5.4.0 building for production...\ntransforming...\n✓ 120 modules transformed.\n"
+            + "".join(f"dist/assets/chunk-{i:03d}.js   {i + 10:3d}.5 kB │ gzip: {i + 3:2d}.1 kB\n" for i in range(30))
+            + "✓ built in 2.31s\n")
+    same = "Waiting for lock on build directory\n" * 30 + "Build finished\n"
+    shape = ("".join(f"Building module_{i}\n" for i in range(10)) + "".join(f"step {i} done\n" for i in range(20))
+             + "Finished in 3s\n")
+    return [
+        one("bash cmake build (noise, warnings, head/tail)", bash_payload("make -j8", cmake), "posttool-native"),
+        one("bash make (nothing to collapse)", bash_payload("make all", gcc), "posttool-native"),
+        one("bash cargo build", bash_payload("cargo build --release", cargo), "posttool-native"),
+        one("bash python script traceback", bash_payload("python scripts/train.py", train), "posttool-native"),
+        one("bash vite build (read-only build pattern)", bash_payload("vite build", vite), "posttool-native"),
+        one("bash gradle identical lines", bash_payload("./gradlew build", same), "posttool-native"),
+        one("bash build.sh shape fallback", bash_payload("./scripts/build.sh", shape), "posttool-native"),
+        one("bash mypy goes to python", bash_payload("mypy src", "".join(
+            f"src/a.py:{i}: note: Revealed type is \"builtins.int\"\n" for i in range(40))), "fast"),
     ]
 
 
@@ -377,7 +410,7 @@ def test_runner_payloads(one):
         one("bash cargo test", bash_payload("cargo test", cargo), "posttool-native"),
         one("bash npx jest", bash_payload("npx jest", jest), "posttool-native"),
         one("bash npm test (mocha)", bash_payload("npm test", mocha), "posttool-native"),
-        one("bash node --test goes to python", bash_payload("node --test", tap), "fast"),
+        one("bash node --test (build output branch)", bash_payload("node --test", tap), "posttool-native"),
     ]
 
 

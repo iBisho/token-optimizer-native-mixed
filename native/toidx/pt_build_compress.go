@@ -1,10 +1,11 @@
 package main
 
-// pt_build_compress.go: bash_compress slice 5b, the not-read-only build
+// pt_build_compress.go: bash_compress slices 5b/5c, the not-read-only build
 // output branch of bash_compress_hook._run (_try_build_output_compress) with
 // build_output_compress.compress and command_compress_extra's package
-// installer compressor. Wired for package installers only (pip/uv/pnpm/
-// yarn/brew installs, npm install/ci); other build commands hand off.
+// installer compressor, and the read-only "build" pattern (_compress_build).
+// Build commands whose structured compressor is not ported (terraform plan,
+// gh run view --log, mypy) hand off.
 
 import (
 	"fmt"
@@ -472,8 +473,78 @@ func ptEchoBoundaryPreserved(command, raw, compressed string) (bool, bool) {
 	return ptIn(boundary, pySplitlines(raw)...) && ptIn(boundary, pySplitlines(compressed)...), true
 }
 
-// ptIsPackageInstaller: the 5b family (the commands command_compress_extra
-// routes to compress_package_install).
+var (
+	ptBuildHandlerOnce              sync.Once
+	ptFoundNErrorsRe, ptErrHeaderRe *regexp2.Regexp
+)
+
+var ptBuildCleanSummary = []string{"found 0 error", "0 errors", "0 warnings", "no errors", "no warnings", "0 problems"}
+var ptBuildSummaryKW = []string{"compiled successfully", "built in", "build finished", "build completed", "done in", "errors",
+	"warnings", "bundled ", "chunk ", "emitted ", "hash:", "version:"}
+
+// ptCompressBuildPattern is bash_compress._compress_build (the read-only
+// "build" pattern); ok=false when its regexps are unavailable.
+func ptCompressBuildPattern(output string) (string, bool) {
+	ptBuildHandlerOnce.Do(func() {
+		ptFoundNErrorsRe, _ = pyCompile(`^found\s+\d+\s+(error|warning|problem)s?`, reI)
+		ptErrHeaderRe, _ = pyCompile(`^(errors?\s+files?|errors?\s+warnings?)$`, reI)
+	})
+	if ptFoundNErrorsRe == nil || ptErrHeaderRe == nil {
+		return "", false
+	}
+	lines := pySplitlines(output)
+	if len(lines) < 20 {
+		return output, true
+	}
+	var errs, sums []string
+	for _, raw := range lines {
+		st := pyStrip(raw)
+		if st == "" {
+			continue
+		}
+		low := strings.ToLower(st)
+		if ptHasPrefixAny(low, ptBuildCleanSummary) || pyMatch(ptFoundNErrorsRe, low) != nil || pyMatch(ptErrHeaderRe, low) != nil {
+			sums = append(sums, st)
+			continue
+		}
+		if ptContainsAny(low, "error", "warning", "failed", "fatal") {
+			errs = append(errs, st)
+			if len(errs) > 80 {
+				break
+			}
+		} else if ptContainsAny(low, ptBuildSummaryKW...) {
+			sums = append(sums, st)
+		}
+	}
+	if len(errs) == 0 && len(sums) == 0 {
+		return output, true
+	}
+	var parts []string
+	if len(errs) > 0 {
+		parts = append(parts, fmt.Sprintf("%d error/warning lines:", len(errs)))
+		parts = append(parts, errs[:min(40, len(errs))]...)
+		if len(errs) > 40 {
+			parts = append(parts, fmt.Sprintf("... (%d more errors/warnings)", len(errs)-40))
+		}
+	}
+	if len(sums) > 0 {
+		parts = append(parts, "")
+		parts = append(parts, sums[max(0, len(sums)-5):]...)
+	}
+	return strings.Join(parts, "\n"), true
+}
+
+func ptContainsAny(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if strings.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
+}
+
+// ptIsPackageInstaller: the commands command_compress_extra routes to
+// compress_package_install.
 func ptIsPackageInstaller(command string) bool {
 	toks, err := ptShlexSplit(command)
 	if err != nil {
@@ -500,9 +571,6 @@ type ptBuildJob struct {
 // ptBuildPlan plans _try_build_output_compress(command, stdout); ok=false
 // hands off.
 func ptBuildPlan(command, stdout, sessionEnv string) (*ptBuildJob, bool) {
-	if !ptIsPackageInstaller(command) {
-		return nil, false
-	}
 	vis, eg := ptVisRegex(), ptEmitGateRegex()
 	if vis == nil || eg == nil || !ptErrGateRegex() {
 		return nil, false

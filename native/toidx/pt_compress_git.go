@@ -694,7 +694,7 @@ func ptFeatureForCommand(command, output string) string {
 // ptNativeCompressPatterns: the _detect_pattern results whose handler is
 // ported (git, then the test runners).
 var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true,
-	"git_ls": true, "pytest": true, "jest": true}
+	"git_ls": true, "pytest": true, "jest": true, "build": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
 // stderr) for the ported patterns; ok=false for any other pattern or text
@@ -744,6 +744,12 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		compressed = ptCompressPytest(rre, cleaned, command)
 	case "jest":
 		compressed = ptCompressJest(cleaned)
+	case "build":
+		c, ok := ptCompressBuildPattern(cleaned)
+		if !ok {
+			return "", false
+		}
+		compressed = c
 	case "git_ls":
 		compressed = cleaned
 		if res := ptCompressGitLs(gre, cleaned, command); res != "" && res != cleaned {

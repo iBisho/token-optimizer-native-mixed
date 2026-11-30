@@ -50,6 +50,24 @@ func TestPtBuildCollapsers(t *testing.T) {
 	}
 }
 
+func TestPtCompressBuildPattern(t *testing.T) {
+	vite := "vite v5.4.0 building for production...\ntransforming...\n✓ 120 modules transformed.\n"
+	for i := range 30 {
+		vite += fmt.Sprintf("dist/assets/chunk-%03d.js   %3d.5 kB\n", i, i+10)
+	}
+	vite += "✓ built in 2.31s\n"
+	if got, ok := ptCompressBuildPattern(vite); !ok || got != "\n✓ built in 2.31s" {
+		t.Errorf("vite: %q", got)
+	}
+	wp := strings.Repeat("asset main.js 1 KiB [emitted]\n", 18) + "ERROR in ./src/a.ts\nFound 2 errors.\nwebpack compiled with 1 error\n"
+	if got, _ := ptCompressBuildPattern(wp); got != "2 error/warning lines:\nERROR in ./src/a.ts\nwebpack compiled with 1 error\n\nFound 2 errors." {
+		t.Errorf("webpack: %q", got)
+	}
+	if got, _ := ptCompressBuildPattern("a\nb\n"); got != "a\nb\n" {
+		t.Error("short")
+	}
+}
+
 func TestPtCompressPackageInstall(t *testing.T) {
 	br, vis, gre := ptBuildRegex(), ptVisRegex(), ptGitRegex()
 	out := pipInstallOutput(10)
@@ -85,8 +103,8 @@ func TestPtBuildInstallRun(t *testing.T) {
 		}
 		return ptPlanPostTool(in, time.Now())
 	}
-	if plan("make all", strings.Repeat("gcc -c x.c\n", 40)) != nil {
-		t.Error("make goes to python until the build-tool slice")
+	if plan("mypy src", strings.Repeat("src/a.py:1: note: x\n", 40)) != nil {
+		t.Error("mypy's structured compressor is not ported: python")
 	}
 	// The shapes of hook_equivalence.package_install_payloads.
 	rep := func(n int, f func(i int) string) string {
@@ -103,7 +121,32 @@ func TestPtBuildInstallRun(t *testing.T) {
 		"pnpm install": rep(30, func(i int) string {
 			return fmt.Sprintf("Progress: resolved %d, reused %d, downloaded %d, added %d\n", i*10, i*9, i, i)
 		}) + "Packages: +120\n" + strings.Repeat("+", 60) + "\n\ndependencies:\n+ react 18.3.1\n+ zod 3.23.8\n\nDone in 4.2s\n",
-		"uv sync": "Resolved 40 packages in 12ms\n" + rep(40, func(i int) string { return fmt.Sprintf(" + pkg%d==1.%d.0\n", i, i) }),
+		"make all":                      rep(40, func(i int) string { return fmt.Sprintf("gcc -O2 -c src/file_%d.c -o build/file_%d.o\n", i, i) }),
+		"npm run build":                 rep(40, func(i int) string { return fmt.Sprintf("vite v5.4.0 building for production... %d\n", i) }),
+		"terraform apply -auto-approve": rep(40, func(i int) string { return fmt.Sprintf("aws_instance.web[%d]: Creating...\n", i) }),
+		"cargo build --release": rep(40, func(i int) string { return fmt.Sprintf("   Compiling crate_%d v0.1.%d\n", i, i) }) +
+			"    Finished `release` profile [optimized] target(s) in 12.31s\n",
+		"vite build": "vite v5.4.0 building for production...\ntransforming...\n✓ 120 modules transformed.\n" +
+			rep(30, func(i int) string {
+				return fmt.Sprintf("dist/assets/chunk-%03d.js   %3d.5 kB │ gzip: %2d.1 kB\n", i, i+10, i+3)
+			}) +
+			"✓ built in 2.31s\n",
+		"./scripts/build.sh": rep(10, func(i int) string { return fmt.Sprintf("Building module_%d\n", i) }) +
+			rep(20, func(i int) string { return fmt.Sprintf("step %d done\n", i) }) + "Finished in 3s\n",
+		"make -j8": rep(30, func(i int) string { return fmt.Sprintf("   Compiling dep_%d v0.1.%d\n", i, i) }) +
+			rep(100, func(i int) string {
+				return fmt.Sprintf("[%3d%%] Building C object CMakeFiles/app.dir/src/f_%d.c.o\n", i, i)
+			}) +
+			rep(4, func(i int) string {
+				return fmt.Sprintf("src/f_7.c:%d:5: warning: unused variable 'x' [-Wunused-variable]\n", 12+i*10)
+			}) + "[100%] Linking C executable app\n[100%] Built target app\n",
+		"python scripts/train.py": rep(30, func(i int) string {
+			return fmt.Sprintf(" %3d%%|%-10s| %d/100 [00:0%d<00:10]\n", i*3, strings.Repeat("█", i/3), i*3, i%10)
+		}) + "Traceback (most recent call last):\n" + rep(6, func(i int) string {
+			return fmt.Sprintf("  File \"/repo/lib/mod_%d.py\", line %d, in step_%d\n    step_%d()\n", i, i+10, i, i+1)
+		}) + "ValueError: bad batch shape (32, 3)\n",
+		"./gradlew build": strings.Repeat("Waiting for lock on build directory\n", 30) + "Build finished\n",
+		"uv sync":         "Resolved 40 packages in 12ms\n" + rep(40, func(i int) string { return fmt.Sprintf(" + pkg%d==1.%d.0\n", i, i) }),
 		"brew install wget": strings.Repeat("==> Downloading https://ghcr.io/v2/homebrew/core/wget/manifests/1.24.5\n"+strings.Repeat("#", 72)+" 100.0%\n", 6) +
 			strings.Repeat("==> Pouring wget--1.24.5.arm64_sonoma.bottle.tar.gz\n", 10) +
 			"==> Caveats\nwget is keg-only.\n\n==> Summary\n/opt/homebrew/Cellar/wget/1.24.5: 92 files, 4.5MB\n",

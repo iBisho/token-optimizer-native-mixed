@@ -157,7 +157,7 @@ func TestPtGitCompressScenarios(t *testing.T) {
 			"\ntest result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n", true},
 		{"node --test", "TAP version 13\n" + rep(20, func(i int) string {
 			return fmt.Sprintf("# Subtest: t %d\nok %d - t %d\n  ---\n  duration_ms: 0.5\n  ...\n", i, i+1, i)
-		}) + "1..20\n# tests 20\n# pass 20\n# fail 0\n", false}, // node is not read-only: an unported gate
+		}) + "1..20\n# tests 20\n# pass 20\n# fail 0\n", true}, // not read-only: the build output branch (5c)
 		{"npx jest", rep(30, func(i int) string { return fmt.Sprintf("PASS src/a%d.test.js (%d ms)\n", i, i*7) }) +
 			"\nTest Suites: 30 passed, 30 total\nTests:       120 passed, 120 total\nTime:        2.3 s\n", true},
 		{"npm test", rep(30, func(i int) string { return fmt.Sprintf("  ✓ case %d (%dms)\n", i, i) }) +
