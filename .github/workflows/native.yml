@@ -45,6 +45,10 @@ jobs:
       - name: vet
         run: go vet ./...
       - name: unit tests
+        # The golden base is padded to 120 characters; the runner's checkout path is
+        # too long for that, so record and replay both live under the short temp dir.
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
         run: go test ./...
       - name: build
         # Windows: GUI subsystem, so the hook front door never opens a console
@@ -71,6 +75,8 @@ jobs:
       # a refresh can be downloaded and committed under native/toidx/testdata/posttool.
       - name: PostToolUse golden fixtures, record
         if: runner.os == 'Windows'
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
         run: cd ../.. && python native/tests/hook_equivalence.py --record "$RUNNER_TEMP/posttool-fixtures"
       - uses: actions/upload-artifact@v7
         if: runner.os == 'Windows'
