@@ -347,20 +347,11 @@ func (s *ptStore) ensureFTS(prior int64, hasPrior bool) error {
 		return nil
 	}
 	if ptFTS5Available == nil {
-		_, err := db.exec("CREATE VIRTUAL TABLE IF NOT EXISTS _fts5_probe USING fts5(x)")
-		if err == nil {
-			_, err = db.exec("DROP TABLE IF EXISTS _fts5_probe")
-		}
-		if err != nil {
-			if !isOperational(err) {
-				return err
-			}
-			if ptIsRealFTSAbsence(err) {
-				f := false
-				ptFTS5Available = &f
-			}
-			return nil
-		}
+		// Python probes with CREATE VIRTUAL TABLE _fts5_probe + DROP; this
+		// build registers fts5 on every store connection (pyConnect withFTS),
+		// so the probe would always succeed and leaves no row or schema
+		// behind. A busy database fails the statements below instead, with
+		// the same outcome (the index is left for a later call).
 		t := true
 		ptFTS5Available = &t
 	}
