@@ -254,6 +254,22 @@ def bash_gate_payloads(one, seq):
             f"aws_instance.web[{i}]: Creating...\n" for i in range(40))), "fast"),
         one("bash read-only git status goes to python", bash_payload("git status", "On branch main\n" + "".join(
             f"\tmodified:   src/file_{i}.py\n" for i in range(20))), "fast"),
+        # read-only, stopped before compression (failed_command / error_words)
+        one("bash git log with fatal stderr", bash_payload("git log --oneline main..feature", "".join(
+            f"{i:07x} commit subject {i}\n" for i in range(150)), "fatal: ambiguous argument 'feature'"),
+            "posttool-native"),
+        one("bash pytest failures", bash_payload("pytest -q tests", "".join(
+            (f"FAILED tests/test_mod.py::test_case_{i} - AssertionError: assert {i} == {i + 1}\n" if i % 3 == 0
+             else f"tests/test_mod.py::test_case_{i} PASSED\n") for i in range(60)) + "20 failed, 40 passed in 3.21s\n"),
+            "posttool-native"),
+        one("bash cargo test compile errors", bash_payload("cargo test", "".join(
+            f"error: could not compile `crate_{i}` due to previous error\n   Compiling dep_{i} v0.1.{i}\n"
+            for i in range(15))), "posttool-native"),
+        one("bash exit code in string response", dict(bash_payload("git diff HEAD~3", ""),
+                                                      tool_response="Error: Exit code 1\n" + "".join(
+                                                          f"+line {i}\n" for i in range(80))), "posttool-native"),
+        one("bash rg search hits go to python", bash_payload("rg -n 'error:' src", "".join(
+            f"src/mod_{i}.py:{i}:    raise ValueError('error: bad input {i}')\n" for i in range(60))), "fast"),
     ]
 
 

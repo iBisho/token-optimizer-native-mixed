@@ -356,7 +356,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 		if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
 			return nil, false
 		}
-		gate, reason, ok := ptBashGate(command, stdout)
+		gate, reason, ok := ptBashGateFull(command, stdout, stderr, exitCode, exitNonZero)
 		if !ok {
 			return nil, false // the compression pipeline or an unported gate
 		}
