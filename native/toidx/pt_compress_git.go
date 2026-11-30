@@ -691,14 +691,17 @@ func ptFeatureForCommand(command, output string) string {
 	return ""
 }
 
-var ptGitPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true, "git_ls": true}
+// ptNativeCompressPatterns: the _detect_pattern results whose handler is
+// ported (git, then the test runners).
+var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true,
+	"git_ls": true, "pytest": true, "jest": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
-// stderr) for the git patterns; ok=false for any other pattern or text this
-// port cannot judge (the caller hands off).
+// stderr) for the ported patterns; ok=false for any other pattern or text
+// this port cannot judge (the caller hands off).
 func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stderr string) (string, bool) {
-	vis, gre, eg := ptVisRegex(), ptGitRegex(), ptEmitGateRegex()
-	if vis == nil || gre == nil || eg == nil || !ptCoreRegex() || !ptErrGateRegex() {
+	vis, gre, eg, rre := ptVisRegex(), ptGitRegex(), ptEmitGateRegex(), ptRunnerRegex()
+	if vis == nil || gre == nil || eg == nil || rre == nil || !ptCoreRegex() || !ptErrGateRegex() {
 		return "", false
 	}
 	if unsafe, ok := ptUnsafeCompoundOutput(command); !ok {
@@ -717,7 +720,7 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		return "", false
 	}
 	pattern, ok := ptDetectPattern(command)
-	if !ok || !ptGitPatterns[pattern] {
+	if !ok || !ptNativeCompressPatterns[pattern] {
 		return "", false
 	}
 	summarizer := pattern == "git_log"
@@ -737,6 +740,10 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		compressed = cleaned
 	case "git_diff":
 		compressed = ptCompressGitDiff(vis, gre, cleaned)
+	case "pytest":
+		compressed = ptCompressPytest(rre, cleaned, command)
+	case "jest":
+		compressed = ptCompressJest(cleaned)
 	case "git_ls":
 		compressed = cleaned
 		if res := ptCompressGitLs(gre, cleaned, command); res != "" && res != cleaned {

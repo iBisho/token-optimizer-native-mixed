@@ -312,8 +312,45 @@ def git_compress_payloads(one, seq):
             "posttool-native"),
         one("bash compress, no updatedToolOutput", bash_payload("git diff", out["git diff"]), "posttool-native",
             env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
-        one("bash pytest pass goes to python", bash_payload("pytest -q", "." * 150 + "\n150 passed in 1.2s\n"),
-            "fast"),
+        one("bash ls -la goes to python", bash_payload("ls -la src", "".join(
+            f"-rw-r--r--  1 dev staff  {i * 97:5d} Nov 29 10:00 module_{i:03d}.py\n" for i in range(60))), "fast"),
+    ] + test_runner_payloads(one)
+
+
+def test_runner_payloads(one):
+    """The test-runner compressors (_compress_pytest with go/cargo test,
+    _compress_jest) on passing and failing output."""
+    head = ("============================= test session starts ==============================\n"
+            "platform linux -- Python 3.12.0, pytest-8.0.0\nrootdir: /repo\ncollected 300 items\n\n")
+    pytest_pass = head + "".join(f"tests/test_mod_{i}.py {'.' * 25} [{(i + 1) * 8:3d}%]\n" for i in range(12)) + (
+        "\n============================= 300 passed in 4.20s ==============================\n")
+    pytest_fail = head + "".join(f"tests/test_mod_{i}.py ....\n" for i in range(8)) + (
+        "=================================== FAILURES ===================================\n"
+        "___ test_a ___\n    def test_a():\n>       assert 1 == 2\nE       assert 1 == 2\n\n"
+        "tests/test_a.py:3: AssertionError\n"
+        "=========================== short test summary info ============================\n"
+        "FAILED tests/test_a.py::test_a - assert 1 == 2\n"
+        "========================= 1 failed, 19 passed in 0.10s =========================\n")
+    go_pass = "".join(f"=== RUN   TestCase{i}\n" + ("    case_test.go:12: some log\n        continuation\n" if i == 3 else "")
+                      + f"--- PASS: TestCase{i} (0.00s)\n" for i in range(30)) + "PASS\nok  \texample.com/pkg\t0.120s\n"
+    cargo = ("     Running unittests src/lib.rs (target/debug/deps/x-abc)\n\nrunning 30 tests\n"
+             + "".join(f"test tests::t_{i} ... ok\n" for i in range(30))
+             + "\ntest result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n")
+    jest = ("".join(f"PASS src/a{i}.test.js ({i * 7} ms)\n" for i in range(30))
+            + "\nTest Suites: 30 passed, 30 total\nTests:       120 passed, 120 total\nTime:        2.3 s\n")
+    mocha = "".join(f"  ✓ case {i} ({i}ms)\n" for i in range(30)) + "\n  30 passing (120ms)\n"
+    tap = ("TAP version 13\n" + "".join(f"# Subtest: t {i}\nok {i + 1} - t {i}\n  ---\n  duration_ms: 0.5\n  ...\n"
+                                      for i in range(20)) + "1..20\n# tests 20\n# pass 20\n# fail 0\n")
+    return [
+        one("bash pytest -q pass (short)", bash_payload("pytest -q", "." * 150 + "\n150 passed in 1.2s\n"),
+            "posttool-native"),
+        one("bash pytest pass", bash_payload("pytest", pytest_pass), "posttool-native"),
+        one("bash pytest failures section", bash_payload("python -m pytest tests", pytest_fail), "posttool-native"),
+        one("bash go test -v", bash_payload("go test -v ./...", go_pass), "posttool-native"),
+        one("bash cargo test", bash_payload("cargo test", cargo), "posttool-native"),
+        one("bash npx jest", bash_payload("npx jest", jest), "posttool-native"),
+        one("bash npm test (mocha)", bash_payload("npm test", mocha), "posttool-native"),
+        one("bash node --test goes to python", bash_payload("node --test", tap), "fast"),
     ]
 
 

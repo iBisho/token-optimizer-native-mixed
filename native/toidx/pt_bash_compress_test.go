@@ -121,7 +121,33 @@ func TestPtGitCompressScenarios(t *testing.T) {
 		{"git ls-files", rep(300, func(i int) string { return fmt.Sprintf("src/pkg_%d/module_%03d.py\n", i%12, i) }), true},
 		{"git status", status, true},
 		{"git status", rep(40, func(i int) string { return fmt.Sprintf("\tmodified:   src/file_%d.py\n", i) }), true},
-		{"pytest -q", strings.Repeat(".", 150) + "\n150 passed in 1.2s\n", false},
+		{"pytest -q", strings.Repeat(".", 150) + "\n150 passed in 1.2s\n", true},
+		{"pytest", "platform linux -- Python 3.12.0, pytest-8.0.0\nrootdir: /repo\ncollected 300 items\n\n" +
+			rep(12, func(i int) string {
+				return fmt.Sprintf("tests/test_mod_%d.py %s [%3d%%]\n", i, strings.Repeat(".", 25), (i+1)*8)
+			}) +
+			"\n============================= 300 passed in 4.20s ==============================\n", true},
+		{"go test -v ./...", rep(30, func(i int) string {
+			return fmt.Sprintf("=== RUN   TestCase%d\n--- PASS: TestCase%d (0.00s)\n", i, i)
+		}) + "PASS\nok  \texample.com/pkg\t0.120s\n", true},
+		{"cargo test", "     Running unittests src/lib.rs (target/debug/deps/x-abc)\n\nrunning 30 tests\n" +
+			rep(30, func(i int) string { return fmt.Sprintf("test tests::t_%d ... ok\n", i) }) +
+			"\ntest result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n", true},
+		{"node --test", "TAP version 13\n" + rep(20, func(i int) string {
+			return fmt.Sprintf("# Subtest: t %d\nok %d - t %d\n  ---\n  duration_ms: 0.5\n  ...\n", i, i+1, i)
+		}) + "1..20\n# tests 20\n# pass 20\n# fail 0\n", false}, // node is not read-only: an unported gate
+		{"npx jest", rep(30, func(i int) string { return fmt.Sprintf("PASS src/a%d.test.js (%d ms)\n", i, i*7) }) +
+			"\nTest Suites: 30 passed, 30 total\nTests:       120 passed, 120 total\nTime:        2.3 s\n", true},
+		{"npm test", rep(30, func(i int) string { return fmt.Sprintf("  ✓ case %d (%dms)\n", i, i) }) +
+			"\n  30 passing (120ms)\n", true},
+		{"python -m pytest tests", "collected 300 items\n\n" + rep(8, func(i int) string { return fmt.Sprintf("tests/test_mod_%d.py ....\n", i) }) +
+			"=================================== FAILURES ===================================\n" +
+			"___ test_a ___\n    def test_a():\n>       assert 1 == 2\nE       assert 1 == 2\n\ntests/test_a.py:3: AssertionError\n" +
+			"FAILED tests/test_a.py::test_a - assert 1 == 2\n========================= 1 failed, 19 passed in 0.10s =========================\n", true},
+		{"echo START && pytest -q", "START\n" + strings.Repeat(".", 150) + "\n150 passed in 1.2s\n", false}, // an unported gate
+		{"ls -la src", rep(60, func(i int) string {
+			return fmt.Sprintf("-rw-r--r--  1 dev staff  %5d Nov 29 10:00 module_%03d.py\n", i*97, i)
+		}), false}, // the ls compressor is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",
