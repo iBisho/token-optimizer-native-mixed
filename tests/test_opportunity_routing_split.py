@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -201,10 +202,15 @@ def _render(savings):
     if not node:
         pytest.skip("Node required to execute the dashboard renderer")
     script = _HARNESS + _render_fn_source() + "\nrenderSavings();\nprocess.stdout.write(el.innerHTML);\n"
-    result = subprocess.run(
-        [node, "-", json.dumps(savings)], input=script,
-        capture_output=True, text=True, encoding="utf-8", check=True, timeout=30,
-    )
+    # Run the script from a file, not stdin: `node -` fed through a pipe stalled
+    # past the timeout now and then on busy Windows runners.
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "render.js"
+        path.write_text(script, encoding="utf-8")
+        result = subprocess.run(
+            [node, str(path), json.dumps(savings)], stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, encoding="utf-8", check=True, timeout=60,
+        )
     return result.stdout
 
 
