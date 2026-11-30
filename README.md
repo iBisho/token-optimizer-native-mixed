@@ -5,8 +5,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-e85329" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/native-Go-00ADD8?logo=go&logoColor=white" alt="Native Go">
-  <img src="https://img.shields.io/badge/python-3.9+-blue" alt="Python 3.9+">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platform">
+  <img src="https://img.shields.io/badge/python-3.12+-blue" alt="Python 3.12+">
+  <img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="Platform">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg" alt="License: PolyForm Noncommercial"></a>
 </p>
 
@@ -23,7 +23,7 @@ identical to the original's (checked by equivalence tests, see
 
 **What changed.**
 
-- A small Go binary, `toidx` (released for Windows, macOS and Linux, amd64 and arm64),
+- A small Go binary, `toidx` (released for Windows, amd64 and arm64; the fork supports Windows only),
   reads each transcript once and keeps a compact projection per reader; only changed
   transcripts are re-read.
 - The per-session parsers (`parse_session_turns`, `_parse_session_jsonl`) and the
@@ -95,7 +95,7 @@ It comes with the plugin, nothing extra to install. [Everything the bar does](#d
 
 ## Install
 
-In Claude Code (CLI or desktop app), with Python 3.9+ on your PATH:
+In Claude Code (CLI or desktop app), on Windows, with Python 3.12+ on your PATH:
 
 ```
 /plugin marketplace add iBisho/token-optimizer-native-mixed

@@ -34,7 +34,7 @@ if [ -z "$MEASURE_PY" ]; then echo "[Error] measure.py not found. Is Token Optim
 
 # Resolve an interpreter that really runs Python. On native-Windows Git Bash
 # `python3` is often the Microsoft Store alias stub, which fails silently under
-# a pipe (#301). Probe `python` first there, `python3` first elsewhere; require >=3.9.
+# a pipe (#301). Probe `python` first there, `python3` first elsewhere; require >=3.12.
 PY=""; _py_candidates="python3 python"
 case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) _py_candidates="python python3" ;; esac
 for _py in $_py_candidates; do
@@ -43,10 +43,10 @@ for _py in $_py_candidates; do
   _py_major="$(echo "$_py_ver" | cut -d. -f1)"; _py_minor="$(echo "$_py_ver" | cut -d. -f2)"
   [ -n "$_py_major" ] && [ -n "$_py_minor" ] || continue
   case "$_py_major$_py_minor" in *[!0-9]*) continue ;; esac
-  if [ "$_py_major" -lt 3 ] 2>/dev/null || { [ "$_py_major" -eq 3 ] && [ "$_py_minor" -lt 9 ]; } 2>/dev/null; then continue; fi
+  if [ "$_py_major" -lt 3 ] 2>/dev/null || { [ "$_py_major" -eq 3 ] && [ "$_py_minor" -lt 12 ]; } 2>/dev/null; then continue; fi
   PY="$_py"; break
 done
-if [ -z "$PY" ]; then echo "[Error] Python 3.9+ not found (the Windows Store python3 stub does not count). Install Python, then retry."; exit 1; fi
+if [ -z "$PY" ]; then echo "[Error] Python 3.12+ not found (the Windows Store python3 stub does not count). Install Python, then retry."; exit 1; fi
 
 # Separate Bash calls do not share shell state: copy these into every later command.
 # They print to stderr so a --json command chained in the same call keeps stdout parseable.

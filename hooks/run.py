@@ -8,7 +8,7 @@ Python 3 interpreter on macOS, Linux, and Windows:
 
 The launcher handles Windows-specific gotchas (Program Files spaced paths,
 Microsoft Store zero-byte stubs in WindowsApps, py launcher fallback) so
-this file can assume it's running under a real Python 3.9+.
+this file can assume it's running under a real Python 3.12+.
 
 This dispatcher resolves the target script under CLAUDE_PLUGIN_ROOT,
 checks it exists, and runs it with the same interpreter (sys.executable).
@@ -37,9 +37,9 @@ import sys
 from pathlib import Path
 
 # Defense in depth: the launcher script already filters interpreters, but
-# if a user's PATH has a stale Python 3.7 that slipped through, bail early
+# if a user's PATH has a Python older than the fork's 3.12 floor, bail early
 # so later imports don't explode with confusing SyntaxError noise.
-if sys.version_info < (3, 9):
+if sys.version_info < (3, 12):
     sys.exit(0)
 
 

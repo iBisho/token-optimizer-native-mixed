@@ -1,9 +1,9 @@
 name: Tests
 
-# The Python suite in tests/: Linux at the oldest and newest supported
-# interpreters (hooks run under whatever python3 a user has, so the 3.9 floor
-# is tested, not assumed) and Windows at the newest. Fork: no Windows 3.11 or
-# Windows floor (little over 3.9 + 3.14); 6 shards, each under pytest-xdist.
+# The Python suite in tests/ on Windows (the fork supports Windows only), at the
+# oldest and newest supported interpreters (hooks run under whatever Python a
+# user has, so the 3.12 floor is tested, not assumed); 6 shards, each under
+# pytest-xdist.
 on:
   push:
     branches: [main]
@@ -24,20 +24,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest]
-        python-version: ["3.9", "3.14"]
+        os: [windows-latest]
+        python-version: ["3.12", "3.14"]
         shard: [1, 2, 3, 4, 5, 6]
-        exclude:
-          - os: windows-latest
-            python-version: "3.9"
     env:
       TO_TEST_SHARD: ${{ matrix.shard }}/6
       # The full-suite split check collects the suite five times; one job is enough.
-      TO_TEST_SHARDING_CHECK: ${{ matrix.os == 'ubuntu-24.04' && matrix.python-version == '3.14' && matrix.shard == 1 && '1' || '' }}
+      TO_TEST_SHARDING_CHECK: ${{ matrix.python-version == '3.14' && matrix.shard == 1 && '1' || '' }}
       # Hosted Windows runners start processes slowly and unevenly; the hook
       # latency test (tests/test_hook_latency_budget.py) fails there now and
       # then upstream too (e.g. edit p50 0.367 s vs 0.350 s). Give it 3x.
-      TOKEN_OPTIMIZER_LATENCY_SLACK: ${{ matrix.os == 'windows-latest' && '3.0' || '2.0' }}
+      TOKEN_OPTIMIZER_LATENCY_SLACK: '3.0'
     defaults:
       run:
         shell: bash
