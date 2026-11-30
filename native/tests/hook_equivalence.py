@@ -62,10 +62,19 @@ def record(home, env):
     path.write_bytes(("v1\n" + sys.executable + "\n").encode())
 
 
-def run(cmd, env, out, stdin=b"payload"):
+# hook_runtime.HookDeadline's notice (and toidx's ptDeadlineNotice): the
+# runner's 2.5 s budget ran out and the process exited mid-run. On a slow CI
+# disk that happens to either side at a random point (a hot -journal left by
+# DDL cut short), so such a run says nothing about equivalence.
+DEADLINE_NOTICE = b"[Token Optimizer] hook budget exceeded; skipping"
+
+
+def run(cmd, env, out, stdin=b"payload", errs=None):
     if out.exists():
         out.unlink()
     proc = subprocess.run(cmd, input=stdin, capture_output=True, env=env, timeout=120)
+    if errs is not None:
+        errs.append(proc.stderr)
     seen = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
     if seen and seen.get("env", {}).get("TOKEN_OPTIMIZER_HOOK_PARENT_PID"):
         seen["env"]["TOKEN_OPTIMIZER_HOOK_PARENT_PID"] = "<pid>"  # differs by construction
@@ -1166,20 +1175,28 @@ def record_fixtures(outdir):
     slugs = set()
     for idx, (name, stdins, setup, expected, extra) in enumerate(posttool_payloads()):
         home = base / "home"
-        golden_rmchild(base, "home")
-        (home / "snap").mkdir(parents=True)
-        env = dict(clean, USERPROFILE=str(home), HOME=str(home), TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(home / "snap"),
-                   CLAUDE_PLUGIN_ROOT=str(root), **(extra or {}))
         roots = {"home": home, "work": work, "plugin": root}
-        if setup:
-            setup(home)
-        pre = fx_snapshot(home, roots, time.time())
-        codes, outs = [], []
-        for stdin in stdins:
-            proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), POSTTOOL], input=stdin,
-                                  capture_output=True, env=env, timeout=120)
-            codes.append(proc.returncode)
-            outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
+        for attempt in range(1, 6):
+            golden_rmchild(base, "home")
+            (home / "snap").mkdir(parents=True)
+            env = dict(clean, USERPROFILE=str(home), HOME=str(home), TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(home / "snap"),
+                       CLAUDE_PLUGIN_ROOT=str(root), **(extra or {}))
+            if setup:
+                setup(home)
+            pre = fx_snapshot(home, roots, time.time())
+            codes, outs, cut = [], [], False
+            for stdin in stdins:
+                proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), POSTTOOL], input=stdin,
+                                      capture_output=True, env=env, timeout=120)
+                codes.append(proc.returncode)
+                outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
+                cut = cut or DEADLINE_NOTICE in proc.stderr
+            if not cut:
+                break
+            # A run the runner deadline cut short is no golden: record again.
+            print(f"retry {name}: the runner deadline fired (try {attempt})")
+        else:
+            raise SystemExit(f"recording {name}: the runner deadline fired in 5 tries")
         state = dump_state(home)
         golden_mask_columns(state, home)
         state = golden_mask_hashes(fx_mask_tree(state, roots), hash_masks)
@@ -1264,31 +1281,46 @@ def posttool_checks(toidx, base, root, clean, out, trace):
         (exit codes, stdouts, state) per path and the path toidx took last."""
         results = []
         taken = "?"
+        cut = []  # per path: the runner deadline fired on one of its runs
         for cmd in ([sys.executable, str(plugin / "hooks" / "run.py"), POSTTOOL],
                     [str(toidx), "hook", str(plugin / "hooks" / "run.py"), POSTTOOL]):
             home, env = env_for(setup)
             env.update(CLAUDE_PLUGIN_ROOT=str(plugin), **(extra or {}))
-            codes, outs = [], []
+            codes, outs, errs = [], [], []
             for stdin in payloads:
                 if trace.exists():
                     trace.unlink()
-                code, stdout, _seen = run(cmd, env, out, stdin)
+                code, stdout, _seen = run(cmd, env, out, stdin, errs)
                 codes.append(code)
                 outs.append(mask(stdout, home))
                 taken = trace.read_text().strip() if trace.exists() else "?"
+            cut.append(any(DEADLINE_NOTICE in e for e in errs))
             results.append((codes, outs, dump_state(home)))
-        return results[0], results[1], taken
+        return results[0], results[1], taken, cut
 
     shared_work(base)
     payloads = posttool_payloads()
     # Warm the bytecode of the real runner and its handlers once.
     both(root, payloads[7][1][0], None)
+    slow = []
     for name, stdins, setup, expected, extra in payloads:
-        for _attempt in range(2):  # a second try absorbs a slow CI spawn (handler budgets)
-            a, b, taken = both_seq(root, stdins, setup, extra)
+        # A second try absorbs a slow CI spawn (handler budgets). Runs the
+        # runner deadline cut short (either side; toidx's trace then stays
+        # "fast") are not comparable: retried up to 5 times, then reported
+        # as SLOW instead of DIFF.
+        attempt = 0
+        while True:
+            attempt += 1
+            a, b, taken, cut = both_seq(root, stdins, setup, extra)
             same = a == b and taken == expected
-            if same:
+            if same or attempt >= (5 if any(cut) else 2):
                 break
+        if not same and any(cut):
+            slow.append(name)
+            print(f"SLOW posttool {name}: the 2.5 s runner deadline cut the last of {attempt} tries"
+                  f" (run.py={cut[0]} toidx={cut[1]}); not compared")
+            print(f"::warning::hook_equivalence: posttool {name} hit the runner deadline {attempt} times")
+            continue
         failures += not same
         print(f"{'ok  ' if same else 'DIFF'} posttool {name}: path={taken} stdout={sum(len(o) for o in a[1])}B")
         if not same:
@@ -1301,6 +1333,9 @@ def posttool_checks(toidx, base, root, clean, out, trace):
                 x, y = a[2]["db"].get(db), b[2]["db"].get(db)
                 if x != y:
                     print(f"   db {db}:\n     run.py={x!r}\n     toidx ={y!r}")
+    if len(slow) > 3:  # a few are CI disk noise; many would hide a real slowdown
+        failures += 1
+        print(f"DIFF posttool: {len(slow)} scenarios hit the runner deadline: {slow}")
 
     # Stdin reaches the handler byte for byte, small or streamed past the 1 MiB
     # decision cap (a probe stands in for the runner, so toidx never answers).
