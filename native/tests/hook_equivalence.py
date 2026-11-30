@@ -77,6 +77,12 @@ def timing_cut(stderr):
     return BUDGET_NOTICE.search(stderr) is not None
 
 
+def budget_notices(stderr):
+    """The budget notice lines on stderr, as text."""
+    return [line.decode("utf-8", "replace").strip() for line in stderr.splitlines()
+            if BUDGET_NOTICE.search(line)]
+
+
 def run(cmd, env, out, stdin=b"payload", errs=None):
     if out.exists():
         out.unlink()
@@ -1227,6 +1233,7 @@ def record_fixtures(outdir):
     for idx, (name, stdins, setup, expected, extra) in enumerate(posttool_payloads()):
         home = base / "home"
         roots = {"home": home, "work": work, "plugin": root}
+        previous = None  # the last try's result when only handlers overran
         for attempt in range(1, 6):
             golden_rmchild(base, "home")
             (home / "snap").mkdir(parents=True)
@@ -1235,24 +1242,33 @@ def record_fixtures(outdir):
             if setup:
                 setup(home)
             pre = fx_snapshot(home, roots, time.time())
-            codes, outs, cut = [], [], False
+            codes, outs, notices = [], [], []
             for stdin in stdins:
                 proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), POSTTOOL], input=stdin,
                                       capture_output=True, env=env, timeout=120)
                 codes.append(proc.returncode)
                 outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
-                cut = cut or timing_cut(proc.stderr)
-            if not cut:
+                notices += budget_notices(proc.stderr)
+            state = dump_state(home)
+            golden_mask_columns(state, home)
+            state = golden_mask_hashes(fx_mask_tree(state, roots), hash_masks)
+            state["files"] = sorted(state["files"])
+            state["db"] = dict(sorted(state["db"].items()))
+            if not notices:
                 break
-            # A run a budget cut or overran is no golden: record again.
-            print(f"retry {name}: a runner budget notice (try {attempt})")
+            # A handler that only overran ("...; continuing") still finished its
+            # work; its hook_budget row is filtered by dump_state. Two such tries
+            # in a row with the same result are a golden (a slow runner); the
+            # runner deadline or a skipped handler never is.
+            result = (pre, codes, outs, state)
+            only_overran = all(n.endswith("; continuing") for n in notices)
+            if only_overran and previous == result:
+                print(f"accept {name}: handler overruns only, same result in tries {attempt - 1} and {attempt}")
+                break
+            previous = result if only_overran else None
+            print(f"retry {name} (try {attempt}): " + " | ".join(notices))
         else:
             raise SystemExit(f"recording {name}: a runner budget notice in 5 tries")
-        state = dump_state(home)
-        golden_mask_columns(state, home)
-        state = golden_mask_hashes(fx_mask_tree(state, roots), hash_masks)
-        state["files"] = sorted(state["files"])
-        state["db"] = dict(sorted(state["db"].items()))
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         while slug in slugs:
             slug += "-x"
