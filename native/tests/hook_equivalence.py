@@ -730,10 +730,20 @@ def dump_state(home):
                 out["schema"].append((name, None if shadow else sql))
                 if shadow or not sql or not sql.upper().startswith("CREATE TABLE"):
                     continue
+                if name == "sqlite_sequence":
+                    continue  # derived from the ids, and shifted by the skipped-for-budget rows below
                 cur = conn.execute(f'SELECT * FROM "{name}" ORDER BY rowid')
                 cols = [d[0] for d in cur.description]
                 rows = []
                 for row in cur.fetchall():
+                    rec = dict(zip(cols, row))
+                    # A handler that ran past its time budget logs an opportunity
+                    # row; whether it does depends on the machine's speed, not on
+                    # the logic under test (run.py overruns on slow runners, toidx
+                    # does not), so neither side's such rows are compared.
+                    if (name == "compression_events" and rec.get("feature") == "bash_compress_skipped"
+                            and '"reason": "hook_budget"' in (rec.get("detail") or "")):
+                        continue
                     vals = []
                     for col, v in zip(cols, row):
                         if col in ts_cols and v is not None:
