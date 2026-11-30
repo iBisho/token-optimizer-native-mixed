@@ -1,7 +1,7 @@
 name: Native
 
 # Checks that the toidx sources (native/toidx) format, vet, build and run on
-# the three desktop platforms. The shipped binaries come from
+# Windows, the only platform the fork supports. The shipped binaries come from
 # native-release.yml (native/README.md, "Distribution"). The Python tests that
 # compare the native paths against upstream need a real transcript history,
 # so they run locally (native/README.md, "Verify").
@@ -22,12 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The fork supports Windows only.
           - os: windows-latest
             out: toidx.exe
-          - os: ubuntu-latest
-            out: toidx
-          - os: macos-latest
-            out: toidx
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:

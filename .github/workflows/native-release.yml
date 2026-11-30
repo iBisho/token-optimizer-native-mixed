@@ -65,7 +65,7 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           mkdir -p dist
-          for t in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+          for t in windows/amd64 windows/arm64; do  # the fork supports Windows only
             os=${t%/*}; arch=${t#*/}; ext=""; gui=""
             # Windows: GUI subsystem, so the hook front door never opens a console window.
             [ "$os" = windows ] && ext=".exe" && gui="-H windowsgui"
