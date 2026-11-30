@@ -39,6 +39,12 @@ jobs:
       run:
         shell: bash
     steps:
+      # Defender scans every file the tests and hooks write; skip that on the
+      # throwaway runner (best effort) to cut timing flakes.
+      - name: Exclude the workspace and temp dir from Defender
+        continue-on-error: true
+        shell: pwsh
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
