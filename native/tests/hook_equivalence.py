@@ -195,7 +195,32 @@ def posttool_payloads():
                                  "tool_response": "Ошибка: файл не найден, 错误：失败 ✓"}, "posttool-native"),
         one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
-    ] + archive_payloads(one, seq) + refresh_payloads(one)
+    ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq)
+
+
+def bash_gate_payloads(one, seq):
+    """Bash stdout of 100+ characters ending at an early bash_compress gate
+    (already compressed, explicit output limit, deliberate content read)."""
+    log = "".join(f"2026-11-29T10:{i % 60:02d}:00Z INFO worker-{i % 4} processed batch {i} in {i * 7 % 900}ms\n"
+                  for i in range(400))
+    json_doc = json.dumps({"items": [{"id": i, "name": f"item-{i}", "tags": ["a", "b"]} for i in range(80)]}, indent=2)
+    archived = ("src/a.py:1:x\n" * 20) + "\n[Full result archived (40,000 chars) — saved to disk, not lost.\n]"
+    return [
+        one("bash tail -n of a log", bash_payload("tail -n 400 logs/worker.log", log), "posttool-native"),
+        one("bash git log | head -n", bash_payload("git log --oneline | head -n 30",
+                                                   "".join(f"{i:07x} Fix thing {i}\n" for i in range(30))),
+            "posttool-native"),
+        one("bash sed -n range", bash_payload("sed -n '1,120p' src/app.py", "".join(
+            f"def f{i}():\n    return {i}\n" for i in range(60))), "posttool-native"),
+        one("bash jq dump", bash_payload("jq . data.json", json_doc), "posttool-native"),
+        one("bash python -c dump", bash_payload('python3 -c "import json; print(json.dumps(list(range(500))))"',
+                                                json.dumps(list(range(500)))), "posttool-native"),
+        one("bash already compressed", bash_payload("rg -n x src", archived), "posttool-native"),
+        one("bash cat goes to python", bash_payload("cat src/app.py", "x = 1\n" * 40), "fast"),
+        one("bash compression goes to python", bash_payload("git status", "\n".join(
+            f"\tmodified:   src/file_{i}.py" for i in range(40))), "fast"),
+        seq("bash tail -n streak", [bash_payload("tail -n 400 logs/worker.log", log)] * 3, "posttool-native"),
+    ]
 
 
 def refresh_payloads(one):

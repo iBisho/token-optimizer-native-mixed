@@ -153,9 +153,22 @@ func ptIsUUID(s string) bool {
 	return true
 }
 
-// ptCoverageShort is coverage_funnel.record("error_or_short", "short", "",
-// tokens_of(text), 0, session_id): one row in trends.db.
-func ptCoverageShort(snap, text, sessionID string) {
+// ptTokensOf is coverage_funnel.tokens_of.
+func ptTokensOf(text string) int64 {
+	if text == "" {
+		return 0
+	}
+	n := pyStrLen(text)
+	if n <= 16384 || ptASCII(text) {
+		return ptEstimateTokens(text)
+	}
+	return int64(float64(ptEstimateTokens(pyHead(text, 16384))*int64(n)) / 16384)
+}
+
+// ptCoverage is coverage_funnel.record(gate, reason, "", tokens_of(text), 0,
+// session_id) for the fixed-vocabulary reasons the native gates use (each is
+// its own reject_category): one row in trends.db.
+func ptCoverage(snap, gate, reason, text, sessionID string) {
 	if err := pyMkdir(snap, 0o700); err != nil {
 		return
 	}
@@ -180,7 +193,7 @@ func ptCoverageShort(snap, text, sessionID string) {
 	}
 	now := time.Now()
 	if _, err := db.exec("INSERT INTO bash_coverage (timestamp, session_uuid, gate, reason, pattern, tokens, removed_tokens) "+
-		"VALUES (?, ?, ?, ?, ?, ?, ?)", ptPyNowISO(now), sess, "error_or_short", "short", "", ptEstimateTokens(text), int64(0)); err != nil {
+		"VALUES (?, ?, ?, ?, ?, ?, ?)", ptPyNowISO(now), sess, gate, reason, "", ptTokensOf(text), int64(0)); err != nil {
 		return
 	}
 	if rand.IntN(200) == 0 {
@@ -203,6 +216,8 @@ type ptBashJob struct {
 	stdout    string
 	stderr    string
 	covSID    string
+	covGate   string // the coverage row: gate and reason
+	covReason string
 }
 
 func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
@@ -335,15 +350,24 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 	if pyStrip(os.Getenv("TOKEN_OPTIMIZER_HOLDOUT")) != "" {
 		return nil, false
 	}
-	if pyStrLen(stdout) >= 100 && pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) == "" {
-		return nil, false // the compression pipeline
+	noUpdated := pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) != ""
+	covGate, covReason := "error_or_short", "short"
+	if pyStrLen(stdout) >= 100 && !noUpdated {
+		if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
+			return nil, false
+		}
+		gate, reason, ok := ptBashGate(command, stdout)
+		if !ok {
+			return nil, false // the compression pipeline or an unported gate
+		}
+		covGate, covReason = gate, reason
 	}
 	thrash, ok := ptThrashPlan(command, stdout, stderr, exitCode, exitNonZero, ptDedupStoreID(sessionEnv, agentCtx), sessionEnv)
 	if !ok {
 		return nil, false
 	}
 	return &ptBashJob{active: true, thrash: thrash, stdout: stdout, stderr: stderr, covSID: sessionEnv,
-		noUpdated: pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) != ""}, true
+		noUpdated: noUpdated, covGate: covGate, covReason: covReason}, true
 }
 
 func pyNumberIsIntStr(s string) bool { return !strings.ContainsAny(s, ".eE") }
@@ -373,7 +397,7 @@ func (j *ptBashJob) run(r *ptRun) string {
 		r.redactStatus()
 		return ""
 	}
-	ptCoverageShort(r.snap, j.stdout, j.covSID)
+	ptCoverage(r.snap, j.covGate, j.covReason, j.stdout, j.covSID)
 	if nudge == "" {
 		return ""
 	}

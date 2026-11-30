@@ -1,9 +1,10 @@
 package main
 
 // pt_archive_big.go: archive_result for results of 4096+ characters from
-// tools whose archive is durability metadata only (Read, PowerShell, Agent,
-// Task, ... : no "__" and not Grep/Glob, which may be replaced, and not Bash,
-// whose compression goes to Python first). The full redacted result goes to
+// tools whose archive is durability metadata only (Read, PowerShell, Bash,
+// Agent, ... : no "__" and not Grep/Glob, which may be replaced; a Bash
+// result reaches here natively only when bash_compress itself is native).
+// The full redacted result goes to
 // <snap>/tool-archive/<sid>/<key>.json plus a manifest line under the
 // session lease, a tool_outputs row through the spool, and for large
 // Agent/Task results an opportunity row in trends.db. A retention pass that
@@ -201,7 +202,7 @@ type ptArchiveJob struct {
 // ptArchiveBigPlan plans archive_result for text of 4096+ characters.
 // job=nil with ok=true: archive_result returns without writing.
 func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptArchiveJob, bool) {
-	if strings.Contains(tool, "__") || tool == "Grep" || tool == "Glob" || tool == "Bash" {
+	if strings.Contains(tool, "__") || tool == "Grep" || tool == "Glob" {
 		return nil, false
 	}
 	tuidV, sidV := in["tool_use_id"], in["session_id"]
