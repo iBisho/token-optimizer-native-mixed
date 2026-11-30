@@ -9,6 +9,7 @@ package main
 // caller hands the untouched stdin bytes to the Python runner.
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -304,6 +305,24 @@ func ptNative(data []byte, now time.Time) bool {
 	if p == nil {
 		return false
 	}
-	p.execute(os.Stdout, os.Stderr)
+	p.execute(ptTextStdout(os.Stdout), os.Stderr)
 	return true
+}
+
+// ptTextWriter mirrors Python's text-mode stdout on Windows, which writes
+// every "\n" as "\r\n".
+type ptTextWriter struct{ w io.Writer }
+
+func (t ptTextWriter) Write(b []byte) (int, error) {
+	if _, err := t.w.Write(bytes.ReplaceAll(b, []byte("\n"), []byte("\r\n"))); err != nil {
+		return 0, err
+	}
+	return len(b), nil
+}
+
+func ptTextStdout(w io.Writer) io.Writer {
+	if runtime.GOOS == "windows" {
+		return ptTextWriter{w}
+	}
+	return w
 }

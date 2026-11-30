@@ -203,14 +203,17 @@ def dump_state(home):
     import re
     import sqlite3
     iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
-    ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access"}
+    ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
     state = {"files": [], "db": {}}
     for p in sorted(home.rglob("*")):
         rel = p.relative_to(home).as_posix()
         if rel.startswith(".cache") or p.is_dir() or rel.endswith(("-wal", "-shm", ".guard")):
             continue
-        name = re.sub(r"[0-9a-f]{32}", "<id>", rel)
-        if p.suffix == ".json" and "redact-patterns-status" in p.name:
+        # session_store names a session id it cannot use fallback-<random hex>
+        name = re.sub(r"fallback-[0-9a-f]{12}", "fallback-<id>", re.sub(r"[0-9a-f]{32}", "<id>", rel))
+        if p.suffix == ".lease":
+            state["files"].append((name, "<lease>"))  # holds a pid and a deadline
+        elif p.suffix == ".json" and "redact-patterns-status" in p.name:
             text = iso.sub("<iso>", p.read_text(encoding="utf-8").replace(json.dumps(str(home))[1:-1], "<home>"))
             state["files"].append((name, text))
         elif p.suffix != ".db":
@@ -239,7 +242,7 @@ def dump_state(home):
                         vals.append(v)
                     rows.append(tuple(vals))
                 out["rows"][name] = rows
-            state["db"][db.relative_to(home).as_posix()] = out
+            state["db"][re.sub(r"fallback-[0-9a-f]{12}", "fallback-<id>", db.relative_to(home).as_posix())] = out
         finally:
             conn.close()
     return state
