@@ -63,33 +63,186 @@ def run(cmd, env, out, stdin=b"payload"):
     return proc.returncode, proc.stdout, seen
 
 
+SHARED = {}  # files both paths of a scenario point at (set by posttool_checks)
+
+
+def js(obj, ascii_only=True):
+    return json.dumps(obj, ensure_ascii=ascii_only).encode("utf-8")
+
+
+def bash_payload(command, stdout, stderr="", sid="eq-sess", **extra):
+    return dict({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": sid,
+                 "tool_use_id": "toolu_eq_1", "tool_input": {"command": command},
+                 "tool_response": {"stdout": stdout, "stderr": stderr, "interrupted": False, "isImage": False}},
+                **extra)
+
+
 def posttool_payloads():
-    """(name, stdin bytes, setup(home) or None, path toidx must take) for the real runner."""
+    """(name, [stdin bytes, ...], setup(home) or None, path toidx must take on
+    the last call, extra env). Several payloads run in order in one home (the
+    thrash guard needs repeats); the comparison covers every stdout, the exit
+    codes and the home's databases and files after the last call."""
     line = "src/module_{:04d}.py:42:    value = compute_something(arg_a, arg_b)\n"
     grep_30k = "".join(line.format(i) for i in range(460))
-
-    def js(obj):
-        return json.dumps(obj).encode()
+    grep_300k = "".join(line.format(i) for i in range(4600))
 
     def fresh_cache(home):
         (home / "snap" / "quality-cache-eq-sess.json").write_text("{}")
 
-    bash = {"tool_name": "Bash", "tool_input": {"command": "grep -rn compute_something src"},
-            "tool_response": {"stdout": grep_30k, "stderr": "", "exit_code": 0}, "session_id": "eq-sess"}
+    def one(name, payload, path, setup=None, env=None):
+        data = payload if isinstance(payload, bytes) else js(payload)
+        return (name, [data], setup, path, env)
+
+    def seq(name, payloads, path, setup=None, env=None):
+        return (name, [p if isinstance(p, bytes) else js(p) for p in payloads], setup, path, env)
+
+    edited = str(SHARED["edited"])
+    missing = str(SHARED["missing"])
+    read_small = {"type": "text", "file": {"filePath": edited, "content": "x = 1\n", "numLines": 1,
+                                           "startLine": 1, "totalLines": 1}}
+    read_large = {"type": "text", "file": {"filePath": edited, "content": "y = 2\n" * 2000, "numLines": 2000,
+                                           "startLine": 1, "totalLines": 2000}}
+    decision_text = ("We decided to use the pure Go driver because it avoids cgo. "
+                     "The key is AKIAIOSFODNN7EXAMPLE and we chose WAL instead of rollback journals. "
+                     + "Filler words without any punctuation at all " * 12)
+    secret_cmd = "curl -H 'Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789' https://example.com/api"
+    big_edit = "\n".join(f"/repo/src/file_{i}.py:{i}: TypeError: bad value" if i % 7 == 0 else f"line {i} ok"
+                         for i in range(900))
+    failure = {"hook_event_name": "PostToolUseFailure", "tool_name": "Bash", "session_id": "eq-sess",
+               "tool_input": {"command": "make test"}}
     return [
-        ("empty stdin", b"", None, "posttool"),
-        ("unmatched tool", js({"tool_name": "WebFetch", "session_id": "eq-sess"}), None, "posttool"),
-        ("unmatched tool, fresh quality cache", js({"tool_name": "WebFetch", "session_id": "eq-sess"}),
-         fresh_cache, "posttool"),
-        ("failure without exit code", js({"hook_event_name": "PostToolUseFailure", "tool_name": "Bash",
-                                          "error": "Command timed out", "tool_input": {"command": "sleep 9"},
-                                          "session_id": "eq-sess"}), None, "posttool"),
-        ("failure with exit code", js({"hook_event_name": "PostToolUseFailure", "tool_name": "Bash",
-                                       "error": "Exit code 1\nboom", "tool_input": {"command": "false"},
-                                       "session_id": "eq-sess"}), None, "fast"),
-        ("not json", b"not json", None, "fast"),
-        ("bash grep 30k", js(bash), None, "fast"),
+        one("empty stdin", b"", "posttool"),
+        one("unmatched tool", {"tool_name": "WebFetch", "session_id": "eq-sess"}, "posttool"),
+        one("unmatched tool, fresh quality cache", {"tool_name": "WebFetch", "session_id": "eq-sess"},
+            "posttool", fresh_cache),
+        one("failure without exit code", dict(failure, error="Command timed out"), "posttool"),
+        one("failure with exit code", dict(failure, error="Exit code 1\nboom"), "posttool-native"),
+        seq("failure burn streak", [dict(failure, error=f"Exit code 2\nerror: case {i} failed") for i in range(4)],
+            "posttool-native"),
+        one("not json", b"not json", "fast"),
+        # Bash
+        one("bash grep 30k", bash_payload("grep -rn compute_something src", grep_30k), "fast"),
+        one("bash grep 300k", bash_payload("grep -rn compute_something src", grep_300k), "fast"),
+        one("bash small", bash_payload("ls", "a\nb\n"), "posttool-native"),
+        one("bash empty output", bash_payload("true", ""), "posttool-native"),
+        one("bash small stderr error", bash_payload("cc main.c", "x", "main.c:1: error: boom"), "posttool-native"),
+        one("bash string response", dict(bash_payload("false", ""), tool_response="Error: Exit code 2\nboom"),
+            "posttool-native"),
+        one("bash interrupted", dict(bash_payload("sleep 9", ""), tool_response={"stdout": "", "interrupted": True}),
+            "posttool-native"),
+        one("bash secret in command", bash_payload(secret_cmd, "{\"ok\": true}"), "posttool-native"),
+        one("bash agent store", bash_payload("pwd", "/repo\n", agent_id="agent-7"), "posttool-native"),
+        seq("bash identical streak", [bash_payload("git status", "clean\n")] * 3, "posttool-native"),
+        seq("bash identical streak, no updatedToolOutput", [bash_payload("git status", "clean\n")] * 3,
+            "posttool-native", env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
+        one("bash expand recovery", bash_payload("python measure.py expand abc", "x"), "fast"),
+        one("bash holdout", bash_payload("ls", "a\n"), "fast", env={"TOKEN_OPTIMIZER_HOLDOUT": "1"}),
+        # PowerShell, Grep, Glob, Read, MCP
+        one("powershell small", dict(bash_payload("Get-ChildItem", "a.txt\n"), tool_name="PowerShell"),
+            "posttool-native"),
+        one("powershell large", dict(bash_payload("Get-Content big.txt", "z" * 6000), tool_name="PowerShell"),
+            "fast"),
+        one("grep small", {"tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": "toolu_g",
+                           "tool_input": {"pattern": "x"},
+                           "tool_response": {"mode": "files_with_matches", "filenames": ["a.py"], "numFiles": 1}},
+            "posttool-native"),
+        one("grep 30k", {"tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": "toolu_g",
+                         "tool_input": {"pattern": "compute"},
+                         "tool_response": {"mode": "content", "content": grep_30k, "numLines": 460}}, "fast"),
+        one("grep 300k", {"tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": "toolu_g",
+                          "tool_input": {"pattern": "compute"},
+                          "tool_response": {"mode": "content", "content": grep_300k, "numLines": 4600}}, "fast"),
+        one("glob small", {"tool_name": "Glob", "session_id": "eq-sess", "tool_use_id": "toolu_gl",
+                           "tool_input": {"pattern": "*.py"}, "tool_response": {"filenames": ["a.py", "b.py"]}},
+            "posttool-native"),
+        one("read small", {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": "toolu_r",
+                           "tool_input": {"file_path": edited}, "tool_response": read_small}, "posttool-native"),
+        one("read large", {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": "toolu_r",
+                           "tool_input": {"file_path": edited}, "tool_response": read_large}, "fast"),
+        one("read with decisions and a credential", {"tool_name": "Read", "session_id": "eq-sess",
+                                                     "tool_use_id": "toolu_r", "tool_input": {"file_path": edited},
+                                                     "tool_response": decision_text}, "posttool-native"),
+        one("mcp small", {"tool_name": "mcp__srv__tool", "session_id": "eq-sess", "tool_use_id": "toolu_m",
+                          "tool_input": {"q": 1}, "tool_response": [{"type": "text", "text": "ok"}]},
+            "posttool-native"),
+        one("mcp image", {"tool_name": "mcp__srv__shot", "session_id": "eq-sess", "tool_use_id": "toolu_m",
+                          "tool_response": [{"type": "image", "data": "iVBORw0" * 2000, "mimeType": "image/png"}]},
+            "posttool-native"),
+        one("mcp large", {"tool_name": "mcp__srv__tool", "session_id": "eq-sess", "tool_use_id": "toolu_m",
+                          "tool_input": {"q": 1}, "tool_response": [{"type": "text", "text": "w" * 6000}]}, "fast"),
+        one("mcp cap configured", {"tool_name": "mcp__srv__tool", "session_id": "eq-sess",
+                                   "tool_response": "ok"}, "fast", env={"MAX_MCP_OUTPUT_TOKENS": "1000"}),
+        # Edit family
+        one("edit", {"tool_name": "Edit", "session_id": "eq-sess", "tool_use_id": "toolu_e",
+                     "tool_input": {"file_path": edited, "old_string": "a", "new_string": "b"},
+                     "tool_response": {"filePath": edited, "structuredPatch": []}}, "posttool-native"),
+        one("write with a large text response", {"tool_name": "Write", "session_id": "eq-sess",
+                                                 "tool_use_id": "toolu_w", "tool_input": {"file_path": edited},
+                                                 "tool_response": big_edit}, "posttool-native"),
+        one("multiedit by an agent", {"tool_name": "MultiEdit", "session_id": "eq-sess", "agent_id": "agent-3",
+                                      "tool_input": {"file_path": edited}}, "posttool-native"),
+        one("edit of a missing file", {"tool_name": "Edit", "session_id": "eq-sess",
+                                       "tool_input": {"file_path": missing}}, "fast"),
+        one("edit, tool_input not a dict", {"tool_name": "Edit", "session_id": "eq-sess", "tool_input": ["x"]},
+            "fast"),
+        # Unusual payloads
+        one("tool name not a str", {"tool_name": 5, "session_id": "eq-sess"}, "fast"),
+        one("session id with a space", {"tool_name": "Read", "session_id": "bad id", "tool_response": "x"}, "fast"),
+        one("lone surrogate", b'{"tool_name": "Read", "session_id": "eq-sess", "tool_response": "a\\ud800b"}',
+            "fast"),
+        one("non-ascii output", {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": "toolu_u",
+                                 "tool_response": "Ошибка: файл не найден, 错误：失败 ✓"}, "posttool-native"),
+        one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
+                              b' "tool_response": {"filenames": []}}', "posttool-native"),
     ]
+
+
+def dump_state(home):
+    """Every SQLite table and every file under home, with what differs by
+    nature masked: wall-clock values, random ids, the home path."""
+    import re
+    import sqlite3
+    iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
+    ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access"}
+    state = {"files": [], "db": {}}
+    for p in sorted(home.rglob("*")):
+        rel = p.relative_to(home).as_posix()
+        if rel.startswith(".cache") or p.is_dir() or rel.endswith(("-wal", "-shm", ".guard")):
+            continue
+        name = re.sub(r"[0-9a-f]{32}", "<id>", rel)
+        if p.suffix == ".json" and "redact-patterns-status" in p.name:
+            text = iso.sub("<iso>", p.read_text(encoding="utf-8").replace(json.dumps(str(home))[1:-1], "<home>"))
+            state["files"].append((name, text))
+        elif p.suffix != ".db":
+            state["files"].append((name, p.stat().st_size))
+    for db in sorted(home.rglob("*.db")):
+        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            tables = conn.execute("SELECT name, sql FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')"
+                                  " ORDER BY name").fetchall()
+            out = {"journal_mode": conn.execute("PRAGMA journal_mode").fetchone()[0], "schema": [], "rows": {}}
+            for name, sql in tables:
+                shadow = name.startswith("tool_outputs_fts_")  # FTS5 internals vary by SQLite version
+                out["schema"].append((name, None if shadow else sql))
+                if shadow or not sql or not sql.upper().startswith("CREATE TABLE"):
+                    continue
+                cur = conn.execute(f'SELECT * FROM "{name}" ORDER BY rowid')
+                cols = [d[0] for d in cur.description]
+                rows = []
+                for row in cur.fetchall():
+                    vals = []
+                    for col, v in zip(cols, row):
+                        if col in ts_cols and v is not None:
+                            v = "<ts>"
+                        elif isinstance(v, str):
+                            v = iso.sub("<iso>", v)
+                        vals.append(v)
+                    rows.append(tuple(vals))
+                out["rows"][name] = rows
+            state["db"][db.relative_to(home).as_posix()] = out
+        finally:
+            conn.close()
+    return state
 
 
 def posttool_checks(toidx, base, root, clean, out, trace):
@@ -127,20 +280,51 @@ def posttool_checks(toidx, base, root, clean, out, trace):
         taken = trace.read_text().strip() if trace.exists() else "?"
         return results[0], results[1], taken
 
+    def both_seq(plugin, payloads, setup, extra=None):
+        """Each path runs every payload in order in its own fresh home; returns
+        (exit codes, stdouts, state) per path and the path toidx took last."""
+        results = []
+        taken = "?"
+        for cmd in ([sys.executable, str(plugin / "hooks" / "run.py"), POSTTOOL],
+                    [str(toidx), "hook", str(plugin / "hooks" / "run.py"), POSTTOOL]):
+            home, env = env_for(setup)
+            env.update(CLAUDE_PLUGIN_ROOT=str(plugin), **(extra or {}))
+            codes, outs = [], []
+            for stdin in payloads:
+                if trace.exists():
+                    trace.unlink()
+                code, stdout, _seen = run(cmd, env, out, stdin)
+                codes.append(code)
+                outs.append(mask(stdout, home))
+                taken = trace.read_text().strip() if trace.exists() else "?"
+            results.append((codes, outs, dump_state(home)))
+        return results[0], results[1], taken
+
+    work = base / "work"
+    work.mkdir(exist_ok=True)
+    (work / "edited.py").write_text("x = 1\n", encoding="utf-8")
+    SHARED.update(edited=work / "edited.py", missing=work / "missing.py")
+    payloads = posttool_payloads()
     # Warm the bytecode of the real runner and its handlers once.
-    both(root, posttool_payloads()[-1][1], None)
-    for name, stdin, setup, expected in posttool_payloads():
+    both(root, payloads[7][1][0], None)
+    for name, stdins, setup, expected, extra in payloads:
         for _attempt in range(2):  # a second try absorbs a slow CI spawn (handler budgets)
-            a, b, taken = both(root, stdin, setup)
+            a, b, taken = both_seq(root, stdins, setup, extra)
             same = a == b and taken == expected
             if same:
                 break
         failures += not same
-        print(f"{'ok  ' if same else 'DIFF'} posttool {name}: path={taken} stdout={len(a[1])}B")
+        print(f"{'ok  ' if same else 'DIFF'} posttool {name}: path={taken} stdout={sum(len(o) for o in a[1])}B")
         if not same:
             print("   expected path:", expected)
-            print("   run.py:", a[:2])
-            print("   toidx :", b[:2])
+            for label, x, y in (("exit codes", a[0], b[0]), ("stdout", a[1], b[1]),
+                                ("files", a[2]["files"], b[2]["files"])):
+                if x != y:
+                    print(f"   {label}: run.py={x!r}\n   {' ' * len(label)}  toidx ={y!r}")
+            for db in sorted(set(a[2]["db"]) | set(b[2]["db"])):
+                x, y = a[2]["db"].get(db), b[2]["db"].get(db)
+                if x != y:
+                    print(f"   db {db}:\n     run.py={x!r}\n     toidx ={y!r}")
 
     # Stdin reaches the handler byte for byte, small or streamed past the 1 MiB
     # decision cap (a probe stands in for the runner, so toidx never answers).
