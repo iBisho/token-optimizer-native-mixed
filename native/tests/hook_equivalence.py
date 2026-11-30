@@ -229,8 +229,8 @@ def bash_gate_payloads(one, seq):
             "posttool-native"),
         one("bash ls; pytest", bash_payload("ls tests; pytest -q", "test_a.py\ntest_b.py\n" + "." * 120 + "\n2 passed in 0.12s\n"),
             "posttool-native"),
-        one("bash echo label && pytest goes to python", bash_payload(
-            "echo START && pytest -q", "START\n" + "." * 150 + "\n150 passed in 1.2s\n"), "fast"),
+        one("bash echo label && pytest (no pattern)", bash_payload(
+            "echo START && pytest -q", "START\n" + "." * 150 + "\n150 passed in 1.2s\n"), "posttool-native"),
         one("bash npm install && npm run build", bash_payload(
             "npm install && npm run build",
             "added 812 packages, and audited 813 packages in 14s\n\n" + "".join(
@@ -269,8 +269,36 @@ def bash_gate_payloads(one, seq):
         one("bash exit code in string response", dict(bash_payload("git diff HEAD~3", ""),
                                                       tool_response="Error: Exit code 1\n" + "".join(
                                                           f"+line {i}\n" for i in range(80))), "posttool-native"),
-        one("bash rg search hits go to python", bash_payload("rg -n 'error:' src", "".join(
-            f"src/mod_{i}.py:{i}:    raise ValueError('error: bad input {i}')\n" for i in range(60))), "fast"),
+        one("bash rg search hits with error words", bash_payload("rg -n 'error:' src", "".join(
+            f"src/mod_{i}.py:{i}:    raise ValueError('error: bad input {i}')\n" for i in range(60))), "posttool-native"),
+    ] + search_generic_payloads(one)
+
+
+def search_generic_payloads(one):
+    """search_results (grouping, per-file caps, the 20-file cap, noisy-folder
+    folding, non-file lines) and commands with no pattern (generic head/tail,
+    stack traces, short output returned as is)."""
+    many = "".join(f"src/pkg_{f}/mod.py:{k * 7 + 1}:    value = compute(arg_{k})\n" for f in range(30) for k in range(4))
+    noisy = ("".join(f"src/app_{i}.js:{i + 1}:import x from 'lib'\n" for i in range(10))
+             + "".join(f"node_modules/lib_{i}/index.js:{i + 3}:import x from 'lib'\n" for i in range(25))
+             + "".join(f"dist/bundle_{i}.min.js:1:import x from 'lib'\n" for i in range(5))
+             + "package-lock.json:120:    \"lib\": \"1.0.0\"\nweb/yarn.lock:40:lib@1.0.0\n"
+             + "Binary file assets/logo.png matches\n"
+             + "".join(f"rg: dir_{i}: Permission denied (os error 13)\n" for i in range(3)))
+    targeted = "".join(f"node_modules/lib_{i}/index.js:{i + 3}:import x from 'lib'\n" for i in range(40))
+    ps = "USER  PID %CPU %MEM COMMAND\n" + "".join(
+        f"dev  {1000 + i:5d}  0.{i % 10}  1.{i % 7} /usr/bin/worker --id {i} --queue jobs-{i % 5}\n" for i in range(80))
+    trace = ("Starting job\n" + "Exception in thread \"main\" java.lang.IllegalStateException: boom\n"
+             + "".join(f"\tat com.example.mod{i}.Svc.run(Svc.java:{i + 10})\n" for i in range(40))
+             + "Caused by: java.io.IOException: disk\n" + "".join(
+                 f"\tat com.example.io{i}.Disk.write(Disk.java:{i + 3})\n" for i in range(10)))
+    return [
+        one("bash grep 120 hits in 30 files", bash_payload("grep -rn compute src", many), "posttool-native"),
+        one("bash rg noisy folders folded", bash_payload("rg -n \"import x\" .", noisy), "posttool-native"),
+        one("bash rg node_modules targeted", bash_payload("rg -n \"import x\" node_modules/", targeted),
+            "posttool-native"),
+        one("bash ps aux (generic head/tail)", bash_payload("ps aux", ps), "posttool-native"),
+        one("bash java stack trace (no pattern)", bash_payload("git stash show -p", trace), "posttool-native"),
     ]
 
 

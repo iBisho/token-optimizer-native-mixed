@@ -166,7 +166,24 @@ func TestPtGitCompressScenarios(t *testing.T) {
 			"=================================== FAILURES ===================================\n" +
 			"___ test_a ___\n    def test_a():\n>       assert 1 == 2\nE       assert 1 == 2\n\ntests/test_a.py:3: AssertionError\n" +
 			"FAILED tests/test_a.py::test_a - assert 1 == 2\n========================= 1 failed, 19 passed in 0.10s =========================\n", true},
-		{"echo START && pytest -q", "START\n" + strings.Repeat(".", 150) + "\n150 passed in 1.2s\n", false}, // an unported gate
+		{"echo START && pytest -q", "START\n" + strings.Repeat(".", 150) + "\n150 passed in 1.2s\n", true}, // no pattern: compress() returns it as is (under 2000 chars)
+		{"grep -rn compute src", rep(120, func(i int) string {
+			return fmt.Sprintf("src/pkg_%d/mod.py:%d:    value = compute(arg_%d)\n", i/4, (i%4)*7+1, i%4)
+		}), true},
+		{"rg -n \"import x\" .", rep(10, func(i int) string { return fmt.Sprintf("src/app_%d.js:%d:import x from 'lib'\n", i, i+1) }) +
+			rep(25, func(i int) string {
+				return fmt.Sprintf("node_modules/lib_%d/index.js:%d:import x from 'lib'\n", i, i+3)
+			}) +
+			rep(5, func(i int) string { return fmt.Sprintf("dist/bundle_%d.min.js:1:import x from 'lib'\n", i) }) +
+			"package-lock.json:120:    \"lib\": \"1.0.0\"\nweb/yarn.lock:40:lib@1.0.0\nBinary file assets/logo.png matches\n" +
+			rep(3, func(i int) string { return fmt.Sprintf("rg: dir_%d: Permission denied (os error 13)\n", i) }), true},
+		{"ps aux", "USER  PID %CPU %MEM COMMAND\n" + rep(80, func(i int) string {
+			return fmt.Sprintf("dev  %5d  0.%d  1.%d /usr/bin/worker --id %d --queue jobs-%d\n", 1000+i, i%10, i%7, i, i%5)
+		}), true},
+		{"git stash show -p", "Starting job\nException in thread \"main\" java.lang.IllegalStateException: boom\n" +
+			rep(40, func(i int) string { return fmt.Sprintf("\tat com.example.mod%d.Svc.run(Svc.java:%d)\n", i, i+10) }) +
+			"Caused by: java.io.IOException: disk\n" +
+			rep(10, func(i int) string { return fmt.Sprintf("\tat com.example.io%d.Disk.write(Disk.java:%d)\n", i, i+3) }), true},
 		{"ls -la src", rep(60, func(i int) string {
 			return fmt.Sprintf("-rw-r--r--  1 dev staff  %5d Nov 29 10:00 module_%03d.py\n", i*97, i)
 		}), false}, // the ls compressor is not ported yet

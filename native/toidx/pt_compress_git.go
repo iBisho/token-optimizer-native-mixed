@@ -694,7 +694,7 @@ func ptFeatureForCommand(command, output string) string {
 // ptNativeCompressPatterns: the _detect_pattern results whose handler is
 // ported (git, then the test runners).
 var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true,
-	"git_ls": true, "pytest": true, "jest": true, "build": true}
+	"git_ls": true, "pytest": true, "jest": true, "build": true, "search_results": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
 // stderr) for the ported patterns; ok=false for any other pattern or text
@@ -720,18 +720,39 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		return "", false
 	}
 	pattern, ok := ptDetectPattern(command)
-	if !ok || !ptNativeCompressPatterns[pattern] {
+	if !ok || (pattern != "" && !ptNativeCompressPatterns[pattern]) {
+		return "", false
+	}
+	sre := ptSearchRegex()
+	if sre == nil {
 		return "", false
 	}
 	summarizer := pattern == "git_log"
-	preserved := ptFindPreservedLines(cleaned, false)
+	isSearch := pattern == "search_results"
+	preserved := ptFindPreservedLines(cleaned, isSearch)
 	if !summarizer {
 		preserved = ptMergeSets(preserved, ptFindDistinctiveLines(cleaned))
 	}
-	priority := ptFindPriorityLines(vis, cleaned, ptErrorAndForeignPatterns(), false)
+	priority := ptFindPriorityLines(vis, cleaned, ptErrorAndForeignPatterns(), isSearch)
 	preserved = ptMergeSets(preserved, priority)
+	if pattern == "" && ptLooksLikeStackTrace(sre, cleaned) {
+		pattern = "stack_trace"
+	}
 	var compressed string
 	switch pattern {
+	case "":
+		if pyStrLen(cleaned) < 2000 {
+			return cleaned, true
+		}
+		compressed = ptCompressGenericExact(vis, cleaned, 20, 20)
+	case "stack_trace":
+		compressed = ptCompressStackTrace(sre, cleaned)
+	case "search_results":
+		c, ok := ptCompressSearchResults(sre, vis, cleaned, command)
+		if !ok {
+			return "", false
+		}
+		compressed = c
 	case "git_status":
 		compressed = ptCompressGitStatus(cleaned)
 	case "git_log":
@@ -780,10 +801,12 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 	if orig > 0 && 1.0-float64(comp)/float64(orig) < 0.10 {
 		return cleaned, true
 	}
-	feat := ptFeatureForCommand(command, cleaned)
-	if feat == "" {
-		feat = "bash_compress_pipeline"
+	feat := "bash_search_noise_fold"
+	if !isSearch || !strings.Contains(compressed, "[Folded noisy matches:") {
+		if feat = ptFeatureForCommand(command, cleaned); feat == "" {
+			feat = "bash_compress_pipeline"
+		}
 	}
-	compressed = ptEnforceVisibility(vis, cleaned, compressed, false, pattern == "git_log" || ptIn(feat, "cmd_git_diff_stat", "cmd_git_ls"))
+	compressed = ptEnforceVisibility(vis, cleaned, compressed, isSearch, pattern == "git_log" || ptIn(feat, "cmd_git_diff_stat", "cmd_git_ls"))
 	return ptGateOrRaw(eg, cleaned, compressed, feat, "Bash", command, exitCode, false), true
 }
