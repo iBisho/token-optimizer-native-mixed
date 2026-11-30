@@ -44,7 +44,10 @@ def _build_memoized(name, key, compute):
     if memo is None:
         return compute()
     import copy
-    full = (name, key, bool(savings_story.skip_comparison()), savings_story.install_anchor())
+    # Only the merged view reads skip_comparison (its before_after block); the
+    # sub-results it memoizes are the same either way and are shared.
+    full = (name, key, bool(savings_story.skip_comparison()) if name == "merged" else False,
+            savings_story.install_anchor())
     try:
         if full in memo:
             return copy.deepcopy(memo[full])
@@ -2425,7 +2428,15 @@ def runway_snapshot(days=None, now=None, token_headline=None):
                 repriced = False
                 counted_window = False
                 try:
-                    wm = _measure_facade._get_merged_savings(days=wdays, since=since_iso)
+                    # Fork: only the five fields below are read, never
+                    # before_after, so the window skips that comparison (as
+                    # the since-install card does); every field read here is
+                    # computed the same way with or without it.
+                    _skip = savings_story._SKIP_COMPARISON.set(True)
+                    try:
+                        wm = _measure_facade._get_merged_savings(days=wdays, since=since_iso)
+                    finally:
+                        savings_story._SKIP_COMPARISON.reset(_skip)
                     merged_ctx = float(wm.get("total_cost_usd", 0.0) or 0.0)
                     rt = float((wm.get("model_routing") or {}).get("realized_cost_usd", 0.0) or 0.0)
                     repriced = bool(wm.get("repriced_to_session_mix"))

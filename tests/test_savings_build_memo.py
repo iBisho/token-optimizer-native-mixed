@@ -63,6 +63,21 @@ def test_once_per_build_with_isolated_copies(calls):
     assert len(seen) == 6
 
 
+def test_skipped_comparison_shares_sub_results_not_the_merged_view(calls):
+    seen, compute = calls
+    with savings.build_memo():
+        savings._build_memoized("x", (7, "2026-01-01"), compute(7))
+        savings._build_memoized("merged", (7, "2026-01-01"), compute(7))
+        token = savings_story._SKIP_COMPARISON.set(True)
+        try:
+            # Only the merged view reads the flag (its before_after block).
+            savings._build_memoized("x", (7, "2026-01-01"), lambda: pytest.fail("recomputed"))
+            savings._build_memoized("merged", (7, "2026-01-01"), compute(7))
+        finally:
+            savings_story._SKIP_COMPARISON.reset(token)
+    assert seen == [(7, None), (7, None), (7, None)]
+
+
 @pytest.mark.parametrize("env", [("TOKEN_OPTIMIZER_NATIVE_INDEX", "0"), ("TOKEN_OPTIMIZER_BUILD_MEMO", "0")])
 def test_switched_off(calls, monkeypatch, env):
     seen, compute = calls

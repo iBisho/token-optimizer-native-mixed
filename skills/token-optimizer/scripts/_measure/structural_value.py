@@ -116,12 +116,32 @@ def load_sessions(conn, canonical=None):
 
 
 def load_requests(conn, start_day, end_day):
+    """Claimed requests over [start_day, end_day]. Fork: inside a dashboard
+    build (savings.build_memo) the rows of one database file and window are
+    read once: structural_report values realized and projected trims over the
+    same window. A fresh list each call."""
+    memo = key = None
     try:
-        return conn.execute(
+        from .savings import _BUILD_MEMO
+        memo = _BUILD_MEMO.get()
+        if memo is not None:
+            main = [r for r in conn.execute("PRAGMA database_list").fetchall() if r[1] == "main"]
+            if main and main[0][2]:
+                key = ("structural_value.load_requests", main[0][2], start_day, end_day, conn.row_factory)
+                hash(key)
+                if key in memo:
+                    return list(memo[key])
+    except Exception:
+        key = None
+    try:
+        rows = conn.execute(
             "SELECT owner_hash, day, model, calls, cr, cc, cc_1h, cc_5m, inp FROM usage_request_claims "
             "WHERE day >= ? AND day <= ?", (start_day, end_day)).fetchall()
     except Exception:
         return []
+    if key is not None:
+        memo[key] = tuple(rows)
+    return rows
 
 
 def _price(card, s, cr, cc, cc_1h, cc_5m):
