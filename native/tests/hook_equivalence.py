@@ -195,7 +195,57 @@ def posttool_payloads():
                                  "tool_response": "Ошибка: файл не найден, 错误：失败 ✓"}, "posttool-native"),
         one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
-    ] + archive_payloads(one, seq)
+    ] + archive_payloads(one, seq) + refresh_payloads(one)
+
+
+def refresh_payloads(one):
+    """Edits of files the session has a read-cache row for (the refresh and
+    delta path of read_cache.handle_invalidate)."""
+    import sqlite3
+    edited = SHARED["edited"].resolve()
+    big = SHARED["big"].resolve()
+
+    def seed(path, cached=None, read_count=2, epoch=None):
+        def setup(home):
+            store = home / "snap" / "session-store"
+            store.mkdir(parents=True, exist_ok=True)
+            conn = sqlite3.connect(store / "eq-sess.db")
+            conn.executescript(
+                "CREATE TABLE file_reads (file_path TEXT PRIMARY KEY, mtime_ns INTEGER NOT NULL,"
+                " size_bytes INTEGER NOT NULL, ranges_seen TEXT NOT NULL DEFAULT '[]',"
+                " tokens_est INTEGER NOT NULL DEFAULT 0, read_count INTEGER NOT NULL DEFAULT 1, content_hash TEXT,"
+                " last_access REAL NOT NULL, last_replacement_fingerprint TEXT DEFAULT '',"
+                " last_replacement_type TEXT DEFAULT '', repeat_replacement_count INTEGER DEFAULT 0,"
+                " last_structure_reason TEXT DEFAULT '', last_structure_confidence REAL DEFAULT 0.0,"
+                " last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0);"
+                "CREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL,"
+                " content_hash TEXT NOT NULL, cached_at REAL NOT NULL);"
+                "CREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);")
+            conn.execute("INSERT INTO file_reads VALUES (?, 1, 10, '[[1, 5]]', 3, ?, 'oldhash', 1.5, 'fp', 'outline',"
+                         " 2, 'reason', 0.7, 'toolu_prev', 40)", (str(path), read_count))
+            if cached is not None:
+                conn.execute("INSERT INTO cached_content VALUES (?, ?, 'oldhash', 1.5)", (str(path), cached))
+            if epoch is not None:
+                conn.execute("INSERT INTO session_meta VALUES ('reset_epoch', ?)", (epoch,))
+            conn.commit()
+            conn.close()
+        return setup
+
+    def edit(path, **extra):
+        return dict({"tool_name": "Edit", "session_id": "eq-sess", "tool_use_id": "toolu_e2",
+                     "tool_input": {"file_path": str(path), "old_string": "a", "new_string": "b"},
+                     "tool_response": {"filePath": str(path)}}, **extra)
+
+    return [
+        one("edit with a read-cache row", edit(edited), "posttool-native", seed(edited)),
+        one("edit with cached content (delta)", edit(edited), "posttool-native", seed(edited, cached="x = 0\n")),
+        one("edit, delta mode off", edit(edited), "posttool-native", seed(edited, cached="x = 0\n"),
+            env={"TOKEN_OPTIMIZER_READ_CACHE_DELTA": "0"}),
+        one("edit of a 60k file with cached content", edit(big), "posttool-native", seed(big, cached="old\n")),
+        one("edit after a reset (epoch guard)", edit(edited), "posttool-native", seed(edited, epoch="3")),
+        one("write by an agent with a row", dict(edit(edited), tool_name="Write", agent_id="agent-9"),
+            "posttool-native"),
+    ]
 
 
 def archive_payloads(one, seq):
@@ -367,7 +417,9 @@ def posttool_checks(toidx, base, root, clean, out, trace):
     work = base / "work"
     work.mkdir(exist_ok=True)
     (work / "edited.py").write_text("x = 1\n", encoding="utf-8")
-    SHARED.update(edited=work / "edited.py", missing=work / "missing.py")
+    (work / "big.py").write_text("".join(f"value_{i} = {i}  # padding padding padding\n" for i in range(1500)),
+                                 encoding="utf-8")
+    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py")
     payloads = posttool_payloads()
     # Warm the bytecode of the real runner and its handlers once.
     both(root, payloads[7][1][0], None)

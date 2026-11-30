@@ -267,6 +267,38 @@ func (d *pyDB) query(sql string, args ...any) ([][]any, error) {
 	return rows, nil
 }
 
+// queryRowMap is dict(execute(...).fetchone()) with sqlite3.Row: nil when
+// there is no row.
+func (d *pyDB) queryRowMap(sql string, args ...any) (map[string]any, error) {
+	st, _, err := d.c.Prepare(sql)
+	if err != nil {
+		return nil, pyErr(err)
+	}
+	defer st.Close()
+	if err := bindAll(st, args); err != nil {
+		return nil, &pyDBError{class: "ProgrammingError", msg: err.Error(), err: err}
+	}
+	if !st.Step() {
+		return nil, pyErr(st.Err())
+	}
+	out := map[string]any{}
+	for i := 0; i < st.ColumnCount(); i++ {
+		var v any
+		switch st.ColumnType(i) {
+		case sqlite3.INTEGER:
+			v = st.ColumnInt64(i)
+		case sqlite3.FLOAT:
+			v = st.ColumnFloat(i)
+		case sqlite3.TEXT:
+			v = st.ColumnText(i)
+		case sqlite3.BLOB:
+			v = st.ColumnBlob(i, nil)
+		}
+		out[st.ColumnName(i)] = v
+	}
+	return out, nil
+}
+
 // queryRow is execute(...).fetchone(): nil when there is no row.
 func (d *pyDB) queryRow(sql string, args ...any) ([]any, error) {
 	rows, err := d.query(sql, args...)
