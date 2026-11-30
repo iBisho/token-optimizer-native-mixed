@@ -62,11 +62,19 @@ def record(home, env):
     path.write_bytes(("v1\n" + sys.executable + "\n").encode())
 
 
-# hook_runtime.HookDeadline's notice (and toidx's ptDeadlineNotice): the
-# runner's 2.5 s budget ran out and the process exited mid-run. On a slow CI
-# disk that happens to either side at a random point (a hot -journal left by
-# DDL cut short), so such a run says nothing about equivalence.
-DEADLINE_NOTICE = b"[Token Optimizer] hook budget exceeded; skipping"
+# The runner's budget notices on stderr (Python and toidx print the same):
+# HookDeadline's "hook budget exceeded; skipping" (the 2.5 s runner budget ran
+# out and the process exited mid-run, e.g. leaving a hot -journal) and
+# _report_budget_exhausted's "<handler> budget exceeded N s; continuing" /
+# "... budget was exhausted before dispatch; skipping" (a handler overran or
+# was skipped, and a hook_budget/budget_exhausted row shifts later
+# AUTOINCREMENT ids). Either depends on the machine's speed at that moment,
+# so such a run says nothing about equivalence.
+BUDGET_NOTICE = re.compile(rb"\[Token Optimizer\] [^\n]*budget (?:exceeded|was exhausted)")
+
+
+def timing_cut(stderr):
+    return BUDGET_NOTICE.search(stderr) is not None
 
 
 def run(cmd, env, out, stdin=b"payload", errs=None):
@@ -1208,13 +1216,13 @@ def record_fixtures(outdir):
                                       capture_output=True, env=env, timeout=120)
                 codes.append(proc.returncode)
                 outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
-                cut = cut or DEADLINE_NOTICE in proc.stderr
+                cut = cut or timing_cut(proc.stderr)
             if not cut:
                 break
-            # A run the runner deadline cut short is no golden: record again.
-            print(f"retry {name}: the runner deadline fired (try {attempt})")
+            # A run a budget cut or overran is no golden: record again.
+            print(f"retry {name}: a runner budget notice (try {attempt})")
         else:
-            raise SystemExit(f"recording {name}: the runner deadline fired in 5 tries")
+            raise SystemExit(f"recording {name}: a runner budget notice in 5 tries")
         state = dump_state(home)
         golden_mask_columns(state, home)
         state = golden_mask_hashes(fx_mask_tree(state, roots), hash_masks)
@@ -1374,7 +1382,7 @@ def posttool_checks(toidx, base, root, clean, out, trace):
                 codes.append(code)
                 outs.append(mask(stdout, home))
                 taken = trace.read_text().strip() if trace.exists() else "?"
-            cut.append(any(DEADLINE_NOTICE in e for e in errs))
+            cut.append(any(timing_cut(e) for e in errs))
             results.append((codes, outs, dump_state(home)))
         return results[0], results[1], taken, cut
 
@@ -1384,10 +1392,11 @@ def posttool_checks(toidx, base, root, clean, out, trace):
     both(root, payloads[7][1][0], None)
     slow = []
     for name, stdins, setup, expected, extra in payloads:
-        # A second try absorbs a slow CI spawn (handler budgets). Runs the
-        # runner deadline cut short (either side; toidx's trace then stays
-        # "fast") are not comparable: retried up to 5 times, then reported
-        # as SLOW instead of DIFF.
+        # A second try absorbs a slow CI spawn. Runs with a runner budget
+        # notice on either side (the deadline cut the run short, toidx's
+        # trace then staying "fast"; or a handler overran and its skip row
+        # shifted later ids) are not comparable: retried up to 5 times, then
+        # reported as SLOW instead of DIFF.
         attempt = 0
         while True:
             attempt += 1
@@ -1397,9 +1406,9 @@ def posttool_checks(toidx, base, root, clean, out, trace):
                 break
         if not same and any(cut):
             slow.append(name)
-            print(f"SLOW posttool {name}: the 2.5 s runner deadline cut the last of {attempt} tries"
+            print(f"SLOW posttool {name}: a runner budget notice in the last of {attempt} tries"
                   f" (run.py={cut[0]} toidx={cut[1]}); not compared")
-            print(f"::warning::hook_equivalence: posttool {name} hit the runner deadline {attempt} times")
+            print(f"::warning::hook_equivalence: posttool {name} hit a runner budget {attempt} times")
             continue
         failures += not same
         print(f"{'ok  ' if same else 'DIFF'} posttool {name}: path={taken} stdout={sum(len(o) for o in a[1])}B")
@@ -1408,7 +1417,7 @@ def posttool_checks(toidx, base, root, clean, out, trace):
             show_state_diff(a, b)
     if len(slow) > 3:  # a few are CI disk noise; many would hide a real slowdown
         failures += 1
-        print(f"DIFF posttool: {len(slow)} scenarios hit the runner deadline: {slow}")
+        print(f"DIFF posttool: {len(slow)} scenarios hit a runner budget: {slow}")
 
     # Stdin reaches the handler byte for byte, small or streamed past the 1 MiB
     # decision cap (a probe stands in for the runner, so toidx never answers).
