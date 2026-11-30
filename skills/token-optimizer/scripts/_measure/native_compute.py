@@ -315,6 +315,39 @@ def prepare_counted(pairs):
     return _prepare_specs(("counted", path, None, None, "1" if sidechain else "") for path, sidechain in pairs)
 
 
+def available():
+    """The native parsers can run (binary found, not switched off)."""
+    try:
+        return os.environ.get(_COMPUTE_ENV, "1") != "0" and native_index.enabled()
+    except Exception:
+        return False
+
+
+def refresh_session(paths, min_bytes=0):
+    """prepare_session (whole files) for the files whose size or mtime changed
+    since they were last sent (or never were), when those add up to at least
+    min_bytes: a binary run costs ~0.3 s on Windows, and a small file parses
+    faster in Python. Returns what _prepare returns, or None."""
+    try:
+        if not available():
+            return None
+        f = _facade()
+        stale, total = [], 0
+        for path in paths:
+            found = _job(f, "session", path)
+            if found is None:
+                continue
+            jk, st = found
+            if _ATTEMPTED.get(jk) != (st.st_size, st.st_mtime_ns):
+                stale.append(path)
+                total += st.st_size
+        if not stale or total < min_bytes:
+            return None
+        return _prepare("session", stale)
+    except Exception:
+        return None
+
+
 def prepare_batch(session=(), turns=(), counted=()):
     """prepare_session (whole files), prepare_turns and prepare_counted in one
     binary run (each spawn costs ~0.3 s on Windows)."""

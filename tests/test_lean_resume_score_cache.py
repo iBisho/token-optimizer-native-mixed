@@ -22,7 +22,9 @@ RECEIVER = "efab5678-1111-2222-3333-444455556666"
 def m(monkeypatch, tmp_path):
     monkeypatch.setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", str(tmp_path / "snap"))
     monkeypatch.setenv("TOKEN_OPTIMIZER_PRICING_AS_OF", "2026-08-29")
-    monkeypatch.delenv("TOKEN_OPTIMIZER_NATIVE_INDEX", raising=False)
+    monkeypatch.setenv("TOKEN_OPTIMIZER_NATIVE_INDEX", "1")
+    monkeypatch.setenv("TOKEN_OPTIMIZER_NATIVE_DOWNLOAD", "0")
+    monkeypatch.setenv("TOKEN_OPTIMIZER_TOIDX", str(tmp_path / "no-toidx"))  # no binary: Python paths
     monkeypatch.delenv("TOKEN_OPTIMIZER_LEAN_SCORE_CACHE", raising=False)
     for key in ("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"):
         monkeypatch.delenv(key, raising=False)

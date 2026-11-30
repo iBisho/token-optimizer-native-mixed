@@ -3773,6 +3773,158 @@ def _cmd_deterministic_candidates(args):
     print()
 
 
+# ---- fork: coach transcript reads -------------------------------------------
+#
+# The coach reads the 5 most recent transcripts (and their sub-agent files):
+# _parse_session_jsonl, _analyze_subagent_costs and _extract_costly_prompts.
+# Those are usually the live sessions, which changed after the regen sent its
+# native batch, so their parses took the Python path. _coach_refresh_native
+# re-sends just the changed files when they are big enough to beat a binary
+# start; _coach_costly_prompts keeps _extract_costly_prompts per file state.
+
+_COACH_REFRESH_MIN_BYTES = 4 * 1024 * 1024  # below this Python parses faster than a ~0.3 s binary start
+_COACH_PROMPTS_NAME = "coach_costly_prompts.json"
+_COACH_PROMPTS_VERSION = 1
+_COACH_PROMPTS_MAX = 64
+_COACH_PROMPTS_STATE = {"path": None, "data": None, "code": None}
+
+
+def _coach_refresh_native(f, paths):
+    """Native session results for recent transcripts changed since the regen's
+    batch (whole files, as _parse_session_jsonl(path) asks). Never raises."""
+    try:
+        from . import native_compute
+        if not native_compute.available():
+            return
+        files = []
+        for path in paths:
+            path = f.Path(path)
+            files.append(path)
+            files.extend(f._find_subagent_jsonl_files(path))
+        native_compute.refresh_session(files, min_bytes=_COACH_REFRESH_MIN_BYTES)
+    except Exception:
+        pass
+
+
+def _coach_prompts_code(f):
+    """Digest of the code and price tables _extract_costly_prompts reads."""
+    import hashlib
+    import json
+    if _COACH_PROMPTS_STATE["code"] is None:
+        import sys
+        from . import sessions, transcript_stream
+        h = hashlib.sha256(repr((_COACH_PROMPTS_VERSION, sys.version_info[:2])).encode("utf-8"))
+        files = {sessions.__file__, transcript_stream.__file__}
+        # The facade rebinds __module__ to "measure": take the defining file.
+        for name in ("_task_user_text", "_safe_int", "_record_model", "_price_usage_parts",
+                     "_billed_usage_parts", "_normalize_model_name", "_load_pricing_tier"):
+            code = getattr(getattr(f, name, None), "__code__", None)
+            if code is None:
+                raise LookupError(name)
+            files.add(code.co_filename)
+        for path in sorted(files):
+            with open(path, "rb") as stream:
+                h.update(path.encode("utf-8") + b"\0" + stream.read() + b"\0")
+        _COACH_PROMPTS_STATE["code"] = h.hexdigest()
+    prices = hashlib.sha256(json.dumps(f.PRICING_TIERS, sort_keys=True, default=repr).encode("utf-8")).hexdigest()
+    return _COACH_PROMPTS_STATE["code"] + ":" + prices
+
+
+def _coach_prompts_store(f):
+    import json
+    from pathlib import Path
+    path = str(Path(f.TRENDS_DB).parent / _COACH_PROMPTS_NAME)
+    if path != _COACH_PROMPTS_STATE["path"]:
+        _COACH_PROMPTS_STATE.update(path=path, data=None)
+    if _COACH_PROMPTS_STATE["data"] is None:
+        data = {}
+        try:
+            with open(path, encoding="utf-8") as stream:
+                raw = json.load(stream)
+            if isinstance(raw, dict) and raw.get("version") == _COACH_PROMPTS_VERSION and isinstance(raw.get("files"), dict):
+                data = raw["files"]
+        except (OSError, ValueError, TypeError):
+            pass
+        _COACH_PROMPTS_STATE["data"] = data
+    return _COACH_PROMPTS_STATE["data"]
+
+
+def _coach_prompts_save():
+    import json
+    import os
+    path, data = _COACH_PROMPTS_STATE["path"], _COACH_PROMPTS_STATE["data"]
+    if not path or data is None:
+        return
+    while len(data) > _COACH_PROMPTS_MAX:
+        data.pop(next(iter(data)))
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as stream:
+            json.dump({"version": _COACH_PROMPTS_VERSION, "files": data}, stream)
+        os.replace(tmp, path)
+    except (OSError, TypeError, ValueError):
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _coach_plain(v):
+    import math
+    t = type(v)
+    if v is None or t is str or t is bool or t is int:
+        return True
+    if t is float:
+        return math.isfinite(v)
+    if t is list:
+        return all(_coach_plain(x) for x in v)
+    if t is dict:
+        return all(type(k) is str and _coach_plain(x) for k, x in v.items())
+    return False
+
+
+def _coach_costly_prompts(f, path, tier, top_n):
+    """f._extract_costly_prompts(path, tier=tier, top_n=top_n), kept on disk
+    (next to trends.db) per (path, size, mtime_ns, tier, top_n) and a digest
+    of the code and price tables it reads. Only for the unpatched function,
+    files up to transcript_stream's 96 MB, and a file that kept its size and
+    mtime during the read. Off with TOKEN_OPTIMIZER_NATIVE_INDEX=0 or
+    TOKEN_OPTIMIZER_COACH_PROMPT_CACHE=0; fail-open."""
+    import json
+    import os
+    compute = lambda: f._extract_costly_prompts(path, tier=tier, top_n=top_n)  # noqa: E731
+    try:
+        from . import sessions, transcript_stream
+        if (os.environ.get("TOKEN_OPTIMIZER_NATIVE_INDEX", "1") == "0"
+                or os.environ.get("TOKEN_OPTIMIZER_COACH_PROMPT_CACHE", "1") == "0"
+                or f._extract_costly_prompts is not sessions._extract_costly_prompts):
+            return compute()
+        norm = os.path.normcase(os.path.abspath(path))
+        st = os.stat(norm)
+        if st.st_size > transcript_stream.LARGE_BYTES:
+            return compute()
+        key = json.dumps([norm, st.st_size, st.st_mtime_ns, tier, top_n, _coach_prompts_code(f)])
+        store = _coach_prompts_store(f)
+    except Exception:
+        return compute()
+    entry = store.get(key)
+    if isinstance(entry, list):
+        return json.loads(json.dumps(entry))
+    result = compute()
+    try:
+        after = os.stat(norm)
+        if (after.st_size, after.st_mtime_ns) == (st.st_size, st.st_mtime_ns) and _coach_plain(result):
+            # One entry per transcript: drop its older states.
+            for old in [k for k in store if json.loads(k)[0] == norm]:
+                del store[old]
+            store[key] = json.loads(json.dumps(result))
+            _coach_prompts_save()
+    except Exception:
+        pass
+    return result
+
+
 def generate_coach_data(focus=None, components=None, trends=None, include_deterministic=None):
     """Generate structured coaching data for Token Coach mode.
 
@@ -4489,6 +4641,7 @@ def generate_coach_data(focus=None, components=None, trends=None, include_determ
     # Subagent cost breakdown + costly prompts (from recent sessions)
     recent_files = _measure_facade._find_all_jsonl_files(days=7)[:5]
     tier = _measure_facade._load_pricing_tier()
+    _coach_refresh_native(_measure_facade, [jf for jf, _, _ in recent_files])
 
     all_subagent_costs = []
     all_costly_prompts = []
@@ -4514,7 +4667,7 @@ def generate_coach_data(focus=None, components=None, trends=None, include_determ
         total_subagent_cost += sub_total
         all_subagent_costs.extend(sub_costs)
 
-        prompts = _measure_facade._extract_costly_prompts(str(jf), tier=tier, top_n=3)
+        prompts = _coach_costly_prompts(_measure_facade, str(jf), tier, 3)
         all_costly_prompts.extend(prompts)
 
     all_subagent_costs.sort(key=lambda x: ((_measure_facade := _compat.facade()), x["cost_usd"])[1], reverse=True)
