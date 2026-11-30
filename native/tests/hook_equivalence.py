@@ -895,6 +895,9 @@ def dump_state(home):
         elif "tool-archive/" in rel and p.suffix in (".json", ".jsonl"):
             # archived results and manifests byte for byte (newlines included)
             state["files"].append((name, iso.sub("<iso>", p.read_bytes().decode("utf-8"))))
+        elif p.name == "context_reset_at":
+            # repr(time.time()): its length varies run to run (trailing digits)
+            state["files"].append((name, "<ts>"))
         elif p.suffix == ".json" and "redact-patterns-status" in p.name:
             text = iso.sub("<iso>", p.read_text(encoding="utf-8").replace(json.dumps(str(home))[1:-1], "<home>"))
             state["files"].append((name, text))
@@ -1253,6 +1256,68 @@ def check_fixtures(committed, fresh=None):
     return 1 if stale else 0
 
 
+def _clip(value, limit=1500):
+    text = repr(value)
+    return text if len(text) <= limit else f"{text[:limit]}... <{len(text) - limit} more chars>"
+
+
+def show_state_diff(a, b):
+    """Print every field where the (exit codes, stdouts, state) results of
+    run.py (a) and toidx (b) differ, each value clipped so a huge one cannot
+    swallow the log; the whole results (clipped) when no field explains it."""
+    shown = 0
+
+    def show(label, x, y):
+        nonlocal shown
+        shown += 1
+        print(f"   {label}:\n     run.py={_clip(x)}\n     toidx ={_clip(y)}")
+
+    if len(a) != len(b) or len(a) != 3:
+        show("result shape", a, b)
+        return
+    for i, (x, y) in enumerate(zip(a[0], b[0])):
+        if x != y:
+            show(f"exit code of call {i + 1}", x, y)
+    for i, (x, y) in enumerate(zip(a[1], b[1])):
+        if x != y:
+            show(f"stdout of call {i + 1}", x, y)
+    if len(a[0]) != len(b[0]) or len(a[1]) != len(b[1]):
+        show("call counts", (len(a[0]), len(a[1])), (len(b[0]), len(b[1])))
+    sa, sb = a[2], b[2]
+    for key in sorted(set(sa) | set(sb)):
+        x, y = sa.get(key), sb.get(key)
+        if x == y:
+            continue
+        if key == "files" and isinstance(x, list) and isinstance(y, list):
+            only_a = [f for f in x if f not in y]
+            only_b = [f for f in y if f not in x]
+            show("files (only on that side)", only_a, only_b)
+            if not only_a and not only_b:
+                show("files (order or duplicates)", x, y)
+        elif key == "db" and isinstance(x, dict) and isinstance(y, dict):
+            for db in sorted(set(x) | set(y)):
+                dx, dy = x.get(db), y.get(db)
+                if dx == dy:
+                    continue
+                if not isinstance(dx, dict) or not isinstance(dy, dict):
+                    show(f"db {db}", dx, dy)
+                    continue
+                for part in sorted(set(dx) | set(dy)):
+                    px, py = dx.get(part), dy.get(part)
+                    if px == py:
+                        continue
+                    if part == "rows" and isinstance(px, dict) and isinstance(py, dict):
+                        for table in sorted(set(px) | set(py)):
+                            if px.get(table) != py.get(table):
+                                show(f"db {db} table {table}", px.get(table), py.get(table))
+                    else:
+                        show(f"db {db} {part}", px, py)
+        else:
+            show(f"state {key}", x, y)
+    if not shown:
+        show("results (no field-level difference found)", a, b)
+
+
 def posttool_checks(toidx, base, root, clean, out, trace):
     """PostToolUse through run.py and through toidx: same exit code and stdout
     (with the home path masked), and the path toidx took. Each run gets its own
@@ -1337,14 +1402,7 @@ def posttool_checks(toidx, base, root, clean, out, trace):
         print(f"{'ok  ' if same else 'DIFF'} posttool {name}: path={taken} stdout={sum(len(o) for o in a[1])}B")
         if not same:
             print("   expected path:", expected)
-            for label, x, y in (("exit codes", a[0], b[0]), ("stdout", a[1], b[1]),
-                                ("files", a[2]["files"], b[2]["files"])):
-                if x != y:
-                    print(f"   {label}: run.py={x!r}\n   {' ' * len(label)}  toidx ={y!r}")
-            for db in sorted(set(a[2]["db"]) | set(b[2]["db"])):
-                x, y = a[2]["db"].get(db), b[2]["db"].get(db)
-                if x != y:
-                    print(f"   db {db}:\n     run.py={x!r}\n     toidx ={y!r}")
+            show_state_diff(a, b)
     if len(slow) > 3:  # a few are CI disk noise; many would hide a real slowdown
         failures += 1
         print(f"DIFF posttool: {len(slow)} scenarios hit the runner deadline: {slow}")
@@ -1371,6 +1429,8 @@ def posttool_checks(toidx, base, root, clean, out, trace):
 
 
 def main():
+    # Line by line: a crash must not take the buffered report with it.
+    sys.stdout.reconfigure(line_buffering=True)
     if len(sys.argv) >= 3 and sys.argv[1] == "--record":
         return record_fixtures(Path(sys.argv[2]).resolve())
     if len(sys.argv) >= 3 and sys.argv[1] == "--check":

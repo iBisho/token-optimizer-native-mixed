@@ -324,6 +324,8 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 		switch {
 		case ext == ".lease":
 			files = append(files, file{name, "<lease>"})
+		case filepath.Base(rel) == "context_reset_at":
+			files = append(files, file{name, "<ts>"}) // repr(time.time()), variable length
 		case strings.Contains(rel, "tool-archive/") && (ext == ".json" || ext == ".jsonl"):
 			data, _ := os.ReadFile(p)
 			files = append(files, file{name, goldenISORe.ReplaceAllString(string(data), "<iso>")})
