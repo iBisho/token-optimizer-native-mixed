@@ -18,8 +18,11 @@ package main
 //
 // Every Bash, Read, Edit, ... call reaches context_intel (an activity row in
 // the session store) and often archive_result, bash_compress (thrash guard,
-// archive, savings log) or read_cache, all stateful and in SQLite: those stay
-// in Python, so the big Bash/Grep output replacement does too.
+// coverage row) or read_cache. Those calls go to pt_run.go next, which runs
+// the whole runner in Go when every handler the payload needs is ported
+// (pt_*.go, posttool-spec in native/README.md) and hands off otherwise: large
+// results (archive, MCP/Grep replacement), Bash output of 100+ characters
+// (compression), read-cache refreshes and due quality ticks stay in Python.
 //
 // Exactness: the decision is made only on a payload read to EOF, at most
 // postToolAnswerCap bytes, valid UTF-8 that encoding/json accepts as an
@@ -93,6 +96,12 @@ func runPostTool(interp string, plan hookPlan) int {
 	in := readHookInput(stdin, postToolAnswerCap, hookStdinSilence, hookStdinTotal)
 	if in.eof && postToolNoOp(in.buf, time.Now()) && postToolPinsMatch(plan.root) {
 		hookTrace("posttool")
+		return 0
+	}
+	// The whole runner in Go (pt_run.go) when every handler the payload needs
+	// is ported and every ported Python module is the version it mirrors.
+	if in.eof && pinsMatch(plan.root, postToolNativePins) && ptNative(in.buf, time.Now()) {
+		hookTrace("posttool-native")
 		return 0
 	}
 	if _, err := spawnWaitFed(interp, plan.args, plan.env, 120, in.feed); err != nil {
@@ -362,14 +371,49 @@ func gitBlobID(data []byte) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// postToolPinsMatch: the plugin under root runs the Python this port mirrors
-// (posttooluse_runner._resolve_scripts_dir takes this scripts dir only when
-// it holds measure.py).
-func postToolPinsMatch(root string) bool {
+// postToolNativePins: one pin per Python module the native runner
+// (pt_*.go) reproduces, as git blob ids of their LF text. A change to any of
+// them (an upstream merge, a local fix) makes toidx hand every PostToolUse
+// call to Python until the port is checked against the new code and the id
+// updated (TestPostToolNativePins fails meanwhile).
+var postToolNativePins = []struct{ rel, blob string }{
+	{"hooks/posttooluse_runner.py", "dde4383e24158d88525503efe2cd465ab35d5ff4"},
+	{"hooks/module_runner.py", "0a85e520db5d6d152189b570df46176f2eb18162"},
+	{"skills/token-optimizer/scripts/hook_io.py", "b26f3b1d2b36828f3d88cefb11b69c9d33a70ee6"},
+	{"skills/token-optimizer/scripts/hook_fastpath.py", "46dca6774f7728a7af296b7def38e9b7e39a07f2"},
+	{"skills/token-optimizer/scripts/hook_runtime.py", "165a2b2f307061db2637ea87cbfe34124e8163d1"},
+	{"skills/token-optimizer/scripts/context_intel.py", "1a40bd0998a745f70802e472d01e4298cfd7d55f"},
+	{"skills/token-optimizer/scripts/activity_tracker.py", "8be499561e6a7581954db7a900c3bd3cd01c9bd1"},
+	{"skills/token-optimizer/scripts/session_store.py", "24f2399759c16e32a94780a3f956f0afd1f117eb"},
+	{"skills/token-optimizer/scripts/session_store_guard.py", "07805f96d77d565730ce17c64d0ec612c5283bda"},
+	{"skills/token-optimizer/scripts/_measure/session_store_spool.py", "d3959a6686b8ca83ce06bafe59502c349a977b42"},
+	{"skills/token-optimizer/scripts/archive_result.py", "57c56fa814355ba43d1c70a0149f686bd5fd2ddd"},
+	{"skills/token-optimizer/scripts/recovery_output.py", "0a2aad26bffddd3dbb5ceec19b44e4e01c6fc69d"},
+	{"skills/token-optimizer/scripts/read_cache.py", "83d1e306170737d99cac756798bc8960828d96f0"},
+	{"skills/token-optimizer/scripts/reset_epoch.py", "88f91c24794995d4b7a48097bfc7143c4a2205c8"},
+	{"skills/token-optimizer/scripts/delta_diff.py", "f02cf83135fb5c42ab156076adaf71e8319e7333"},
+	{"skills/token-optimizer/scripts/thrash_guard.py", "fed41578f61e0b1d0f5151e19bb86ab3476c180e"},
+	{"skills/token-optimizer/scripts/bash_compress_hook.py", "cdfd70a5efdbe63030d4f4cb3870163306df8338"},
+	{"skills/token-optimizer/scripts/bash_compress.py", "29e2f1a58b47cce9b990626d6fbd81ec8dda3700"},
+	{"skills/token-optimizer/scripts/coverage_funnel.py", "1fe071c438a2386824dd65c6a535f173cf7af631"},
+	{"skills/token-optimizer/scripts/quality_cache_gate.py", "718d631c9e2ac1f954a7f8eb383e41d16df8ab32"},
+	{"skills/token-optimizer/scripts/credential_patterns.py", "371c777a094966e8037d52f71fb344feea923bdd"},
+	{"skills/token-optimizer/scripts/credential_url_patterns.py", "2bfdae5013612a4503028aab92c56fcafc009515"},
+	{"skills/token-optimizer/scripts/plugin_env.py", "2c58ced1fb7dff76e3010dfde2fb95cf579912d4"},
+	{"skills/token-optimizer/scripts/runtime_env.py", "c955e317e4ad7112b06820fedfcffe4454d2cf52"},
+	{"skills/token-optimizer/scripts/token_estimate.py", "da7b72a1d1cadaca1fc1a7e726d79b60ea3c7ff9"},
+}
+
+// postToolPinsMatch: the plugin under root runs the Python the no-op port
+// mirrors (posttooluse_runner._resolve_scripts_dir takes this scripts dir
+// only when it holds measure.py).
+func postToolPinsMatch(root string) bool { return pinsMatch(root, postToolPins) }
+
+func pinsMatch(root string, pins []struct{ rel, blob string }) bool {
 	if root == "" || !isFileFollow(filepath.Join(root, "skills", "token-optimizer", "scripts", "measure.py")) {
 		return false
 	}
-	for _, pin := range postToolPins {
+	for _, pin := range pins {
 		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(pin.rel)))
 		if err != nil || gitBlobID(data) != pin.blob {
 			return false

@@ -2,7 +2,9 @@
 
 This edition keeps the original's Python code (alexgreensh/token-optimizer,
 "upstream" below) and adds one Go binary, `toidx`
-(one dependency: `github.com/valyala/fastjson`), for the three things that made
+(dependencies: `github.com/valyala/fastjson`; for the PostToolUse runner
+`github.com/ncruces/go-sqlite3`, `github.com/dlclark/regexp2` and
+`golang.org/x/sys`), for the three things that made
 `measure.py dashboard --user` take 5+ minutes on Windows:
 
 1. **Re-reading gigabytes of transcripts on every regen.** Several readers
@@ -162,24 +164,59 @@ writes), exits 0 without starting Python:
 - PostToolUseFailure that is not a Bash/PowerShell `Exit code N` error with a
   command (interrupts, timeouts, other tools): the thrash guard never runs.
 
-Everything else is handed to `module_runner.py` as before, with the bytes
-toidx read written to its stdin unchanged (payloads over 1 MiB, or a host
-that pauses 0.5 s without closing stdin, are streamed on without a decision).
-That is nearly every real call: a Bash, Read, Edit, Grep or MCP call always
-reaches `context_intel` (an activity row in the session store), and Bash adds
-`bash_compress` (thrash guard, archive, savings log) and `archive_result`, all
-stateful SQLite work, so the large Bash/Grep output replacement stays in
-Python. A decision needs a payload read to EOF that is valid UTF-8 and that
+The rest goes to the native runner (`pt_run.go` and the `pt_*.go` files it
+drives), a port of `posttooluse_runner.main` with its handlers, which writes
+what Python writes (same SQLite pragmas, statements and transaction shapes,
+same spool files, same stdout bytes) without starting Python. It first plans:
+it reads the payload, the environment and the files it must look at, writes
+nothing, and decides whether every handler the payload needs is one it
+reproduces exactly. Only then does it run them, in the runner's order, under
+the runner's budgets (2.5 s deadline, fair share per handler, the same stderr
+lines; a handler always runs to completion and an overrun is reported
+afterwards, which is what Python does on Windows). What Go answers:
+
+| Handler | Go | Python (hand-off) |
+|---|---|---|
+| `context_intel` | always: activity row, decisions, intel summary (via the spool) | invalid or non-str session id, non-str tool name or Bash command |
+| `archive_result` | recovery outputs, media, empty results, results under 4096 characters | 4096+ characters (archive files, leases, retention, MCP / Grep / Glob replacement); an MCP call when `MAX_MCP_OUTPUT_TOKENS` may be set; a shell command mentioning `expand` |
+| `read_cache --invalidate` | an edited file with no read-cache row and no first-read marker (checked read-only first): the edit fingerprint | a row (the refresh and delta path), a marker, a missing file, a relative path |
+| `quality-cache --throttle-only` | tick not due (marker missing or under 115 s) | a due tick (imports `measure.py`), Cowork |
+| `bash_compress_hook` | early returns, stdout under 100 characters (thrash guard, coverage row, nudge envelope), `TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT` | stdout of 100+ characters (the compression pipeline), `TOKEN_OPTIMIZER_HOLDOUT` |
+| PostToolUseFailure | the thrash guard and its `additionalContext` | - |
+
+Everywhere: a configured custom redaction pattern file, `CLAUDE_CONFIG_DIR`
+when redaction runs (the status file Python writes), a hosted VM (cloud,
+Cowork), a snapshot dir Go cannot resolve exactly, text the Python `re`
+layer cannot judge exactly (`pyre.go`: Unicode letters newer than Go's
+tables, case-folding specials), lone surrogate escapes and deep nesting go
+to Python.
+
+Building blocks: SQLite is `github.com/ncruces/go-sqlite3` (pure Go, the real
+SQLite with its file locking and WAL, FTS5 registered per connection), driven
+by `pt_sqlite.go`, which reproduces Python `sqlite3`'s legacy transactions
+(implicit `BEGIN` before DML, `executescript` commits first) and its exception
+classes; regular expressions are `github.com/dlclark/regexp2` behind
+`pyre.go`, which translates Python syntax and gives `\w`, `\d`, `\s`, `\b`,
+`\Z`, `$`, `.` and `re.I` Python's meaning; `redact.go` is
+`credential_patterns.redact_credentials` with the shared test vectors.
+
+Anything else is handed to `module_runner.py` as before, with the bytes toidx
+read written to its stdin unchanged (payloads over 1 MiB, or a host that
+pauses 0.5 s without closing stdin, are streamed on without a decision). A
+decision needs a payload read to EOF that is valid UTF-8 and that
 `encoding/json` accepts as an object (last duplicate key wins, as in
-`json.loads`); what Python could read differently either fails in Go (toidx
-hands off) or makes Python see `{}`, itself a no-op. The runner,
-`hook_fastpath.py` and `hook_io.py` must be the versions the port mirrors
-(git blob ids in `postToolPins`; `TestPostToolPins` fails when they change),
-else toidx hands off. Cost: a no-op takes milliseconds instead of a Python
-start (about 0.1-0.3 s on Windows); a hand-off adds the read and parse
-(estimated at a few ms per MiB; not measured yet). `TOKEN_OPTIMIZER_NATIVE_POSTTOOL=0` turns the
-step off. If the child cannot be started after stdin was read, toidx exits
-75 and the launcher's own path then sees an empty payload (a no-op).
+`json.loads`). Pins: the no-op step needs the runner, `hook_fastpath.py` and
+`hook_io.py` as pinned in `postToolPins`; the native runner needs every
+Python module it mirrors (25 files, `postToolNativePins`, one git blob id per
+module). A change to any of them makes toidx hand off until the port is
+checked and the pin updated (`TestPostToolPins` / `TestPostToolNativePins`
+fail meanwhile). `TOKEN_OPTIMIZER_NATIVE_POSTTOOL=0` turns both steps off;
+`TOKEN_OPTIMIZER_NATIVE_POSTTOOL_FULL=0` keeps only the no-op step. If the
+child cannot be started after stdin was read, toidx exits 75 and the
+launcher's own path then sees an empty payload (a no-op). Known
+differences: timestamps and random ids differ by nature; a file row that
+appears between the plan's read-only look and the edit run is not refreshed;
+the binary grew from 4.4 MB to 11.4 MB (SQLite).
 
 `native/tests/hook_equivalence.py` (run by CI on Windows) runs the same
 scenarios through `run.py` and `toidx hook` and compares what the handler
@@ -354,6 +391,16 @@ Native layer:
 - `native/toidx/posttool.go` (new): `toidx hook` answers the certain no-op
   PostToolUse / PostToolUseFailure calls itself and feeds the stdin it read
   to the runner otherwise (no Python change).
+- `native/toidx/pt_*.go`, `pyre.go`, `redact.go` (new): the PostToolUse
+  runner in Go (context_intel, archive_result for small results,
+  read_cache invalidate without a row, the quality gate, the thrash guard,
+  bash_compress for short output, PostToolUseFailure), pinned per Python
+  module; no Python change. `go.mod` adds `ncruces/go-sqlite3`,
+  `dlclark/regexp2` and `golang.org/x/sys`.
+- `native/tests/hook_equivalence.py`: PostToolUse scenarios compare Python
+  and Go on stdout, exit code and the resulting database rows and files;
+  `native/tests/posttool_replay.py` (new) replays payloads rebuilt from
+  transcripts through both.
 - `hooks/run.py`: records its interpreter for `toidx hook` (Windows).
 - `PRIVACY.md`: the one network request (the binary download).
 - `_measure/native_compute.py` (new): native parser client (context, jobs, results).
