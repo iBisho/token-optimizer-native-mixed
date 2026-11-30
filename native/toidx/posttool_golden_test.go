@@ -177,8 +177,17 @@ func goldenMaskHashes(v any, masks [][2]string) any {
 	return v
 }
 
+// goldenVariants is hook_equivalence.fx_variants: most escaped first (a JSON
+// string inside JSON, as in an archived Read response, is <name:json2>).
 func goldenVariants(p string) [][2]string {
-	return [][2]string{{strings.Trim(pyDumps(p, true, false), `"`), ":json"}, {p, ""}, {filepath.ToSlash(p), ":fwd"}}
+	esc := func(s string) string {
+		d := pyDumps(s, true, false)
+		return d[1 : len(d)-1]
+	}
+	j1 := esc(p)
+	j2 := esc(j1)
+	j3 := esc(j2)
+	return [][2]string{{j3, ":json3"}, {j2, ":json2"}, {j1, ":json"}, {p, ""}, {filepath.ToSlash(p), ":fwd"}}
 }
 
 func goldenMask(s string, roots []goldenRoot) string {
@@ -520,7 +529,24 @@ func goldenFirstDiff(path string, a, b any) string {
 			}
 		}
 	}
-	return fmt.Sprintf("%s:\n  Python: %.600s\n  Go:     %.600s", path, pyDumps(a, false, false), pyDumps(b, false, false))
+	return path + ":" + goldenDiffWindow(pyDumps(a, false, false), pyDumps(b, false, false))
+}
+
+// goldenDiffWindow shows both texts around their first differing byte.
+func goldenDiffWindow(a, b string) string {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] {
+		i++
+	}
+	from := max(0, i-200)
+	cut := func(s string) string {
+		if from >= len(s) {
+			return ""
+		}
+		return strings.ToValidUTF8(s[from:min(len(s), i+400)], "?")
+	}
+	return fmt.Sprintf(" first difference at byte %d of %d / %d (window from byte %d)\n  Python: %q\n  Go:     %q",
+		i, len(a), len(b), from, cut(a), cut(b))
 }
 
 func TestGoldenBaseLayout(t *testing.T) {
@@ -547,6 +573,10 @@ func TestGoldenBaseLayout(t *testing.T) {
 }
 
 func TestPostToolGolden(t *testing.T) {
+	goldenDir := goldenDir
+	if o := os.Getenv("TOIDX_GOLDEN_FIXTURES"); o != "" {
+		goldenDir = o // a freshly recorded set (e.g. a CI artifact) without touching testdata
+	}
 	files, _ := filepath.Glob(filepath.Join(goldenDir, "*.json"))
 	if len(files) == 0 {
 		t.Skip("no golden fixtures yet (record them with hook_equivalence.py --record)")
@@ -653,7 +683,7 @@ func TestPostToolGolden(t *testing.T) {
 				}
 				want, _ := goldenBytes(stdouts.([]any)[i], nil)
 				if got := goldenMask(out.String(), roots); got != string(want) {
-					t.Errorf("call %d stdout:\n  Python: %.800q\n  Go:     %.800q", i+1, want, got)
+					t.Errorf("call %d stdout:%s", i+1, goldenDiffWindow(string(want), got))
 				}
 			}
 			if taken != expected {

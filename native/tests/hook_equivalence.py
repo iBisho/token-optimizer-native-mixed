@@ -1023,8 +1023,13 @@ MEASURE_RE = re.compile(r"""python3? (?:"[^"]*measure\.py"|'[^']*measure\.py'|[^
 
 
 def fx_variants(path):
+    """Most escaped first: a JSON string inside JSON (the archived Read
+    response: <name:json2>) holds the :json form as a substring otherwise."""
     s = str(path)
-    return [(json.dumps(s)[1:-1], ":json"), (s, ""), (Path(s).as_posix(), ":fwd")]
+    j1 = json.dumps(s)[1:-1]
+    j2 = json.dumps(j1)[1:-1]
+    j3 = json.dumps(j2)[1:-1]
+    return [(j3, ":json3"), (j2, ":json2"), (j1, ":json"), (s, ""), (Path(s).as_posix(), ":fwd")]
 
 
 def fx_mask(text, roots):
