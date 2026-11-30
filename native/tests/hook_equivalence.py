@@ -6,10 +6,18 @@ runs each scenario twice, through `python hooks/run.py` and through
 `toidx hook`, and compares what the probe saw (or that it did not run).
 
     python native/tests/hook_equivalence.py path/to/toidx.exe
+    python native/tests/hook_equivalence.py --record native/toidx/testdata/posttool
+
+    python native/tests/hook_equivalence.py --check native/toidx/testdata/posttool
+
+--record writes the golden fixtures TestPostToolGolden replays (run.py side only);
+--check re-records into a temp dir and fails when the committed ones are stale.
 """
+import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -811,6 +819,165 @@ def dump_state(home):
     return state
 
 
+WORK_MTIME_NS = 1_700_000_000 * 10**9  # fixed, so rows that record a file's mtime replay anywhere
+
+
+def shared_work(base):
+    """The files scenarios point at (SHARED), under base/work."""
+    work = base / "work"
+    work.mkdir(exist_ok=True)
+    (work / "edited.py").write_text("x = 1\n", encoding="utf-8")
+    (work / "big.py").write_text("".join(f"value_{i} = {i}  # padding padding padding\n" for i in range(1500)),
+                                 encoding="utf-8")
+    transcript = work / "transcript.jsonl"
+    transcript.write_text(json.dumps({"message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_eq_gfull",
+                                                               "content": builtin_grep_content()}]}}) + "\n",
+                          encoding="utf-8")
+    for p in work.iterdir():
+        os.utime(p, ns=(WORK_MTIME_NS, WORK_MTIME_NS))
+    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py", transcript=transcript)
+    return work
+
+
+# ---- golden fixtures (--record) ---------------------------------------------------
+# Every posttool scenario, run through run.py only, written as data the Go test
+# TestPostToolGolden replays in-process: payloads, env, the expected toidx path,
+# exit codes, stdout and dump_state, plus the home state after setup. Absolute
+# paths become placeholders: <name> (as is), <name:json> (JSON-escaped),
+# <name:fwd> (forward slashes) for name in home, work, plugin; the printed
+# `measure.py expand` command becomes <measure>; stdout newlines are LF.
+
+FIXTURE_DIR = REPO / "native" / "toidx" / "testdata" / "posttool"
+MEASURE_RE = re.compile(r"""python3? (?:"[^"]*measure\.py"|'[^']*measure\.py'|[^\s"']*measure\.py)""")
+
+
+def fx_variants(path):
+    s = str(path)
+    return [(json.dumps(s)[1:-1], ":json"), (s, ""), (Path(s).as_posix(), ":fwd")]
+
+
+def fx_mask(text, roots):
+    text = MEASURE_RE.sub("<measure>", text)
+    for name, path in roots.items():
+        for variant, suffix in fx_variants(path):
+            text = text.replace(variant, f"<{name}{suffix}>")
+    return text
+
+
+def fx_mask_tree(value, roots):
+    if isinstance(value, str):
+        return fx_mask(value, roots)
+    if isinstance(value, (list, tuple)):
+        return [fx_mask_tree(v, roots) for v in value]
+    if isinstance(value, dict):
+        return {k: fx_mask_tree(v, roots) for k, v in value.items()}
+    if isinstance(value, bytes):
+        return {"b64": base64.b64encode(value).decode("ascii")}
+    return value
+
+
+def fx_bytes(data, roots):
+    """Text (masked) when it decodes as UTF-8, else base64 verbatim."""
+    try:
+        return {"text": fx_mask(data.decode("utf-8"), roots)}
+    except UnicodeDecodeError:
+        return {"b64": base64.b64encode(data).decode("ascii")}
+
+
+def fx_snapshot(home, roots, now):
+    """The home after setup as replayable entries (files verbatim, SQLite as SQL)."""
+    import sqlite3
+    entries = []
+    for p in sorted(home.rglob("*"), key=lambda q: q.relative_to(home).as_posix()):
+        rel = p.relative_to(home).as_posix()
+        if rel.startswith(".cache"):
+            continue
+        age = now - p.stat().st_mtime
+        entry = {"path": rel, "age": round(age) if age >= 60 else 0}
+        if p.is_dir():
+            entry["kind"] = "dir"
+        elif p.suffix == ".db":
+            conn = sqlite3.connect(p)
+            try:
+                entry.update(kind="db", journal_mode=conn.execute("PRAGMA journal_mode").fetchone()[0],
+                             sql=fx_mask("\n".join(conn.iterdump()), roots))
+            finally:
+                conn.close()
+        else:
+            entry.update(kind="file", **fx_bytes(p.read_bytes(), roots))
+        entries.append(entry)
+    return entries
+
+
+def record_fixtures(outdir):
+    base = Path(tempfile.mkdtemp()).resolve()
+    root = build_root(base)
+    clean = {k: v for k, v in os.environ.items() if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON"))}
+    clean.update(TOKEN_OPTIMIZER_NO_PROC_SCAN="1")
+    work = shared_work(base)
+    outdir.mkdir(parents=True, exist_ok=True)
+    for old in outdir.glob("*.json"):
+        old.unlink()
+    (outdir / "_work.json").write_bytes((json.dumps(
+        {"mtime_ns": WORK_MTIME_NS,
+         "files": {p.name: fx_bytes(p.read_bytes(), {}) for p in sorted(work.iterdir())}}, indent=1) + "\n").encode())
+    slugs = set()
+    for idx, (name, stdins, setup, expected, extra) in enumerate(posttool_payloads()):
+        home = base / f"rec-home-{idx}"
+        (home / "snap").mkdir(parents=True)
+        env = dict(clean, USERPROFILE=str(home), HOME=str(home), TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(home / "snap"),
+                   CLAUDE_PLUGIN_ROOT=str(root), **(extra or {}))
+        roots = {"home": home, "work": work, "plugin": root}
+        if setup:
+            setup(home)
+        pre = fx_snapshot(home, roots, time.time())
+        codes, outs = [], []
+        for stdin in stdins:
+            proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), POSTTOOL], input=stdin,
+                                  capture_output=True, env=env, timeout=120)
+            codes.append(proc.returncode)
+            outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
+        state = fx_mask_tree(dump_state(home), roots)
+        state["files"] = sorted(state["files"])
+        state["db"] = dict(sorted(state["db"].items()))
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        while slug in slugs:
+            slug += "-x"
+        slugs.add(slug)
+        fixture = {"name": name, "expected_path": expected, "env": extra or {},
+                   "payloads": [fx_bytes(s, roots) for s in stdins], "pre": pre,
+                   "codes": codes, "stdouts": outs, "state": state}
+        text = json.dumps(fixture, indent=1, ensure_ascii=False)
+        # Recorded on Windows with paths, CRLF text files or backslashes: the
+        # Go replay needs Windows semantics for those.
+        fixture["windows_only"] = sys.platform == "win32" and any(
+            mark in text for mark in ("<work", "\\r\\n", "\\\\"))
+        (outdir / f"{slug}.json").write_bytes((json.dumps(fixture, indent=1, ensure_ascii=False) + "\n").encode())
+        print(f"recorded {slug}: path={expected}")
+    shutil.rmtree(base, ignore_errors=True)
+    return 0
+
+
+def check_fixtures(committed, fresh=None):
+    """Compare fixtures recorded now (into fresh, or a temp dir) with the
+    committed ones, parsed so newline styles do not matter; non-zero when any
+    is stale."""
+    if fresh is None:
+        fresh = Path(tempfile.mkdtemp()).resolve() / "posttool"
+        record_fixtures(fresh)
+    names = sorted({p.name for p in committed.glob("*.json")} | {p.name for p in fresh.glob("*.json")})
+    stale = []
+    for n in names:
+        a, b = committed / n, fresh / n
+        if not a.exists() or not b.exists() or json.loads(a.read_bytes()) != json.loads(b.read_bytes()):
+            stale.append(n)
+    for n in stale:
+        print(f"STALE {n}")
+    print("fixtures up to date" if not stale else
+          f"{len(stale)} stale fixture(s): regenerate with python native/tests/hook_equivalence.py --record {committed}")
+    return 1 if stale else 0
+
+
 def posttool_checks(toidx, base, root, clean, out, trace):
     """PostToolUse through run.py and through toidx: same exit code and stdout
     (with the home path masked), and the path toidx took. Each run gets its own
@@ -866,16 +1033,7 @@ def posttool_checks(toidx, base, root, clean, out, trace):
             results.append((codes, outs, dump_state(home)))
         return results[0], results[1], taken
 
-    work = base / "work"
-    work.mkdir(exist_ok=True)
-    (work / "edited.py").write_text("x = 1\n", encoding="utf-8")
-    (work / "big.py").write_text("".join(f"value_{i} = {i}  # padding padding padding\n" for i in range(1500)),
-                                 encoding="utf-8")
-    transcript = work / "transcript.jsonl"
-    transcript.write_text(json.dumps({"message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_eq_gfull",
-                                                               "content": builtin_grep_content()}]}}) + "\n",
-                          encoding="utf-8")
-    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py", transcript=transcript)
+    shared_work(base)
     payloads = posttool_payloads()
     # Warm the bytecode of the real runner and its handlers once.
     both(root, payloads[7][1][0], None)
@@ -920,6 +1078,10 @@ def posttool_checks(toidx, base, root, clean, out, trace):
 
 
 def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "--record":
+        return record_fixtures(Path(sys.argv[2]).resolve())
+    if len(sys.argv) >= 3 and sys.argv[1] == "--check":
+        return check_fixtures(Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None)
     toidx = Path(sys.argv[1]).resolve()
     # resolve(): long form, since runners put TEMP under an 8.3 short name and
     # toidx defers to run.py (medium path) for any path that resolving changes.

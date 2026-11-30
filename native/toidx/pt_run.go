@@ -301,6 +301,12 @@ func ptEmit(w io.Writer, parts []string) {
 // ptNative answers a PostToolUse / PostToolUseFailure payload in Go when the
 // plan allows it; false = hand off (nothing was written).
 func ptNative(data []byte, now time.Time) bool {
+	return ptNativeTo(data, now, ptTextStdout(os.Stdout), os.Stderr)
+}
+
+// ptNativeTo is ptNative writing to the given streams (stdout before the
+// text-mode newline translation); the golden fixture test calls it in-process.
+func ptNativeTo(data []byte, now time.Time, stdout, stderr io.Writer) bool {
 	if os.Getenv("TOKEN_OPTIMIZER_NATIVE_POSTTOOL_FULL") == "0" {
 		return false
 	}
@@ -313,7 +319,7 @@ func ptNative(data []byte, now time.Time) bool {
 	if p == nil {
 		return false
 	}
-	p.execute(ptTextStdout(os.Stdout), os.Stderr)
+	p.execute(stdout, stderr)
 	return true
 }
 

@@ -29,7 +29,7 @@ jobs:
           - os: macos-latest
             out: toidx
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: native/toidx
@@ -66,6 +66,20 @@ jobs:
       - name: hook front door matches run.py
         if: runner.os == 'Windows'
         run: cd ../.. && python native/tests/hook_equivalence.py native/toidx/dist/toidx.exe
+      # Golden fixtures for TestPostToolGolden (go test replays them in-process):
+      # recorded from run.py on every Windows run and uploaded, so a first set or
+      # a refresh can be downloaded and committed under native/toidx/testdata/posttool.
+      - name: PostToolUse golden fixtures, record
+        if: runner.os == 'Windows'
+        run: cd ../.. && python native/tests/hook_equivalence.py --record "$RUNNER_TEMP/posttool-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: posttool-fixtures
+          path: ${{ runner.temp }}/posttool-fixtures
+      - name: PostToolUse golden fixtures are up to date
+        if: runner.os == 'Windows' && hashFiles('native/toidx/testdata/posttool/*.json') != ''
+        run: cd ../.. && python native/tests/hook_equivalence.py --check native/toidx/testdata/posttool "$RUNNER_TEMP/posttool-fixtures"
       - name: PostToolUse timing, run.py vs toidx
         if: runner.os == 'Windows'
         continue-on-error: true  # informational; the table lands in the job summary
