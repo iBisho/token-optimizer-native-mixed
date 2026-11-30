@@ -217,10 +217,15 @@ func startPtDeadline(total float64, stderr io.Writer) *ptDeadline {
 	d := &ptDeadline{start: time.Now(), total: total}
 	d.timer = time.AfterFunc(time.Duration(total*float64(time.Second)), func() {
 		_, _ = io.WriteString(stderr, ptDeadlineNotice)
-		os.Exit(0)
+		ptDeadlineExit()
 	})
 	return d
 }
+
+// ptDeadlineExit ends the process when the runner deadline fires. Tests
+// replace it (pt_deadline_test.go): a slow CI machine must not be able to
+// exit the test binary from inside a native run.
+var ptDeadlineExit = func() { os.Exit(0) }
 
 func (d *ptDeadline) remaining() float64 {
 	return min(d.total, max(0, d.total-time.Since(d.start).Seconds()))
