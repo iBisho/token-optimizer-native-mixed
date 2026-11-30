@@ -101,27 +101,39 @@ def test_unguarded_upsert_still_works(store):
 def test_two_process_interleaving(tmp_path):
     """Executable repro: separate writer/resetter processes over one db.
 
-    The writer snapshots the epoch and judges, sleeps inside the window, then
-    issues the guarded write; the resetter resets during the sleep. Pre-fix
+    The writer snapshots the epoch and judges, then waits inside the window
+    until the resetter has reset, then issues the guarded write. Flag files
+    order the two steps, so slow process starts cannot reorder them. Pre-fix
     this resurrected the row; post-fix the row must be absent.
     """
     runner = tmp_path / "runner.py"
+    snapped = tmp_path / "writer_snapped.flag"
+    reset = tmp_path / "reset_done.flag"
     runner.write_text(
-        "import sys, time\n"
+        "import os, sys, time\n"
         f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
         "from session_store import SessionStore\n"
         "role = sys.argv[1]\n"
+        f"snapped, reset = {str(snapped)!r}, {str(reset)!r}\n"
+        "def wait_for(path):\n"
+        "    deadline = time.monotonic() + 20\n"
+        "    while not os.path.exists(path):\n"
+        "        if time.monotonic() > deadline:\n"
+        "            sys.exit('timed out waiting for ' + path)\n"
+        "        time.sleep(0.01)\n"
         f"store = SessionStore({SESSION!r})\n"
         "if role == 'writer':\n"
         "    epoch = store.get_reset_epoch()\n"
         "    entry = {'mtime_ns': 1, 'size_bytes': 4, 'ranges_seen': [[0, 0]],\n"
         "             'tokens_est': 1, 'read_count': 1, 'last_access': time.time()}\n"
-        "    time.sleep(1.0)\n"
+        "    open(snapped, 'w').close()\n"
+        "    wait_for(reset)\n"
         "    ok = store.upsert_file_entry('/repo/a.py', entry, expected_reset_epoch=epoch)\n"
         "    print('writer_ok', ok)\n"
         "else:\n"
-        "    time.sleep(0.3)\n"
+        "    wait_for(snapped)\n"
         "    store.reset_context_state()\n"
+        "    open(reset, 'w').close()\n"
         "    print('reset_done')\n",
         encoding="utf-8",
     )
