@@ -395,6 +395,7 @@ def _counted_window_summary(conn, window_start, window_end):
         missing = dict(unmeasured_events=0, unmeasured_removed_tokens=0,
                        unmeasured_removed_credit_tokens=0, unmeasured_removed_debit_tokens=0)
         candidates, direct = counted_orphans.window_events(_measure_facade, conn, _measure_facade._counted_candidate_events(conn)); scopes = {}
+        _counted_refresh_native(_measure_facade, conn, candidates, start, end)
         for _key, session_uuid, ts, tokens, _logged_cost, _model in candidates:
             ev_dt = _measure_facade._counted_event_utc(ts)
             if ev_dt is None or ev_dt < start or ev_dt > end:
@@ -443,6 +444,35 @@ def _counted_window_summary(conn, window_start, window_end):
         })
     except (AttributeError, OSError, _measure_facade.sqlite3.Error, TypeError, ValueError):
         return out
+
+
+_COUNTED_REFRESH_MIN_BYTES = 4 * 1024 * 1024  # below this Python walks faster than a ~0.3 s binary start
+
+
+def _counted_refresh_native(_measure_facade, conn, candidates, start, end):
+    """Fork: the regen sent every transcript's counted job at its start, but
+    the sessions with events in this window are often live and changed since,
+    so their walks took the Python path. Re-send the changed ones (parents and
+    their sub-agent files) in one binary run when they add up to 4 MB or more.
+    Results are only served for the exact file state Go read. Never raises."""
+    try:
+        from . import native_compute
+        if not native_compute.available():
+            return
+        uuids = []
+        for _key, session_uuid, ts, _tokens, _cost, _model in candidates:
+            ev_dt = _measure_facade._counted_event_utc(ts)
+            if ev_dt is not None and start <= ev_dt <= end and session_uuid not in uuids:
+                uuids.append(session_uuid)
+        pairs = []
+        for session_uuid in uuids:
+            path = _measure_facade._counted_session_path(conn, session_uuid)
+            if path is not None:
+                pairs.append((path, False))
+                pairs.extend((sub, True) for sub in counted_subagents.subagent_files(path))
+        native_compute.refresh_counted(pairs, min_bytes=_COUNTED_REFRESH_MIN_BYTES)
+    except Exception:
+        pass
 
 
 def _counted_candidate_events(conn):

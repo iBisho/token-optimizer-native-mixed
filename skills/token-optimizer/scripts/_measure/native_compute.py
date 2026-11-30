@@ -323,29 +323,40 @@ def available():
         return False
 
 
-def refresh_session(paths, min_bytes=0):
-    """prepare_session (whole files) for the files whose size or mtime changed
-    since they were last sent (or never were), when those add up to at least
-    min_bytes: a binary run costs ~0.3 s on Windows, and a small file parses
-    faster in Python. Returns what _prepare returns, or None."""
+def _refresh(specs, min_bytes):
+    """_prepare_specs for the specs whose file changed size or mtime since it
+    was last sent (or never was), when those files add up to at least
+    min_bytes: a binary run costs ~0.3 s on Windows, and a small file is read
+    faster in Python. Returns what _prepare_specs returns, or None."""
     try:
         if not available():
             return None
         f = _facade()
         stale, total = [], 0
-        for path in paths:
-            found = _job(f, "session", path)
+        for spec in specs:
+            kind, path, window_start, window_end, reason = spec
+            found = _job(f, kind, path, window_start, window_end, reason)
             if found is None:
                 continue
             jk, st = found
             if _ATTEMPTED.get(jk) != (st.st_size, st.st_mtime_ns):
-                stale.append(path)
+                stale.append(spec)
                 total += st.st_size
         if not stale or total < min_bytes:
             return None
-        return _prepare("session", stale)
+        return _prepare_specs(stale)
     except Exception:
         return None
+
+
+def refresh_session(paths, min_bytes=0):
+    """prepare_session (whole files) for the changed files (see _refresh)."""
+    return _refresh([("session", p, None, None, "") for p in paths], min_bytes)
+
+
+def refresh_counted(pairs, min_bytes=0):
+    """prepare_counted [(path, sidechain)] for the changed files (see _refresh)."""
+    return _refresh([("counted", p, None, None, "1" if sidechain else "") for p, sidechain in pairs], min_bytes)
 
 
 def prepare_batch(session=(), turns=(), counted=()):
