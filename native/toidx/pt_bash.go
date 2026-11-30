@@ -1,14 +1,463 @@
 package main
 
-// pt_bash.go: bash_compress_hook and the PostToolUseFailure thrash guard.
-// Not ported yet: every Bash payload and every failure event goes to Python.
+// pt_bash.go: bash_compress_hook.main for the results it never compresses
+// (posttool-spec.md section 7): early returns, and stdout under 100
+// characters (thrash guard, coverage row, nudge envelope). Anything that
+// reaches the compression pipeline goes to Python. Also the
+// PostToolUseFailure handler (section 8).
 
-type ptBashJob struct{}
+import (
+	"math"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
 
-func (j *ptBashJob) needsSnap() bool   { return false }
-func (j *ptBashJob) needsStatus() bool { return false }
-func (j *ptBashJob) run(*ptRun) string { return "" }
+	"github.com/dlclark/regexp2"
+)
 
-func ptBashPlan(map[string]any) (*ptBashJob, bool) { return nil, false }
+const ptMainAgentSentinel = "__main_agent__"
 
-func ptPlanFailure(map[string]any) *ptPlanned { return nil }
+var (
+	ptExitReOnce                      sync.Once
+	ptExitRe, ptExitRePlain, ptFailRe *regexp2.Regexp
+	ptExitReErr                       error
+)
+
+func ptExitRegex() bool {
+	ptExitReOnce.Do(func() {
+		var e1, e2, e3 error
+		ptExitRe, e1 = pyCompile(`^Error: Exit code (\d+)\s*\n?`, 0)
+		ptExitRePlain, e2 = pyCompile(`^Exit code (\d+)\s*\n?`, 0)
+		ptFailRe, e3 = pyCompile(`^Exit code (\d+)\n?(.*)$`, reS)
+		for _, e := range []error{e1, e2, e3} {
+			if e != nil && ptExitReErr == nil {
+				ptExitReErr = e
+			}
+		}
+	})
+	return ptExitReErr == nil
+}
+
+// ptASCIIDigits: the matched \d+ is plain ASCII (int() of other Unicode
+// digits is not reproduced). nonZero reports int(s) != 0.
+func ptASCIIDigits(s string) (ok, nonZero bool) {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false, false
+		}
+	}
+	return s != "", strings.TrimLeft(s, "0") != ""
+}
+
+func ptParseExit(s string) *int64 {
+	var n int64
+	for i := 0; i < len(s) && i < 18; i++ {
+		n = n*10 + int64(s[i]-'0')
+	}
+	return &n
+}
+
+// ptDedupStoreID is bash_compress_hook._dedup_store_id.
+func ptDedupStoreID(sessionID, agentID string) string {
+	if pyStrip(agentID) == "" || agentID == ptMainAgentSentinel {
+		return sessionID
+	}
+	return sessionID + "-agent-" + ptSHA256Hex(agentID)[:16]
+}
+
+// ptEstimateTokens is token_estimate.estimate_tokens.
+func ptEstimateTokens(text string) int64 {
+	if text == "" {
+		return 0
+	}
+	n, cjk, ascii := 0, 0, true
+	for _, r := range text {
+		n++
+		if r >= 0x80 {
+			ascii = false
+		}
+		if r >= 0x3040 && r <= 0x30FF || r >= 0x3400 && r <= 0x4DBF || r >= 0x4E00 && r <= 0x9FFF ||
+			r >= 0xAC00 && r <= 0xD7A3 || r >= 0xF900 && r <= 0xFAFF || r >= 0xFF00 && r <= 0xFFEF ||
+			r >= 0x20000 && r <= 0x2FA1F {
+			cjk++
+		}
+	}
+	if ascii {
+		return max(1, int64(math.Ceil(float64(n)/3.3)))
+	}
+	return max(1, int64(math.Ceil(float64(n-cjk)/3.3))+int64(math.Ceil(float64(cjk)*1.0)))
+}
+
+// ptPyNowISO is datetime.now().isoformat() (local, naive).
+func ptPyNowISO(t time.Time) string {
+	s := t.Format("2006-01-02T15:04:05")
+	if us := t.Nanosecond() / 1000; us != 0 {
+		s += "." + leftPad6(us)
+	}
+	return s
+}
+
+func leftPad6(n int) string {
+	s := "000000" + itoa(n)
+	return s[len(s)-6:]
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var b [20]byte
+	i := len(b)
+	for n > 0 {
+		i--
+		b[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(b[i:])
+}
+
+const ptCoverageSchema = `
+CREATE TABLE IF NOT EXISTS bash_coverage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp TEXT NOT NULL,
+    session_uuid TEXT,
+    gate TEXT NOT NULL,
+    reason TEXT,
+    pattern TEXT,
+    tokens INTEGER DEFAULT 0,
+    removed_tokens INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_bash_coverage_ts ON bash_coverage(timestamp);
+`
+
+func ptIsUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i := 0; i < 36; i++ {
+		c := s[i]
+		switch i {
+		case 8, 13, 18, 23:
+			if c != '-' {
+				return false
+			}
+		default:
+			if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ptCoverageShort is coverage_funnel.record("error_or_short", "short", "",
+// tokens_of(text), 0, session_id): one row in trends.db.
+func ptCoverageShort(snap, text, sessionID string) {
+	if err := pyMkdir(snap, 0o700); err != nil {
+		return
+	}
+	dbPath := filepath.Join(snap, "trends.db")
+	db, err := pyConnect(dbPath, 50*time.Millisecond, false)
+	if err != nil {
+		return
+	}
+	defer db.close()
+	if _, err := db.exec("PRAGMA busy_timeout=50"); err != nil {
+		return
+	}
+	if _, err := db.exec("PRAGMA synchronous=NORMAL"); err != nil {
+		return
+	}
+	if err := db.script(ptCoverageSchema); err != nil {
+		return
+	}
+	var sess any
+	if ptIsUUID(sessionID) {
+		sess = sessionID
+	}
+	now := time.Now()
+	if _, err := db.exec("INSERT INTO bash_coverage (timestamp, session_uuid, gate, reason, pattern, tokens, removed_tokens) "+
+		"VALUES (?, ?, ?, ?, ?, ?, ?)", ptPyNowISO(now), sess, "error_or_short", "short", "", ptEstimateTokens(text), int64(0)); err != nil {
+		return
+	}
+	if rand.IntN(200) == 0 {
+		cutoff := ptPyNowISO(now.AddDate(0, 0, -120))
+		if _, err := db.exec("DELETE FROM bash_coverage WHERE timestamp < ?", cutoff); err != nil {
+			return
+		}
+	}
+	if err := db.commit(); err != nil {
+		return
+	}
+	_ = os.Chmod(dbPath, 0o600)
+}
+
+// ptBashJob is one planned bash_compress_hook run (tool "Bash").
+type ptBashJob struct {
+	active    bool // false: _run returns before the thrash guard
+	thrash    *ptThrashJob
+	noUpdated bool // TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT
+	stdout    string
+	stderr    string
+	covSID    string
+}
+
+func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
+
+// needsStatus: credential_patterns' state is loaded (a redaction in the
+// thrash guard, or pop_redaction_warning before an envelope).
+func (j *ptBashJob) needsStatus() bool {
+	return j != nil && j.active && (j.thrash != nil || j.noUpdated)
+}
+
+// ptBashPlan: ok=false hands off; job=nil means the handler returns at once.
+func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
+	if len(in) == 0 {
+		return nil, true
+	}
+	sid, exact := pyStrOrEmpty(in, "session_id")
+	if !exact {
+		return nil, false
+	}
+	agent, exact := pyStrOrEmpty(in, "agent_id")
+	if !exact {
+		return nil, false
+	}
+	if tool, _ := in["tool_name"].(string); tool != "Bash" {
+		return nil, true
+	}
+	if rec, sure := ptRecovery("Bash", in); !sure {
+		return nil, false
+	} else if rec {
+		return nil, true
+	}
+	if !ptExitRegex() || !ptThrashEnvOK() {
+		return nil, false
+	}
+	resp, present := in["tool_response"]
+	if !present {
+		resp = map[string]any{}
+	}
+	var stdout, stderr string
+	var exitCode *int64
+	exitNonZero := false
+	switch r := resp.(type) {
+	case string:
+		if pyUnicodeRisky(pyHead(r, 64)) {
+			return nil, false
+		}
+		m := pyMatch(ptExitRe, r)
+		if m == nil {
+			m = pyMatch(ptExitRePlain, r)
+		}
+		if m != nil {
+			digits, _, _, _ := pyreGroup(m, 1)
+			ok, nz := ptASCIIDigits(digits)
+			if !ok {
+				return nil, false
+			}
+			exitCode, exitNonZero = ptParseExit(digits), nz
+			stdout = pySliceFrom(r, m.Index+m.Length)
+		} else {
+			stdout = r
+		}
+	case map[string]any:
+		if len(r) == 0 {
+			return nil, true
+		}
+		if pyTruthy(r["interrupted"]) || pyTruthy(r["isImage"]) {
+			return nil, true
+		}
+		var ok bool
+		if stdout, ok = ptStrOr(r, "stdout"); !ok {
+			return nil, false
+		}
+		if stderr, ok = ptStrOr(r, "stderr"); !ok {
+			return nil, false
+		}
+		if ev, present := r["exit_code"]; present {
+			switch x := ev.(type) {
+			case bool:
+				return nil, false // isinstance(True, int): not reproduced
+			case nil:
+			default:
+				if n, isNum := x.(interface{ String() string }); isNum {
+					s := n.String()
+					if pyNumberIsIntStr(s) {
+						neg := strings.HasPrefix(s, "-")
+						digits := strings.TrimPrefix(s, "-")
+						ok, nz := ptASCIIDigits(digits)
+						if !ok || len(digits) > 18 {
+							return nil, false
+						}
+						exitCode, exitNonZero = ptParseExit(digits), nz
+						if neg {
+							*exitCode = -*exitCode
+						}
+					}
+				}
+			}
+		}
+	default:
+		if !pyTruthy(resp) {
+			return nil, true
+		}
+		return nil, true // a truthy non-dict non-str: `not isinstance(dict)` returns
+	}
+	tiV, present := in["tool_input"]
+	if !present {
+		return nil, true // {}.get("command", "") -> "": return
+	}
+	ti, ok := tiV.(map[string]any)
+	if !ok {
+		return nil, false // AttributeError: traceback
+	}
+	cmdV := ti["command"]
+	if !pyTruthy(cmdV) {
+		return nil, true
+	}
+	command, ok := cmdV.(string)
+	if !ok {
+		return nil, false
+	}
+	envSID, hasEnvSID := os.LookupEnv("CLAUDE_SESSION_ID")
+	sessionEnv := envSID
+	if !hasEnvSID || envSID == "" {
+		sessionEnv = sid
+	}
+	agentCtx := agent
+	if pyStrip(agent) == "" {
+		agentCtx = ptMainAgentSentinel
+	}
+	if pyStrip(os.Getenv("TOKEN_OPTIMIZER_HOLDOUT")) != "" {
+		return nil, false
+	}
+	if pyStrLen(stdout) >= 100 && pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) == "" {
+		return nil, false // the compression pipeline
+	}
+	thrash, ok := ptThrashPlan(command, stdout, stderr, exitCode, exitNonZero, ptDedupStoreID(sessionEnv, agentCtx), sessionEnv)
+	if !ok {
+		return nil, false
+	}
+	return &ptBashJob{active: true, thrash: thrash, stdout: stdout, stderr: stderr, covSID: sessionEnv,
+		noUpdated: pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) != ""}, true
+}
+
+func pyNumberIsIntStr(s string) bool { return !strings.ContainsAny(s, ".eE") }
+
+// ptStrOr is d.get(key, "") or "" required to be a str.
+func ptStrOr(d map[string]any, key string) (string, bool) {
+	v := d[key]
+	if !pyTruthy(v) {
+		return "", true
+	}
+	s, ok := v.(string)
+	return s, ok
+}
+
+func (j *ptBashJob) run(r *ptRun) string {
+	if j == nil || !j.active {
+		return ""
+	}
+	nudge := j.thrash.run(r)
+	// pop_redaction_warning(): loads the custom pattern state (no warning
+	// without a custom file, which the plan rules out).
+	if j.noUpdated {
+		if nudge != "" {
+			r.redactStatus()
+			return pyDumps(pyObj{{"hookSpecificOutput", pyObj{{"hookEventName", "PostToolUse"}, {"additionalContext", nudge}}}}, true, false) + "\n"
+		}
+		r.redactStatus()
+		return ""
+	}
+	ptCoverageShort(r.snap, j.stdout, j.covSID)
+	if nudge == "" {
+		return ""
+	}
+	r.redactStatus()
+	return pyDumps(pyObj{{"hookSpecificOutput", pyObj{
+		{"hookEventName", "PostToolUse"},
+		{"updatedToolOutput", pyObj{{"stdout", j.stdout}, {"stderr", j.stderr}, {"interrupted", false}, {"isImage", false}}},
+		{"additionalContext", nudge},
+	}}}, true, false) + "\n"
+}
+
+// ---- PostToolUseFailure -------------------------------------------------------
+
+// ptPlanFailure is _handle_post_tool_use_failure as a plan.
+func ptPlanFailure(in map[string]any) *ptPlanned {
+	none := &ptPlanned{failure: true, handlers: []ptHandler{{"post-tool-use-failure", ptRunnerBudget, func(*ptRun) string { return "" }}}}
+	tool, exact := pyStrOrEmpty(in, "tool_name")
+	if !exact {
+		return nil
+	}
+	if tool != "Bash" && tool != "PowerShell" {
+		return none
+	}
+	if !ptExitRegex() || !ptThrashEnvOK() {
+		return nil
+	}
+	msg, exact := pyStrOrEmpty(in, "error")
+	if !exact {
+		return nil
+	}
+	if pyUnicodeRisky(pyHead(msg, 64)) {
+		return nil
+	}
+	m := pyMatch(ptFailRe, msg)
+	if m == nil {
+		return none
+	}
+	ti := in["tool_input"]
+	var command string
+	if pyTruthy(ti) {
+		d, ok := ti.(map[string]any)
+		if !ok {
+			return none // AttributeError, swallowed
+		}
+		c, exact := pyStrOrEmpty(d, "command")
+		if !exact {
+			return nil
+		}
+		command = c
+	}
+	if command == "" {
+		return none
+	}
+	sid, exact := pyStrOrEmpty(in, "session_id")
+	if !exact {
+		return nil
+	}
+	envSID := os.Getenv("CLAUDE_SESSION_ID")
+	if envSID == "" {
+		envSID = sid
+	}
+	digits, _, _, _ := pyreGroup(m, 1)
+	ok, nz := ptASCIIDigits(digits)
+	if !ok {
+		return nil
+	}
+	rest, _, _, _ := pyreGroup(m, 2)
+	job, ok := ptThrashPlan(command, rest, "", ptParseExit(digits), nz, "", envSID)
+	if !ok {
+		return nil
+	}
+	var snap string
+	if job != nil {
+		s, ok := ptSnapshotDir()
+		if !ok || !ptRedactStatusSure() {
+			return nil
+		}
+		snap = s
+	}
+	return &ptPlanned{failure: true, snap: snap, handlers: []ptHandler{{"post-tool-use-failure", ptRunnerBudget, func(r *ptRun) string {
+		nudge := job.run(r)
+		if nudge == "" {
+			return ""
+		}
+		return pyDumps(pyObj{{"hookSpecificOutput", pyObj{{"hookEventName", "PostToolUseFailure"}, {"additionalContext", nudge}}}}, true, false) + "\n"
+	}}}}
+}
