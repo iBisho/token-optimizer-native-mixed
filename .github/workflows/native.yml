@@ -39,7 +39,8 @@ jobs:
         if: runner.os == 'Windows'
         continue-on-error: true
         shell: pwsh
-        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP
+        working-directory: ${{ runner.temp }}  # the job default (native/toidx) exists only after checkout
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, $env:RUNNER_TOOL_CACHE
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:

@@ -44,7 +44,7 @@ jobs:
       - name: Exclude the workspace and temp dir from Defender
         continue-on-error: true
         shell: pwsh
-        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, $env:RUNNER_TOOL_CACHE
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
