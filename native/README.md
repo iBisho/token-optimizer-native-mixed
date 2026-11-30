@@ -326,7 +326,7 @@ No binary is committed. `native_index.binary()` uses, in order:
 
 When 3 is missing, the plugin starts `scripts/toidx_fetch.py` detached and
 keeps running its Python paths. The fetcher downloads
-`https://github.com/iBisho/token-optimizer-native-mixed/releases/download/<tag>/<asset>`
+`https://github.com/vbassov/token-optimizer-native-mixed/releases/download/<tag>/<asset>`
 and installs it only if its SHA-256 equals the one in the lock file; after a
 failure it waits a day before trying again.
 

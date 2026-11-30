@@ -3,7 +3,7 @@
   "name": "token-optimizer-native-mixed",
   "owner": {
     "name": "Bisho",
-    "email": "iBisho@users.noreply.github.com"
+    "email": "37049432+vbassov@users.noreply.github.com"
   },
   "metadata": {
     "description": "Token Optimizer for Claude Code with native (Go) transcript scanning"
@@ -16,10 +16,10 @@
       "version": "5.13.76",
       "author": {
         "name": "Alex Greenshpun (original), Bisho (native fork)",
-        "url": "https://github.com/iBisho/token-optimizer-native-mixed"
+        "url": "https://github.com/vbassov/token-optimizer-native-mixed"
       },
-      "homepage": "https://github.com/iBisho/token-optimizer-native-mixed",
-      "repository": "https://github.com/iBisho/token-optimizer-native-mixed",
+      "homepage": "https://github.com/vbassov/token-optimizer-native-mixed",
+      "repository": "https://github.com/vbassov/token-optimizer-native-mixed",
       "license": "PolyForm-Noncommercial-1.0.0",
       "keywords": [
         "token",

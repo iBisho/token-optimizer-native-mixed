@@ -122,7 +122,7 @@ def _downloaded():
     return None
 
 
-_RELEASE_REPO = "iBisho/token-optimizer-native-mixed"
+_RELEASE_REPO = "vbassov/token-optimizer-native-mixed"
 
 
 def _local_binary():

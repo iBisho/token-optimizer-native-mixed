@@ -1,4 +1,4 @@
-module github.com/iBisho/token-optimizer-native-mixed/native/toidx
+module github.com/vbassov/token-optimizer-native-mixed/native/toidx
 
 go 1.27
 

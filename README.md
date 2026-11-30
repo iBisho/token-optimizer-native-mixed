@@ -98,7 +98,7 @@ It comes with the plugin, nothing extra to install. [Everything the bar does](#d
 In Claude Code (CLI or desktop app), on Windows, with Python 3.12+ on your PATH:
 
 ```
-/plugin marketplace add iBisho/token-optimizer-native-mixed
+/plugin marketplace add vbassov/token-optimizer-native-mixed
 /plugin install token-optimizer@token-optimizer-native-mixed
 ```
 
