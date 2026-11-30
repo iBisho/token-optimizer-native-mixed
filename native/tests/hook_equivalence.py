@@ -149,10 +149,12 @@ def posttool_payloads():
             "posttool-native"),
         one("grep 30k", {"tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": "toolu_g",
                          "tool_input": {"pattern": "compute"},
-                         "tool_response": {"mode": "content", "content": grep_30k, "numLines": 460}}, "fast"),
+                         "tool_response": {"mode": "content", "content": grep_30k, "numLines": 460}},
+            "posttool-native"),
         one("grep 300k", {"tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": "toolu_g",
                           "tool_input": {"pattern": "compute"},
-                          "tool_response": {"mode": "content", "content": grep_300k, "numLines": 4600}}, "fast"),
+                          "tool_response": {"mode": "content", "content": grep_300k, "numLines": 4600}},
+            "posttool-native"),
         one("glob small", {"tool_name": "Glob", "session_id": "eq-sess", "tool_use_id": "toolu_gl",
                            "tool_input": {"pattern": "*.py"}, "tool_response": {"filenames": ["a.py", "b.py"]}},
             "posttool-native"),
@@ -195,7 +197,57 @@ def posttool_payloads():
                                  "tool_response": "Ошибка: файл не найден, 错误：失败 ✓"}, "posttool-native"),
         one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
-    ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq)
+    ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq) + builtin_payloads(one, seq)
+
+
+def builtin_grep_content():
+    """Multi-file Grep content the builtin compressor shortens (also written
+    to the shared transcript as a result the host kept in full)."""
+    return "\n".join(f"src/components/very_long_directory_name/module_{f:02d}/file_with_a_long_name.py:{k + 1}:"
+                     f"    value = compute_something(argument_{k})" for f in range(30) for k in range(2))
+
+
+def builtin_payloads(one, seq):
+    """Grep/Glob results of 4096+ chars: archived, then replaced through
+    builtin_tool_compress (content, count and files_with_matches modes, Glob),
+    with the passthrough cases, the version gate, the opt-out env, the
+    savings row and archive_verify's pending row, and the session self-disable
+    after the transcript shows the host kept a replacement in full."""
+    transcript = str(SHARED["transcript"])
+    content = builtin_grep_content()
+
+    def grep(tuid, response, tool_input=None, **extra):
+        return dict({"hook_event_name": "PostToolUse", "tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": tuid,
+                     "transcript_path": transcript, "tool_input": tool_input or {"pattern": "compute"},
+                     "tool_response": response}, **extra)
+
+    multi = {"mode": "content", "numFiles": 30, "filenames": [], "content": content, "numLines": 60, "numMatches": 60}
+    long_lines = "\n".join(f"lib/pkg_{f}/mod.py:{k}:    " + "token_" * 40 + ("api_key=AKIAIOSFODNN7EXAMPLE" if f == 3 else "")
+                           for f in range(12) for k in range(3))
+    counts = "\n".join(f"src/pkg_{i % 3}/deeply/nested/module_name_{i:03d}.py:{i % 7 + 1}" for i in range(300))
+    names = [f"/repo/src/components/feature_{i % 4}/Component{i:03d}.tsx" for i in range(200)]
+    single = "\n".join(f"src/only/file.py:{i}:    value = compute_something(argument_{i})" + " pad" * 10 for i in range(80))
+    glob = {"filenames": names, "durationMs": 12, "numFiles": 200, "truncated": False}
+    return [
+        one("grep builtin content", grep("toolu_eq_b1", multi), "posttool-native"),
+        one("grep builtin long lines and a credential", grep("toolu_eq_b2", dict(multi, content=long_lines, numFiles=12,
+                                                                                    numMatches=36)), "posttool-native"),
+        one("grep builtin count", grep("toolu_eq_b3", {"mode": "count", "numFiles": 300, "filenames": [],
+                                                       "content": counts, "numMatches": 1200}), "posttool-native"),
+        one("grep builtin files_with_matches", grep("toolu_eq_b4", {"mode": "files_with_matches", "filenames": names,
+                                                                    "numFiles": 200}), "posttool-native"),
+        one("grep builtin with -C", grep("toolu_eq_b5", multi, {"pattern": "compute", "-C": 2}), "posttool-native"),
+        one("grep builtin single file", grep("toolu_eq_b6", dict(multi, content=single, numFiles=1)), "posttool-native"),
+        one("glob builtin", dict(grep("toolu_eq_b7", glob, {"pattern": "**/*.tsx"}), tool_name="Glob"), "posttool-native"),
+        one("glob builtin truncated with a total", dict(grep("toolu_eq_b8", dict(glob, truncated=True, totalMatches=500),
+                                                             {"pattern": "**/*.tsx"}), tool_name="Glob"), "posttool-native"),
+        one("grep builtin, old Claude Code", grep("toolu_eq_b9", multi), "posttool-native",
+            env={"CLAUDE_CODE_VERSION": "2.0.5"}),
+        one("grep builtin, no updatedToolOutput", grep("toolu_eq_b10", multi), "posttool-native",
+            env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
+        seq("grep builtin, host kept the replacement in full", [grep("toolu_eq_gfull", multi), grep("toolu_eq_g2", multi),
+                                                                 grep("toolu_eq_g3", multi)], "posttool-native"),
+    ]
 
 
 def bash_gate_payloads(one, seq):
@@ -819,7 +871,11 @@ def posttool_checks(toidx, base, root, clean, out, trace):
     (work / "edited.py").write_text("x = 1\n", encoding="utf-8")
     (work / "big.py").write_text("".join(f"value_{i} = {i}  # padding padding padding\n" for i in range(1500)),
                                  encoding="utf-8")
-    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py")
+    transcript = work / "transcript.jsonl"
+    transcript.write_text(json.dumps({"message": {"content": [{"type": "tool_result", "tool_use_id": "toolu_eq_gfull",
+                                                               "content": builtin_grep_content()}]}}) + "\n",
+                          encoding="utf-8")
+    SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py", transcript=transcript)
     payloads = posttool_payloads()
     # Warm the bytecode of the real runner and its handlers once.
     both(root, payloads[7][1][0], None)

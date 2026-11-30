@@ -197,12 +197,13 @@ type ptArchiveJob struct {
 	agentWould     int64
 	cleanupEvery   int64
 	roots          []string
+	builtin        *ptBuiltinJob // Grep/Glob: maybe_emit_builtin_replacement (pt_builtin.go)
 }
 
 // ptArchiveBigPlan plans archive_result for text of 4096+ characters.
 // job=nil with ok=true: archive_result returns without writing.
 func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptArchiveJob, bool) {
-	if strings.Contains(tool, "__") || tool == "Grep" || tool == "Glob" {
+	if strings.Contains(tool, "__") {
 		return nil, false
 	}
 	tuidV, sidV := in["tool_use_id"], in["session_id"]
@@ -333,6 +334,13 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	}
 	job.preview = preview
 	job.insertRow = true
+	if tool == "Grep" || tool == "Glob" {
+		bj, ok := ptPlanBuiltin(snap, in, tool, key, tuid, sid, charCount)
+		if !ok {
+			return nil, false
+		}
+		job.builtin = bj
+	}
 	return job, true
 }
 
@@ -377,25 +385,26 @@ func ptTextNewline() string {
 	return "\n"
 }
 
-func (j *ptArchiveJob) run(r *ptRun) {
+// run writes the archive; it returns the builtin replacement envelope ("" = none).
+func (j *ptArchiveJob) run(r *ptRun) string {
 	if j == nil {
-		return
+		return ""
 	}
 	r.redactStatus()
 	archiveDir := filepath.Join(r.snap, "tool-archive", j.sid)
 	// _ensure_private_archive_dir
 	if st, err := os.Lstat(archiveDir); err == nil && (st.Mode()&os.ModeSymlink != 0 || !st.IsDir()) {
-		return
+		return ""
 	}
 	if err := pyMkdir(archiveDir, 0o700); err != nil {
-		return
+		return ""
 	}
 	if err := os.Chmod(archiveDir, 0o700); err != nil {
-		return
+		return ""
 	}
 	lock := newPtLease(filepath.Join(r.snap, "tool-archive", ".locks", j.sid+".lease"), 0.075, false)
 	if !lock.acquire() {
-		return
+		return ""
 	}
 	ok := func() bool {
 		defer lock.release()
@@ -444,9 +453,12 @@ func (j *ptArchiveJob) run(r *ptRun) {
 		return true
 	}()
 	if !ok {
-		return
+		return ""
 	}
 	j.cleanupIfDue(r)
+	// archive_entry_exists after the retention pass.
+	est, err := os.Lstat(filepath.Join(archiveDir, j.key+".json"))
+	entryExists := err == nil && est.Mode().IsRegular()
 	if j.agentOrig > 0 {
 		ptLogCompressionEvent(r.snap, ptCompressionEvent{feature: "agent_result_skeleton", sessionID: j.sid,
 			commandPattern: "agent", tier: "opportunity", detail: "would-be head+tail; harm_proxy=39.1%",
@@ -455,12 +467,16 @@ func (j *ptArchiveJob) run(r *ptRun) {
 	if j.insertRow {
 		index, idxTrunc := ptBoundIndex(j.safeResponse)
 		s := newPtStore(r.snap, j.sid)
-		defer s.close()
 		_ = s.enqueue(pyObj{{"kind", "tool_output"}, {"values", []any{
 			j.key, j.tool, j.toolType, j.commandOrPath, j.outputHash, j.charCount, j.tokenEst, j.preview,
 			ptNow(), j.sourceFile, j.language, "PostToolUse", index, 0, idxTrunc,
 		}}})
+		s.close()
 	}
+	if !entryExists {
+		return ""
+	}
+	return j.builtin.run(r)
 }
 
 // cleanupIfDue is _cleanup_archives_if_due.

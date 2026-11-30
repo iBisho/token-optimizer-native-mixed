@@ -192,7 +192,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 		p.handlers = append(p.handlers, ptHandler{"bash_compress_hook", ptEntryBudgetFor(ptEntryBudget), bash.run})
 	}
 	if has("Bash", "PowerShell", "Read", "Glob", "Grep", "Agent", "mcp__") {
-		p.handlers = append(p.handlers, ptHandler{"archive_result", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { archive.run(r); return "" }})
+		p.handlers = append(p.handlers, ptHandler{"archive_result", ptEntryBudgetFor(ptEntryBudget), archive.run})
 	}
 	if has("Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__") {
 		p.handlers = append(p.handlers, ptHandler{"context_intel", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { intel.run(r); return "" }})
@@ -307,6 +307,7 @@ func ptNative(data []byte, now time.Time) bool {
 	if !ok {
 		return false
 	}
+	ptRawPayload = data
 	p := ptPlanPostTool(in, now)
 	if p == nil {
 		return false
