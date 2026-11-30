@@ -763,6 +763,7 @@ def dump_state(home):
     iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
     ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
     state = {"files": [], "db": {}}
+    _settle(home)
     for p in sorted(home.rglob("*")):
         rel = p.relative_to(home).as_posix()
         if rel.startswith(".cache") or p.is_dir() or rel.endswith(("-wal", "-shm", ".guard")):
@@ -780,7 +781,7 @@ def dump_state(home):
         elif p.suffix != ".db":
             state["files"].append((name, p.stat().st_size))
     for db in sorted(home.rglob("*.db")):
-        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
+        conn, copy_dir = _dump_connect(db)
         try:
             tables = conn.execute("SELECT name, sql FROM sqlite_master WHERE type IN ('table', 'index', 'trigger')"
                                   " ORDER BY name").fetchall()
@@ -816,7 +817,39 @@ def dump_state(home):
             state["db"][re.sub(r"fallback-[0-9a-f]{12}", "fallback-<id>", db.relative_to(home).as_posix())] = out
         finally:
             conn.close()
+            if copy_dir is not None:
+                shutil.rmtree(copy_dir, ignore_errors=True)
     return state
+
+
+def _settle(home, timeout=3.0):
+    """Wait for SQLite work a hook process may still be finishing (a hot
+    rollback journal under home) before the state is read."""
+    stop = time.time() + timeout
+    while time.time() < stop and any(home.rglob("*-journal")):
+        time.sleep(0.05)
+
+
+def _dump_connect(db):
+    """A read-only connection that can read db now: retried while another
+    process holds it mid-write (a read-only open cannot run recovery), else a
+    read-write copy of the database and its journal/WAL files, where recovery
+    runs on the copy. Returns (conn, copy_dir or None)."""
+    import sqlite3
+    for _attempt in range(40):
+        conn = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+            return conn, None
+        except sqlite3.OperationalError:
+            conn.close()
+            time.sleep(0.05)
+    copy_dir = Path(tempfile.mkdtemp())
+    for suffix in ("", "-wal", "-journal"):
+        src = Path(str(db) + suffix)
+        if src.exists():
+            shutil.copy2(src, copy_dir / (db.name + suffix))
+    return sqlite3.connect(copy_dir / db.name), copy_dir
 
 
 WORK_MTIME_NS = 1_700_000_000 * 10**9  # fixed, so rows that record a file's mtime replay anywhere
