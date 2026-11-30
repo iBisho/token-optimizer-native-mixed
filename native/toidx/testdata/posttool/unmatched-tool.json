@@ -1,0 +1,30 @@
+{
+ "name": "unmatched tool",
+ "expected_path": "posttool",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": \"WebFetch\", \"session_id\": \"eq-sess\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}

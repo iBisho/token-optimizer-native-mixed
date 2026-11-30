@@ -1,0 +1,476 @@
+{
+ "name": "mcp tripwire demotes (shadow)",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": \"mcp__srv__noisy\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_mc\", \"transcript_path\": \"<work:json>\\\\transcript.jsonl\", \"tool_input\": {\"q\": \"x\"}, \"tool_response\": [{\"type\": \"text\", \"text\": \"# Guide\\n\\n## Section 0\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 1\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 2\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 3\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 4\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 5\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 6\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 7\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 8\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 9\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 10\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 11\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 12\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 13\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 14\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 15\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 16\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 17\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 18\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 19\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 20\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 21\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 22\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 23\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 24\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 25\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 26\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 27\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 28\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 29\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 30\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 31\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 32\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 33\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 34\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 35\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 36\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 37\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 38\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 39\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n\"}]}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/trends.db",
+   "age": 0,
+   "kind": "db",
+   "journal_mode": "delete",
+   "sql": "BEGIN TRANSACTION;\nCREATE TABLE mcp_archive_net_observations (tool TEXT NOT NULL, session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(session, archive_id));\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o0',1.796012644227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o1',1.796012643227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o2',1.796012642227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o3',1.796012641227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o4',1.796012640227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o5',1.796012639227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o6',1.796012638227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o7',1.796012637227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o8',1.796012636227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o9',1.796012635227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o10',1.796012634227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o11',1.796012633227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o12',1.796012632227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o13',1.796012631227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o14',1.796012630227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o15',1.796012629227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o16',1.796012628227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o17',1.796012627227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o18',1.796012626227347851e+09,0);\nINSERT INTO \"mcp_archive_net_observations\" VALUES('mcp__srv__noisy','eq-sess','toolu_o19',1.796012625227347851e+09,0);\nCREATE TABLE savings_events (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, event_type TEXT NOT NULL, tokens_saved INTEGER NOT NULL DEFAULT 0, cost_saved_usd REAL NOT NULL DEFAULT 0.0, session_id TEXT, detail TEXT);\nDELETE FROM \"sqlite_sequence\";\nCOMMIT;"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedMCPToolOutput\": \"# Guide\\n\\n## Section 0\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 1\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 2\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 3\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 4\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 5\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text fo\\n\\n[Outline]\\n# Guide\\n## Section 0\\n## Section 1\\n## Section 2\\n## Section 3\\n## Section 4\\n## Section 5\\n## Section 6\\n## Section 7\\n## Section 8\\n## Section 9\\n## Section 10\\n## Section 11\\n## Section 12\\n## Section 13\\n## Section 14\\n## Section 15\\n## Section 16\\n## Section 17\\n## Section 18\\n## Section 19\\n## Section 20\\n## Section 21\\n## Section 22\\n## Section 23\\n## Section 24\\n## Section 25\\n## Section 26\\n## Section 27\\n## Section 28\\n## Section 29\\n## Section 30\\n## Section 31\\n## Section 32\\n## Section 33\\n## Section 34\\n## Section 35\\n## Section 36\\n## Section 37\\n## Section 38\\n## Section 39\\n\\n[... middle omitted ...]\\n\\nection. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 38\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 39\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n\\n\\n[Full result archived (14,119 chars) \\u2014 saved to disk, not lost.\\nDo NOT call mcp__srv__noisy again to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand toolu_mc\\n]\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/.archive-cleanup.last",
+    0
+   ],
+   [
+    "snap/.archive-cleanup.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"mcp__srv__noisy\", \"tool_use_id\": \"toolu_mc\", \"args_hash\": \"f8b9dd75780b3af9\", \"chars\": 14119, \"original_chars\": 14119, \"tokens_est\": 4278, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\r\n"
+   ],
+   [
+    "snap/tool-archive/eq-sess/toolu_mc.json",
+    "{\"tool_name\": \"mcp__srv__noisy\", \"tool_use_id\": \"toolu_mc\", \"args_hash\": \"f8b9dd75780b3af9\", \"chars\": 14119, \"original_chars\": 14119, \"tokens_est\": 4278, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\", \"response\": \"# Guide\\n\\n## Section 0\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 1\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 2\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 3\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 4\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 5\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 6\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 7\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 8\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 9\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 10\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 11\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 12\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 13\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 14\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 15\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 16\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 17\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 18\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 19\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 20\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 21\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 22\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 23\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 24\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 25\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 26\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 27\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 28\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 29\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 30\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 31\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 32\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 33\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 34\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 35\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 36\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 37\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 38\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n## Section 39\\n\\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \\n\\n\"}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "mcp__srv__noisy",
+       "mcp",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": [
+      [
+       "toolu_mc",
+       "mcp__srv__noisy",
+       "mcp",
+       "mcp__srv__noisy",
+       "762d0ff438b496d4",
+       14119,
+       4278,
+       "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for",
+       "<ts>",
+       null,
+       null,
+       "PostToolUse",
+       "# Guide\n\n## Section 0\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 1\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 2\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 3\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 4\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 5\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 6\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 7\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 8\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 9\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 10\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 11\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 12\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 13\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 14\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 15\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 16\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 17\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 18\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 19\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 20\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 21\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 22\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 23\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 24\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 25\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 26\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 27\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 28\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 29\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 30\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 31\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 32\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 33\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 34\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 35\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 36\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 37\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 38\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n## Section 39\n\nBody text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. Body text for this section. \n\n",
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "archive_verifications",
+      "CREATE TABLE archive_verifications (tool_use_id TEXT, session_id TEXT, event_id INTEGER, tool_name TEXT, original_chars INTEGER, pointer_chars INTEGER, transcript_path TEXT, logged_at TEXT, verdict TEXT, checked_at TEXT, PRIMARY KEY(session_id, tool_use_id))"
+     ],
+     [
+      "mcp_archive_expand_calls",
+      "CREATE TABLE mcp_archive_expand_calls (session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL)"
+     ],
+     [
+      "mcp_archive_expand_calls_lookup",
+      "CREATE INDEX mcp_archive_expand_calls_lookup ON mcp_archive_expand_calls(session, archive_id, created)"
+     ],
+     [
+      "mcp_archive_net_demotions",
+      "CREATE TABLE mcp_archive_net_demotions (tool TEXT PRIMARY KEY, created REAL NOT NULL, samples INTEGER NOT NULL, archived INTEGER NOT NULL, reexpanded INTEGER NOT NULL, overhead INTEGER NOT NULL)"
+     ],
+     [
+      "mcp_archive_net_observations",
+      "CREATE TABLE mcp_archive_net_observations (tool TEXT NOT NULL, session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(session, archive_id))"
+     ],
+     [
+      "mcp_archive_net_observations_tool_time",
+      "CREATE INDEX mcp_archive_net_observations_tool_time ON mcp_archive_net_observations(tool, created DESC)"
+     ],
+     [
+      "savings_events",
+      "CREATE TABLE savings_events (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, event_type TEXT NOT NULL, tokens_saved INTEGER NOT NULL DEFAULT 0, cost_saved_usd REAL NOT NULL DEFAULT 0.0, session_id TEXT, detail TEXT, origin TEXT)"
+     ],
+     [
+      "sqlite_autoindex_archive_verifications_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_mcp_archive_net_demotions_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_mcp_archive_net_observations_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "archive_verifications": [
+      [
+       "toolu_mc",
+       "eq-sess",
+       1,
+       "mcp__srv__noisy",
+       14119,
+       3793,
+       "<work>\\transcript.jsonl",
+       "<iso>",
+       null,
+       null
+      ]
+     ],
+     "mcp_archive_expand_calls": [],
+     "mcp_archive_net_demotions": [
+      [
+       "mcp__srv__noisy",
+       "<ts>",
+       20,
+       0,
+       0,
+       0
+      ]
+     ],
+     "mcp_archive_net_observations": [
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o0",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o1",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o2",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o3",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o4",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o5",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o6",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o7",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o8",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o9",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o10",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o11",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o12",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o13",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o14",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o15",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o16",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o17",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o18",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_o19",
+       "<ts>",
+       0
+      ],
+      [
+       "mcp__srv__noisy",
+       "eq-sess",
+       "toolu_mc",
+       "<ts>",
+       3129
+      ]
+     ],
+     "savings_events": [
+      [
+       1,
+       "<ts>",
+       "tool_archive",
+       3129,
+       0.009387,
+       "eq-sess",
+       "replaced mcp__srv__noisy (14,119 chars -> 3,793 chars)",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

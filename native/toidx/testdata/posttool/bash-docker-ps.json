@@ -1,0 +1,273 @@
+{
+ "name": "bash docker ps",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"docker ps\"}, \"tool_response\": {\"stdout\": \"CONTAINER ID   IMAGE          COMMAND   STATUS   NAMES\\n000000000000   app:0   \\\"run\\\"     Up       svc_0\\n000000000001   app:1   \\\"run\\\"     Up       svc_1\\n000000000002   app:2   \\\"run\\\"     Up       svc_2\\n000000000003   app:3   \\\"run\\\"     Up       svc_3\\n000000000004   app:4   \\\"run\\\"     Up       svc_4\\n000000000005   app:5   \\\"run\\\"     Up       svc_5\\n000000000006   app:6   \\\"run\\\"     Up       svc_6\\n000000000007   app:7   \\\"run\\\"     Up       svc_7\\n000000000008   app:8   \\\"run\\\"     Up       svc_8\\n000000000009   app:9   \\\"run\\\"     Up       svc_9\\n00000000000a   app:10   \\\"run\\\"     Up       svc_10\\n00000000000b   app:11   \\\"run\\\"     Up       svc_11\\n00000000000c   app:12   \\\"run\\\"     Up       svc_12\\n00000000000d   app:13   \\\"run\\\"     Up       svc_13\\n00000000000e   app:14   \\\"run\\\"     Up       svc_14\\n00000000000f   app:15   \\\"run\\\"     Up       svc_15\\n000000000010   app:16   \\\"run\\\"     Up       svc_16\\n000000000011   app:17   \\\"run\\\"     Up       svc_17\\n000000000012   app:18   \\\"run\\\"     Up       svc_18\\n000000000013   app:19   \\\"run\\\"     Up       svc_19\\n000000000014   app:20   \\\"run\\\"     Up       svc_20\\n000000000015   app:21   \\\"run\\\"     Up       svc_21\\n000000000016   app:22   \\\"run\\\"     Up       svc_22\\n000000000017   app:23   \\\"run\\\"     Up       svc_23\\n000000000018   app:24   \\\"run\\\"     Up       svc_24\\n000000000019   app:25   \\\"run\\\"     Up       svc_25\\n00000000001a   app:26   \\\"run\\\"     Up       svc_26\\n00000000001b   app:27   \\\"run\\\"     Up       svc_27\\n00000000001c   app:28   \\\"run\\\"     Up       svc_28\\n00000000001d   app:29   \\\"run\\\"     Up       svc_29\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"CONTAINER ID   IMAGE          COMMAND   STATUS   NAMES\\n000000000000   app:0   \\\"run\\\"     Up       svc_0\\n000000000001   app:1   \\\"run\\\"     Up       svc_1\\n000000000002   app:2   \\\"run\\\"     Up       svc_2\\n000000000003   app:3   \\\"run\\\"     Up       svc_3\\n000000000004   app:4   \\\"run\\\"     Up       svc_4\\n000000000005   app:5   \\\"run\\\"     Up       svc_5\\n000000000006   app:6   \\\"run\\\"     Up       svc_6\\n000000000007   app:7   \\\"run\\\"     Up       svc_7\\n000000000008   app:8   \\\"run\\\"     Up       svc_8\\n000000000009   app:9   \\\"run\\\"     Up       svc_9\\n... plus 20 more entries (names only; a name not listed is not present): svc_10, svc_11, svc_12, svc_13, svc_14, svc_15, svc_16, svc_17, svc_18, svc_19, svc_20, svc_21, svc_22, svc_23, svc_24, svc_25, svc_26, svc_27, svc_28, svc_29\\n... 20 lines omitted (lines 12-31) ...\\n\\n[Full result archived (1,535 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand bfef07796dbb1c06\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/bfef07796dbb1c06.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"bfef07796dbb1c06\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 1535, \"original_chars\": 1535, \"tokens_est\": 465, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\", \"response\": \"CONTAINER ID   IMAGE          COMMAND   STATUS   NAMES\\n000000000000   app:0   \\\"run\\\"     Up       svc_0\\n000000000001   app:1   \\\"run\\\"     Up       svc_1\\n000000000002   app:2   \\\"run\\\"     Up       svc_2\\n000000000003   app:3   \\\"run\\\"     Up       svc_3\\n000000000004   app:4   \\\"run\\\"     Up       svc_4\\n000000000005   app:5   \\\"run\\\"     Up       svc_5\\n000000000006   app:6   \\\"run\\\"     Up       svc_6\\n000000000007   app:7   \\\"run\\\"     Up       svc_7\\n000000000008   app:8   \\\"run\\\"     Up       svc_8\\n000000000009   app:9   \\\"run\\\"     Up       svc_9\\n00000000000a   app:10   \\\"run\\\"     Up       svc_10\\n00000000000b   app:11   \\\"run\\\"     Up       svc_11\\n00000000000c   app:12   \\\"run\\\"     Up       svc_12\\n00000000000d   app:13   \\\"run\\\"     Up       svc_13\\n00000000000e   app:14   \\\"run\\\"     Up       svc_14\\n00000000000f   app:15   \\\"run\\\"     Up       svc_15\\n000000000010   app:16   \\\"run\\\"     Up       svc_16\\n000000000011   app:17   \\\"run\\\"     Up       svc_17\\n000000000012   app:18   \\\"run\\\"     Up       svc_18\\n000000000013   app:19   \\\"run\\\"     Up       svc_19\\n000000000014   app:20   \\\"run\\\"     Up       svc_20\\n000000000015   app:21   \\\"run\\\"     Up       svc_21\\n000000000016   app:22   \\\"run\\\"     Up       svc_22\\n000000000017   app:23   \\\"run\\\"     Up       svc_23\\n000000000018   app:24   \\\"run\\\"     Up       svc_24\\n000000000019   app:25   \\\"run\\\"     Up       svc_25\\n00000000001a   app:26   \\\"run\\\"     Up       svc_26\\n00000000001b   app:27   \\\"run\\\"     Up       svc_27\\n00000000001c   app:28   \\\"run\\\"     Up       svc_28\\n00000000001d   app:29   \\\"run\\\"     Up       svc_29\\n\"}"
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"bfef07796dbb1c06\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 1535, \"original_chars\": 1535, \"tokens_est\": 465, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\"}\r\n"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Bash",
+       "bash_infra",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [
+      [
+       "3fe570f4395819898decbc3e8a55e0597bf7edf491d61fbc74b4138faa9e99bd",
+       "docker ps",
+       "85d0c5efcb1ec095241627f84c3f446d0cb24715e94b500584f9b79e602bc13a",
+       1,
+       null,
+       "<ts>",
+       0,
+       null,
+       0,
+       null
+      ]
+     ],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": []
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "bash_coverage",
+      "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
+     ],
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "idx_bash_coverage_ts",
+      "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "bash_coverage": [
+      [
+       1,
+       "<ts>",
+       null,
+       "compressed",
+       "read_only",
+       "list",
+       466,
+       131
+      ]
+     ],
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "bash_compress_pipeline",
+       "docker ps",
+       466,
+       335,
+       0.2811,
+       1,
+       1,
+       null,
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

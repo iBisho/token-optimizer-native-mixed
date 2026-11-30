@@ -1,0 +1,281 @@
+{
+ "name": "grep builtin files_with_matches",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Grep\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_b4\", \"transcript_path\": \"<work:json>\\\\transcript.jsonl\", \"tool_input\": {\"pattern\": \"compute\"}, \"tool_response\": {\"mode\": \"files_with_matches\", \"filenames\": [\"/repo/src/components/feature_0/Component000.tsx\", \"/repo/src/components/feature_1/Component001.tsx\", \"/repo/src/components/feature_2/Component002.tsx\", \"/repo/src/components/feature_3/Component003.tsx\", \"/repo/src/components/feature_0/Component004.tsx\", \"/repo/src/components/feature_1/Component005.tsx\", \"/repo/src/components/feature_2/Component006.tsx\", \"/repo/src/components/feature_3/Component007.tsx\", \"/repo/src/components/feature_0/Component008.tsx\", \"/repo/src/components/feature_1/Component009.tsx\", \"/repo/src/components/feature_2/Component010.tsx\", \"/repo/src/components/feature_3/Component011.tsx\", \"/repo/src/components/feature_0/Component012.tsx\", \"/repo/src/components/feature_1/Component013.tsx\", \"/repo/src/components/feature_2/Component014.tsx\", \"/repo/src/components/feature_3/Component015.tsx\", \"/repo/src/components/feature_0/Component016.tsx\", \"/repo/src/components/feature_1/Component017.tsx\", \"/repo/src/components/feature_2/Component018.tsx\", \"/repo/src/components/feature_3/Component019.tsx\", \"/repo/src/components/feature_0/Component020.tsx\", \"/repo/src/components/feature_1/Component021.tsx\", \"/repo/src/components/feature_2/Component022.tsx\", \"/repo/src/components/feature_3/Component023.tsx\", \"/repo/src/components/feature_0/Component024.tsx\", \"/repo/src/components/feature_1/Component025.tsx\", \"/repo/src/components/feature_2/Component026.tsx\", \"/repo/src/components/feature_3/Component027.tsx\", \"/repo/src/components/feature_0/Component028.tsx\", \"/repo/src/components/feature_1/Component029.tsx\", \"/repo/src/components/feature_2/Component030.tsx\", \"/repo/src/components/feature_3/Component031.tsx\", \"/repo/src/components/feature_0/Component032.tsx\", \"/repo/src/components/feature_1/Component033.tsx\", \"/repo/src/components/feature_2/Component034.tsx\", \"/repo/src/components/feature_3/Component035.tsx\", \"/repo/src/components/feature_0/Component036.tsx\", \"/repo/src/components/feature_1/Component037.tsx\", \"/repo/src/components/feature_2/Component038.tsx\", \"/repo/src/components/feature_3/Component039.tsx\", \"/repo/src/components/feature_0/Component040.tsx\", \"/repo/src/components/feature_1/Component041.tsx\", \"/repo/src/components/feature_2/Component042.tsx\", \"/repo/src/components/feature_3/Component043.tsx\", \"/repo/src/components/feature_0/Component044.tsx\", \"/repo/src/components/feature_1/Component045.tsx\", \"/repo/src/components/feature_2/Component046.tsx\", \"/repo/src/components/feature_3/Component047.tsx\", \"/repo/src/components/feature_0/Component048.tsx\", \"/repo/src/components/feature_1/Component049.tsx\", \"/repo/src/components/feature_2/Component050.tsx\", \"/repo/src/components/feature_3/Component051.tsx\", \"/repo/src/components/feature_0/Component052.tsx\", \"/repo/src/components/feature_1/Component053.tsx\", \"/repo/src/components/feature_2/Component054.tsx\", \"/repo/src/components/feature_3/Component055.tsx\", \"/repo/src/components/feature_0/Component056.tsx\", \"/repo/src/components/feature_1/Component057.tsx\", \"/repo/src/components/feature_2/Component058.tsx\", \"/repo/src/components/feature_3/Component059.tsx\", \"/repo/src/components/feature_0/Component060.tsx\", \"/repo/src/components/feature_1/Component061.tsx\", \"/repo/src/components/feature_2/Component062.tsx\", \"/repo/src/components/feature_3/Component063.tsx\", \"/repo/src/components/feature_0/Component064.tsx\", \"/repo/src/components/feature_1/Component065.tsx\", \"/repo/src/components/feature_2/Component066.tsx\", \"/repo/src/components/feature_3/Component067.tsx\", \"/repo/src/components/feature_0/Component068.tsx\", \"/repo/src/components/feature_1/Component069.tsx\", \"/repo/src/components/feature_2/Component070.tsx\", \"/repo/src/components/feature_3/Component071.tsx\", \"/repo/src/components/feature_0/Component072.tsx\", \"/repo/src/components/feature_1/Component073.tsx\", \"/repo/src/components/feature_2/Component074.tsx\", \"/repo/src/components/feature_3/Component075.tsx\", \"/repo/src/components/feature_0/Component076.tsx\", \"/repo/src/components/feature_1/Component077.tsx\", \"/repo/src/components/feature_2/Component078.tsx\", \"/repo/src/components/feature_3/Component079.tsx\", \"/repo/src/components/feature_0/Component080.tsx\", \"/repo/src/components/feature_1/Component081.tsx\", \"/repo/src/components/feature_2/Component082.tsx\", \"/repo/src/components/feature_3/Component083.tsx\", \"/repo/src/components/feature_0/Component084.tsx\", \"/repo/src/components/feature_1/Component085.tsx\", \"/repo/src/components/feature_2/Component086.tsx\", \"/repo/src/components/feature_3/Component087.tsx\", \"/repo/src/components/feature_0/Component088.tsx\", \"/repo/src/components/feature_1/Component089.tsx\", \"/repo/src/components/feature_2/Component090.tsx\", \"/repo/src/components/feature_3/Component091.tsx\", \"/repo/src/components/feature_0/Component092.tsx\", \"/repo/src/components/feature_1/Component093.tsx\", \"/repo/src/components/feature_2/Component094.tsx\", \"/repo/src/components/feature_3/Component095.tsx\", \"/repo/src/components/feature_0/Component096.tsx\", \"/repo/src/components/feature_1/Component097.tsx\", \"/repo/src/components/feature_2/Component098.tsx\", \"/repo/src/components/feature_3/Component099.tsx\", \"/repo/src/components/feature_0/Component100.tsx\", \"/repo/src/components/feature_1/Component101.tsx\", \"/repo/src/components/feature_2/Component102.tsx\", \"/repo/src/components/feature_3/Component103.tsx\", \"/repo/src/components/feature_0/Component104.tsx\", \"/repo/src/components/feature_1/Component105.tsx\", \"/repo/src/components/feature_2/Component106.tsx\", \"/repo/src/components/feature_3/Component107.tsx\", \"/repo/src/components/feature_0/Component108.tsx\", \"/repo/src/components/feature_1/Component109.tsx\", \"/repo/src/components/feature_2/Component110.tsx\", \"/repo/src/components/feature_3/Component111.tsx\", \"/repo/src/components/feature_0/Component112.tsx\", \"/repo/src/components/feature_1/Component113.tsx\", \"/repo/src/components/feature_2/Component114.tsx\", \"/repo/src/components/feature_3/Component115.tsx\", \"/repo/src/components/feature_0/Component116.tsx\", \"/repo/src/components/feature_1/Component117.tsx\", \"/repo/src/components/feature_2/Component118.tsx\", \"/repo/src/components/feature_3/Component119.tsx\", \"/repo/src/components/feature_0/Component120.tsx\", \"/repo/src/components/feature_1/Component121.tsx\", \"/repo/src/components/feature_2/Component122.tsx\", \"/repo/src/components/feature_3/Component123.tsx\", \"/repo/src/components/feature_0/Component124.tsx\", \"/repo/src/components/feature_1/Component125.tsx\", \"/repo/src/components/feature_2/Component126.tsx\", \"/repo/src/components/feature_3/Component127.tsx\", \"/repo/src/components/feature_0/Component128.tsx\", \"/repo/src/components/feature_1/Component129.tsx\", \"/repo/src/components/feature_2/Component130.tsx\", \"/repo/src/components/feature_3/Component131.tsx\", \"/repo/src/components/feature_0/Component132.tsx\", \"/repo/src/components/feature_1/Component133.tsx\", \"/repo/src/components/feature_2/Component134.tsx\", \"/repo/src/components/feature_3/Component135.tsx\", \"/repo/src/components/feature_0/Component136.tsx\", \"/repo/src/components/feature_1/Component137.tsx\", \"/repo/src/components/feature_2/Component138.tsx\", \"/repo/src/components/feature_3/Component139.tsx\", \"/repo/src/components/feature_0/Component140.tsx\", \"/repo/src/components/feature_1/Component141.tsx\", \"/repo/src/components/feature_2/Component142.tsx\", \"/repo/src/components/feature_3/Component143.tsx\", \"/repo/src/components/feature_0/Component144.tsx\", \"/repo/src/components/feature_1/Component145.tsx\", \"/repo/src/components/feature_2/Component146.tsx\", \"/repo/src/components/feature_3/Component147.tsx\", \"/repo/src/components/feature_0/Component148.tsx\", \"/repo/src/components/feature_1/Component149.tsx\", \"/repo/src/components/feature_2/Component150.tsx\", \"/repo/src/components/feature_3/Component151.tsx\", \"/repo/src/components/feature_0/Component152.tsx\", \"/repo/src/components/feature_1/Component153.tsx\", \"/repo/src/components/feature_2/Component154.tsx\", \"/repo/src/components/feature_3/Component155.tsx\", \"/repo/src/components/feature_0/Component156.tsx\", \"/repo/src/components/feature_1/Component157.tsx\", \"/repo/src/components/feature_2/Component158.tsx\", \"/repo/src/components/feature_3/Component159.tsx\", \"/repo/src/components/feature_0/Component160.tsx\", \"/repo/src/components/feature_1/Component161.tsx\", \"/repo/src/components/feature_2/Component162.tsx\", \"/repo/src/components/feature_3/Component163.tsx\", \"/repo/src/components/feature_0/Component164.tsx\", \"/repo/src/components/feature_1/Component165.tsx\", \"/repo/src/components/feature_2/Component166.tsx\", \"/repo/src/components/feature_3/Component167.tsx\", \"/repo/src/components/feature_0/Component168.tsx\", \"/repo/src/components/feature_1/Component169.tsx\", \"/repo/src/components/feature_2/Component170.tsx\", \"/repo/src/components/feature_3/Component171.tsx\", \"/repo/src/components/feature_0/Component172.tsx\", \"/repo/src/components/feature_1/Component173.tsx\", \"/repo/src/components/feature_2/Component174.tsx\", \"/repo/src/components/feature_3/Component175.tsx\", \"/repo/src/components/feature_0/Component176.tsx\", \"/repo/src/components/feature_1/Component177.tsx\", \"/repo/src/components/feature_2/Component178.tsx\", \"/repo/src/components/feature_3/Component179.tsx\", \"/repo/src/components/feature_0/Component180.tsx\", \"/repo/src/components/feature_1/Component181.tsx\", \"/repo/src/components/feature_2/Component182.tsx\", \"/repo/src/components/feature_3/Component183.tsx\", \"/repo/src/components/feature_0/Component184.tsx\", \"/repo/src/components/feature_1/Component185.tsx\", \"/repo/src/components/feature_2/Component186.tsx\", \"/repo/src/components/feature_3/Component187.tsx\", \"/repo/src/components/feature_0/Component188.tsx\", \"/repo/src/components/feature_1/Component189.tsx\", \"/repo/src/components/feature_2/Component190.tsx\", \"/repo/src/components/feature_3/Component191.tsx\", \"/repo/src/components/feature_0/Component192.tsx\", \"/repo/src/components/feature_1/Component193.tsx\", \"/repo/src/components/feature_2/Component194.tsx\", \"/repo/src/components/feature_3/Component195.tsx\", \"/repo/src/components/feature_0/Component196.tsx\", \"/repo/src/components/feature_1/Component197.tsx\", \"/repo/src/components/feature_2/Component198.tsx\", \"/repo/src/components/feature_3/Component199.tsx\"], \"numFiles\": 200}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"mode\": \"files_with_matches\", \"filenames\": [\"[Grep files: 200 files across 4 dirs; all paths preserved]\", \"/repo/src/components/feature_0/ Component000.tsx, Component004.tsx, Component008.tsx, Component012.tsx, Component016.tsx, Component020.tsx, Component024.tsx, Component028.tsx, Component032.tsx, Component036.tsx, Component040.tsx, Component044.tsx, Component048.tsx, Component052.tsx, Component056.tsx, Component060.tsx, Component064.tsx, Component068.tsx, Component072.tsx, Component076.tsx, Component080.tsx, Component084.tsx, Component088.tsx, Component092.tsx, Component096.tsx, Component100.tsx, Component104.tsx, Component108.tsx, Component112.tsx, Component116.tsx, Component120.tsx, Component124.tsx, Component128.tsx, Component132.tsx, Component136.tsx, Component140.tsx, Component144.tsx, Component148.tsx, Component152.tsx, Component156.tsx, Component160.tsx, Component164.tsx, Component168.tsx, Component172.tsx, Component176.tsx, Component180.tsx, Component184.tsx, Component188.tsx, Component192.tsx, Component196.tsx\", \"/repo/src/components/feature_1/ Component001.tsx, Component005.tsx, Component009.tsx, Component013.tsx, Component017.tsx, Component021.tsx, Component025.tsx, Component029.tsx, Component033.tsx, Component037.tsx, Component041.tsx, Component045.tsx, Component049.tsx, Component053.tsx, Component057.tsx, Component061.tsx, Component065.tsx, Component069.tsx, Component073.tsx, Component077.tsx, Component081.tsx, Component085.tsx, Component089.tsx, Component093.tsx, Component097.tsx, Component101.tsx, Component105.tsx, Component109.tsx, Component113.tsx, Component117.tsx, Component121.tsx, Component125.tsx, Component129.tsx, Component133.tsx, Component137.tsx, Component141.tsx, Component145.tsx, Component149.tsx, Component153.tsx, Component157.tsx, Component161.tsx, Component165.tsx, Component169.tsx, Component173.tsx, Component177.tsx, Component181.tsx, Component185.tsx, Component189.tsx, Component193.tsx, Component197.tsx\", \"/repo/src/components/feature_2/ Component002.tsx, Component006.tsx, Component010.tsx, Component014.tsx, Component018.tsx, Component022.tsx, Component026.tsx, Component030.tsx, Component034.tsx, Component038.tsx, Component042.tsx, Component046.tsx, Component050.tsx, Component054.tsx, Component058.tsx, Component062.tsx, Component066.tsx, Component070.tsx, Component074.tsx, Component078.tsx, Component082.tsx, Component086.tsx, Component090.tsx, Component094.tsx, Component098.tsx, Component102.tsx, Component106.tsx, Component110.tsx, Component114.tsx, Component118.tsx, Component122.tsx, Component126.tsx, Component130.tsx, Component134.tsx, Component138.tsx, Component142.tsx, Component146.tsx, Component150.tsx, Component154.tsx, Component158.tsx, Component162.tsx, Component166.tsx, Component170.tsx, Component174.tsx, Component178.tsx, Component182.tsx, Component186.tsx, Component190.tsx, Component194.tsx, Component198.tsx\", \"/repo/src/components/feature_3/ Component003.tsx, Component007.tsx, Component011.tsx, Component015.tsx, Component019.tsx, Component023.tsx, Component027.tsx, Component031.tsx, Component035.tsx, Component039.tsx, Component043.tsx, Component047.tsx, Component051.tsx, Component055.tsx, Component059.tsx, Component063.tsx, Component067.tsx, Component071.tsx, Component075.tsx, Component079.tsx, Component083.tsx, Component087.tsx, Component091.tsx, Component095.tsx, Component099.tsx, Component103.tsx, Component107.tsx, Component111.tsx, Component115.tsx, Component119.tsx, Component123.tsx, Component127.tsx, Component131.tsx, Component135.tsx, Component139.tsx, Component143.tsx, Component147.tsx, Component151.tsx, Component155.tsx, Component159.tsx, Component163.tsx, Component167.tsx, Component171.tsx, Component175.tsx, Component179.tsx, Component183.tsx, Component187.tsx, Component191.tsx, Component195.tsx, Component199.tsx\", \"[Full result archived (10,262 chars) \\u2014 saved to disk, not lost.\\nTo view the full archived result, run in Bash:\\n    <measure> expand toolu_eq_b4\\n]\"], \"numFiles\": 200}}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/.archive-cleanup.last",
+    0
+   ],
+   [
+    "snap/.archive-cleanup.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Grep\", \"tool_use_id\": \"toolu_eq_b4\", \"args_hash\": null, \"chars\": 10262, \"original_chars\": 10262, \"tokens_est\": 3109, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\r\n"
+   ],
+   [
+    "snap/tool-archive/eq-sess/toolu_eq_b4.json",
+    "{\"tool_name\": \"Grep\", \"tool_use_id\": \"toolu_eq_b4\", \"args_hash\": null, \"chars\": 10262, \"original_chars\": 10262, \"tokens_est\": 3109, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\", \"response\": \"{\\\"filenames\\\": [\\\"/repo/src/components/feature_0/Component000.tsx\\\", \\\"/repo/src/components/feature_1/Component001.tsx\\\", \\\"/repo/src/components/feature_2/Component002.tsx\\\", \\\"/repo/src/components/feature_3/Component003.tsx\\\", \\\"/repo/src/components/feature_0/Component004.tsx\\\", \\\"/repo/src/components/feature_1/Component005.tsx\\\", \\\"/repo/src/components/feature_2/Component006.tsx\\\", \\\"/repo/src/components/feature_3/Component007.tsx\\\", \\\"/repo/src/components/feature_0/Component008.tsx\\\", \\\"/repo/src/components/feature_1/Component009.tsx\\\", \\\"/repo/src/components/feature_2/Component010.tsx\\\", \\\"/repo/src/components/feature_3/Component011.tsx\\\", \\\"/repo/src/components/feature_0/Component012.tsx\\\", \\\"/repo/src/components/feature_1/Component013.tsx\\\", \\\"/repo/src/components/feature_2/Component014.tsx\\\", \\\"/repo/src/components/feature_3/Component015.tsx\\\", \\\"/repo/src/components/feature_0/Component016.tsx\\\", \\\"/repo/src/components/feature_1/Component017.tsx\\\", \\\"/repo/src/components/feature_2/Component018.tsx\\\", \\\"/repo/src/components/feature_3/Component019.tsx\\\", \\\"/repo/src/components/feature_0/Component020.tsx\\\", \\\"/repo/src/components/feature_1/Component021.tsx\\\", \\\"/repo/src/components/feature_2/Component022.tsx\\\", \\\"/repo/src/components/feature_3/Component023.tsx\\\", \\\"/repo/src/components/feature_0/Component024.tsx\\\", \\\"/repo/src/components/feature_1/Component025.tsx\\\", \\\"/repo/src/components/feature_2/Component026.tsx\\\", \\\"/repo/src/components/feature_3/Component027.tsx\\\", \\\"/repo/src/components/feature_0/Component028.tsx\\\", \\\"/repo/src/components/feature_1/Component029.tsx\\\", \\\"/repo/src/components/feature_2/Component030.tsx\\\", \\\"/repo/src/components/feature_3/Component031.tsx\\\", \\\"/repo/src/components/feature_0/Component032.tsx\\\", \\\"/repo/src/components/feature_1/Component033.tsx\\\", \\\"/repo/src/components/feature_2/Component034.tsx\\\", \\\"/repo/src/components/feature_3/Component035.tsx\\\", \\\"/repo/src/components/feature_0/Component036.tsx\\\", \\\"/repo/src/components/feature_1/Component037.tsx\\\", \\\"/repo/src/components/feature_2/Component038.tsx\\\", \\\"/repo/src/components/feature_3/Component039.tsx\\\", \\\"/repo/src/components/feature_0/Component040.tsx\\\", \\\"/repo/src/components/feature_1/Component041.tsx\\\", \\\"/repo/src/components/feature_2/Component042.tsx\\\", \\\"/repo/src/components/feature_3/Component043.tsx\\\", \\\"/repo/src/components/feature_0/Component044.tsx\\\", \\\"/repo/src/components/feature_1/Component045.tsx\\\", \\\"/repo/src/components/feature_2/Component046.tsx\\\", \\\"/repo/src/components/feature_3/Component047.tsx\\\", \\\"/repo/src/components/feature_0/Component048.tsx\\\", \\\"/repo/src/components/feature_1/Component049.tsx\\\", \\\"/repo/src/components/feature_2/Component050.tsx\\\", \\\"/repo/src/components/feature_3/Component051.tsx\\\", \\\"/repo/src/components/feature_0/Component052.tsx\\\", \\\"/repo/src/components/feature_1/Component053.tsx\\\", \\\"/repo/src/components/feature_2/Component054.tsx\\\", \\\"/repo/src/components/feature_3/Component055.tsx\\\", \\\"/repo/src/components/feature_0/Component056.tsx\\\", \\\"/repo/src/components/feature_1/Component057.tsx\\\", \\\"/repo/src/components/feature_2/Component058.tsx\\\", \\\"/repo/src/components/feature_3/Component059.tsx\\\", \\\"/repo/src/components/feature_0/Component060.tsx\\\", \\\"/repo/src/components/feature_1/Component061.tsx\\\", \\\"/repo/src/components/feature_2/Component062.tsx\\\", \\\"/repo/src/components/feature_3/Component063.tsx\\\", \\\"/repo/src/components/feature_0/Component064.tsx\\\", \\\"/repo/src/components/feature_1/Component065.tsx\\\", \\\"/repo/src/components/feature_2/Component066.tsx\\\", \\\"/repo/src/components/feature_3/Component067.tsx\\\", \\\"/repo/src/components/feature_0/Component068.tsx\\\", \\\"/repo/src/components/feature_1/Component069.tsx\\\", \\\"/repo/src/components/feature_2/Component070.tsx\\\", \\\"/repo/src/components/feature_3/Component071.tsx\\\", \\\"/repo/src/components/feature_0/Component072.tsx\\\", \\\"/repo/src/components/feature_1/Component073.tsx\\\", \\\"/repo/src/components/feature_2/Component074.tsx\\\", \\\"/repo/src/components/feature_3/Component075.tsx\\\", \\\"/repo/src/components/feature_0/Component076.tsx\\\", \\\"/repo/src/components/feature_1/Component077.tsx\\\", \\\"/repo/src/components/feature_2/Component078.tsx\\\", \\\"/repo/src/components/feature_3/Component079.tsx\\\", \\\"/repo/src/components/feature_0/Component080.tsx\\\", \\\"/repo/src/components/feature_1/Component081.tsx\\\", \\\"/repo/src/components/feature_2/Component082.tsx\\\", \\\"/repo/src/components/feature_3/Component083.tsx\\\", \\\"/repo/src/components/feature_0/Component084.tsx\\\", \\\"/repo/src/components/feature_1/Component085.tsx\\\", \\\"/repo/src/components/feature_2/Component086.tsx\\\", \\\"/repo/src/components/feature_3/Component087.tsx\\\", \\\"/repo/src/components/feature_0/Component088.tsx\\\", \\\"/repo/src/components/feature_1/Component089.tsx\\\", \\\"/repo/src/components/feature_2/Component090.tsx\\\", \\\"/repo/src/components/feature_3/Component091.tsx\\\", \\\"/repo/src/components/feature_0/Component092.tsx\\\", \\\"/repo/src/components/feature_1/Component093.tsx\\\", \\\"/repo/src/components/feature_2/Component094.tsx\\\", \\\"/repo/src/components/feature_3/Component095.tsx\\\", \\\"/repo/src/components/feature_0/Component096.tsx\\\", \\\"/repo/src/components/feature_1/Component097.tsx\\\", \\\"/repo/src/components/feature_2/Component098.tsx\\\", \\\"/repo/src/components/feature_3/Component099.tsx\\\", \\\"/repo/src/components/feature_0/Component100.tsx\\\", \\\"/repo/src/components/feature_1/Component101.tsx\\\", \\\"/repo/src/components/feature_2/Component102.tsx\\\", \\\"/repo/src/components/feature_3/Component103.tsx\\\", \\\"/repo/src/components/feature_0/Component104.tsx\\\", \\\"/repo/src/components/feature_1/Component105.tsx\\\", \\\"/repo/src/components/feature_2/Component106.tsx\\\", \\\"/repo/src/components/feature_3/Component107.tsx\\\", \\\"/repo/src/components/feature_0/Component108.tsx\\\", \\\"/repo/src/components/feature_1/Component109.tsx\\\", \\\"/repo/src/components/feature_2/Component110.tsx\\\", \\\"/repo/src/components/feature_3/Component111.tsx\\\", \\\"/repo/src/components/feature_0/Component112.tsx\\\", \\\"/repo/src/components/feature_1/Component113.tsx\\\", \\\"/repo/src/components/feature_2/Component114.tsx\\\", \\\"/repo/src/components/feature_3/Component115.tsx\\\", \\\"/repo/src/components/feature_0/Component116.tsx\\\", \\\"/repo/src/components/feature_1/Component117.tsx\\\", \\\"/repo/src/components/feature_2/Component118.tsx\\\", \\\"/repo/src/components/feature_3/Component119.tsx\\\", \\\"/repo/src/components/feature_0/Component120.tsx\\\", \\\"/repo/src/components/feature_1/Component121.tsx\\\", \\\"/repo/src/components/feature_2/Component122.tsx\\\", \\\"/repo/src/components/feature_3/Component123.tsx\\\", \\\"/repo/src/components/feature_0/Component124.tsx\\\", \\\"/repo/src/components/feature_1/Component125.tsx\\\", \\\"/repo/src/components/feature_2/Component126.tsx\\\", \\\"/repo/src/components/feature_3/Component127.tsx\\\", \\\"/repo/src/components/feature_0/Component128.tsx\\\", \\\"/repo/src/components/feature_1/Component129.tsx\\\", \\\"/repo/src/components/feature_2/Component130.tsx\\\", \\\"/repo/src/components/feature_3/Component131.tsx\\\", \\\"/repo/src/components/feature_0/Component132.tsx\\\", \\\"/repo/src/components/feature_1/Component133.tsx\\\", \\\"/repo/src/components/feature_2/Component134.tsx\\\", \\\"/repo/src/components/feature_3/Component135.tsx\\\", \\\"/repo/src/components/feature_0/Component136.tsx\\\", \\\"/repo/src/components/feature_1/Component137.tsx\\\", \\\"/repo/src/components/feature_2/Component138.tsx\\\", \\\"/repo/src/components/feature_3/Component139.tsx\\\", \\\"/repo/src/components/feature_0/Component140.tsx\\\", \\\"/repo/src/components/feature_1/Component141.tsx\\\", \\\"/repo/src/components/feature_2/Component142.tsx\\\", \\\"/repo/src/components/feature_3/Component143.tsx\\\", \\\"/repo/src/components/feature_0/Component144.tsx\\\", \\\"/repo/src/components/feature_1/Component145.tsx\\\", \\\"/repo/src/components/feature_2/Component146.tsx\\\", \\\"/repo/src/components/feature_3/Component147.tsx\\\", \\\"/repo/src/components/feature_0/Component148.tsx\\\", \\\"/repo/src/components/feature_1/Component149.tsx\\\", \\\"/repo/src/components/feature_2/Component150.tsx\\\", \\\"/repo/src/components/feature_3/Component151.tsx\\\", \\\"/repo/src/components/feature_0/Component152.tsx\\\", \\\"/repo/src/components/feature_1/Component153.tsx\\\", \\\"/repo/src/components/feature_2/Component154.tsx\\\", \\\"/repo/src/components/feature_3/Component155.tsx\\\", \\\"/repo/src/components/feature_0/Component156.tsx\\\", \\\"/repo/src/components/feature_1/Component157.tsx\\\", \\\"/repo/src/components/feature_2/Component158.tsx\\\", \\\"/repo/src/components/feature_3/Component159.tsx\\\", \\\"/repo/src/components/feature_0/Component160.tsx\\\", \\\"/repo/src/components/feature_1/Component161.tsx\\\", \\\"/repo/src/components/feature_2/Component162.tsx\\\", \\\"/repo/src/components/feature_3/Component163.tsx\\\", \\\"/repo/src/components/feature_0/Component164.tsx\\\", \\\"/repo/src/components/feature_1/Component165.tsx\\\", \\\"/repo/src/components/feature_2/Component166.tsx\\\", \\\"/repo/src/components/feature_3/Component167.tsx\\\", \\\"/repo/src/components/feature_0/Component168.tsx\\\", \\\"/repo/src/components/feature_1/Component169.tsx\\\", \\\"/repo/src/components/feature_2/Component170.tsx\\\", \\\"/repo/src/components/feature_3/Component171.tsx\\\", \\\"/repo/src/components/feature_0/Component172.tsx\\\", \\\"/repo/src/components/feature_1/Component173.tsx\\\", \\\"/repo/src/components/feature_2/Component174.tsx\\\", \\\"/repo/src/components/feature_3/Component175.tsx\\\", \\\"/repo/src/components/feature_0/Component176.tsx\\\", \\\"/repo/src/components/feature_1/Component177.tsx\\\", \\\"/repo/src/components/feature_2/Component178.tsx\\\", \\\"/repo/src/components/feature_3/Component179.tsx\\\", \\\"/repo/src/components/feature_0/Component180.tsx\\\", \\\"/repo/src/components/feature_1/Component181.tsx\\\", \\\"/repo/src/components/feature_2/Component182.tsx\\\", \\\"/repo/src/components/feature_3/Component183.tsx\\\", \\\"/repo/src/components/feature_0/Component184.tsx\\\", \\\"/repo/src/components/feature_1/Component185.tsx\\\", \\\"/repo/src/components/feature_2/Component186.tsx\\\", \\\"/repo/src/components/feature_3/Component187.tsx\\\", \\\"/repo/src/components/feature_0/Component188.tsx\\\", \\\"/repo/src/components/feature_1/Component189.tsx\\\", \\\"/repo/src/components/feature_2/Component190.tsx\\\", \\\"/repo/src/components/feature_3/Component191.tsx\\\", \\\"/repo/src/components/feature_0/Component192.tsx\\\", \\\"/repo/src/components/feature_1/Component193.tsx\\\", \\\"/repo/src/components/feature_2/Component194.tsx\\\", \\\"/repo/src/components/feature_3/Component195.tsx\\\", \\\"/repo/src/components/feature_0/Component196.tsx\\\", \\\"/repo/src/components/feature_1/Component197.tsx\\\", \\\"/repo/src/components/feature_2/Component198.tsx\\\", \\\"/repo/src/components/feature_3/Component199.tsx\\\"], \\\"mode\\\": \\\"files_with_matches\\\", \\\"numFiles\\\": 200}\"}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Grep",
+       "read",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": [
+      [
+       "toolu_eq_b4",
+       "Grep",
+       "grep",
+       "Grep",
+       "28cd44729b31cfdd",
+       10262,
+       3109,
+       "{\"filenames\": [\"/repo/src/components/feature_0/Component000.tsx\", \"/repo/src/components/feature_1/Component001.tsx\", \"/repo/src/components/feature_2/Component002.tsx\", \"/repo/src/components/feature_3/Component003.tsx\", \"/repo/src/components/feature_0/Component004.tsx\", \"/repo/src/components/feature_1/Component005.tsx\", \"/repo/src/components/feature_2/Component006.tsx\", \"/repo/src/components/feature_3/Component007.tsx\", \"/repo/src/components/feature_0/Component008.tsx\", \"/repo/src/components/feature_1/Component009.tsx\", \"/repo/src/components/feature_2/Component010.tsx\", \"/repo/src/components/feature_3/Component011.tsx\", \"/repo/src/components/feature_0/Component012.tsx\", \"/repo/src/components/feature_1/Component013.tsx\", \"/repo/src/components/feature_2/Component014.tsx\", \"/repo/src/components/feature_3/Component015.tsx\", \"/repo/src/components/feature_0/Component016.tsx\", \"/repo/src/components/feature_1/Component017.tsx\", \"/repo/src/components/feature_2/Component018.tsx\", \"/repo/src/components/feature_3/Component019.tsx\", \"/repo/src/components/feature_0/Component020.tsx\", \"/repo/src/components/feature_1/Component021.tsx\", \"/repo/src/components/feature_2/Component022.tsx\", \"/repo/src/components/feature_3/Component023.tsx\", \"/repo/src/components/feature_0/Component024.tsx\", \"/repo/src/components/feature_1/Component025.tsx\", \"/repo/src/components/feature_2/Component026.tsx\", \"/repo/src/components/feature_3/Component027.tsx\", \"/repo/src/components/feature_0/Component028.tsx\", \"/repo",
+       "<ts>",
+       null,
+       null,
+       "PostToolUse",
+       "{\"filenames\": [\"/repo/src/components/feature_0/Component000.tsx\", \"/repo/src/components/feature_1/Component001.tsx\", \"/repo/src/components/feature_2/Component002.tsx\", \"/repo/src/components/feature_3/Component003.tsx\", \"/repo/src/components/feature_0/Component004.tsx\", \"/repo/src/components/feature_1/Component005.tsx\", \"/repo/src/components/feature_2/Component006.tsx\", \"/repo/src/components/feature_3/Component007.tsx\", \"/repo/src/components/feature_0/Component008.tsx\", \"/repo/src/components/feature_1/Component009.tsx\", \"/repo/src/components/feature_2/Component010.tsx\", \"/repo/src/components/feature_3/Component011.tsx\", \"/repo/src/components/feature_0/Component012.tsx\", \"/repo/src/components/feature_1/Component013.tsx\", \"/repo/src/components/feature_2/Component014.tsx\", \"/repo/src/components/feature_3/Component015.tsx\", \"/repo/src/components/feature_0/Component016.tsx\", \"/repo/src/components/feature_1/Component017.tsx\", \"/repo/src/components/feature_2/Component018.tsx\", \"/repo/src/components/feature_3/Component019.tsx\", \"/repo/src/components/feature_0/Component020.tsx\", \"/repo/src/components/feature_1/Component021.tsx\", \"/repo/src/components/feature_2/Component022.tsx\", \"/repo/src/components/feature_3/Component023.tsx\", \"/repo/src/components/feature_0/Component024.tsx\", \"/repo/src/components/feature_1/Component025.tsx\", \"/repo/src/components/feature_2/Component026.tsx\", \"/repo/src/components/feature_3/Component027.tsx\", \"/repo/src/components/feature_0/Component028.tsx\", \"/repo/src/components/feature_1/Component029.tsx\", \"/repo/src/components/feature_2/Component030.tsx\", \"/repo/src/components/feature_3/Component031.tsx\", \"/repo/src/components/feature_0/Component032.tsx\", \"/repo/src/components/feature_1/Component033.tsx\", \"/repo/src/components/feature_2/Component034.tsx\", \"/repo/src/components/feature_3/Component035.tsx\", \"/repo/src/components/feature_0/Component036.tsx\", \"/repo/src/components/feature_1/Component037.tsx\", \"/repo/src/components/feature_2/Component038.tsx\", \"/repo/src/components/feature_3/Component039.tsx\", \"/repo/src/components/feature_0/Component040.tsx\", \"/repo/src/components/feature_1/Component041.tsx\", \"/repo/src/components/feature_2/Component042.tsx\", \"/repo/src/components/feature_3/Component043.tsx\", \"/repo/src/components/feature_0/Component044.tsx\", \"/repo/src/components/feature_1/Component045.tsx\", \"/repo/src/components/feature_2/Component046.tsx\", \"/repo/src/components/feature_3/Component047.tsx\", \"/repo/src/components/feature_0/Component048.tsx\", \"/repo/src/components/feature_1/Component049.tsx\", \"/repo/src/components/feature_2/Component050.tsx\", \"/repo/src/components/feature_3/Component051.tsx\", \"/repo/src/components/feature_0/Component052.tsx\", \"/repo/src/components/feature_1/Component053.tsx\", \"/repo/src/components/feature_2/Component054.tsx\", \"/repo/src/components/feature_3/Component055.tsx\", \"/repo/src/components/feature_0/Component056.tsx\", \"/repo/src/components/feature_1/Component057.tsx\", \"/repo/src/components/feature_2/Component058.tsx\", \"/repo/src/components/feature_3/Component059.tsx\", \"/repo/src/components/feature_0/Component060.tsx\", \"/repo/src/components/feature_1/Component061.tsx\", \"/repo/src/components/feature_2/Component062.tsx\", \"/repo/src/components/feature_3/Component063.tsx\", \"/repo/src/components/feature_0/Component064.tsx\", \"/repo/src/components/feature_1/Component065.tsx\", \"/repo/src/components/feature_2/Component066.tsx\", \"/repo/src/components/feature_3/Component067.tsx\", \"/repo/src/components/feature_0/Component068.tsx\", \"/repo/src/components/feature_1/Component069.tsx\", \"/repo/src/components/feature_2/Component070.tsx\", \"/repo/src/components/feature_3/Component071.tsx\", \"/repo/src/components/feature_0/Component072.tsx\", \"/repo/src/components/feature_1/Component073.tsx\", \"/repo/src/components/feature_2/Component074.tsx\", \"/repo/src/components/feature_3/Component075.tsx\", \"/repo/src/components/feature_0/Component076.tsx\", \"/repo/src/components/feature_1/Component077.tsx\", \"/repo/src/components/feature_2/Component078.tsx\", \"/repo/src/components/feature_3/Component079.tsx\", \"/repo/src/components/feature_0/Component080.tsx\", \"/repo/src/components/feature_1/Component081.tsx\", \"/repo/src/components/feature_2/Component082.tsx\", \"/repo/src/components/feature_3/Component083.tsx\", \"/repo/src/components/feature_0/Component084.tsx\", \"/repo/src/components/feature_1/Component085.tsx\", \"/repo/src/components/feature_2/Component086.tsx\", \"/repo/src/components/feature_3/Component087.tsx\", \"/repo/src/components/feature_0/Component088.tsx\", \"/repo/src/components/feature_1/Component089.tsx\", \"/repo/src/components/feature_2/Component090.tsx\", \"/repo/src/components/feature_3/Component091.tsx\", \"/repo/src/components/feature_0/Component092.tsx\", \"/repo/src/components/feature_1/Component093.tsx\", \"/repo/src/components/feature_2/Component094.tsx\", \"/repo/src/components/feature_3/Component095.tsx\", \"/repo/src/components/feature_0/Component096.tsx\", \"/repo/src/components/feature_1/Component097.tsx\", \"/repo/src/components/feature_2/Component098.tsx\", \"/repo/src/components/feature_3/Component099.tsx\", \"/repo/src/components/feature_0/Component100.tsx\", \"/repo/src/components/feature_1/Component101.tsx\", \"/repo/src/components/feature_2/Component102.tsx\", \"/repo/src/components/feature_3/Component103.tsx\", \"/repo/src/components/feature_0/Component104.tsx\", \"/repo/src/components/feature_1/Component105.tsx\", \"/repo/src/components/feature_2/Component106.tsx\", \"/repo/src/components/feature_3/Component107.tsx\", \"/repo/src/components/feature_0/Component108.tsx\", \"/repo/src/components/feature_1/Component109.tsx\", \"/repo/src/components/feature_2/Component110.tsx\", \"/repo/src/components/feature_3/Component111.tsx\", \"/repo/src/components/feature_0/Component112.tsx\", \"/repo/src/components/feature_1/Component113.tsx\", \"/repo/src/components/feature_2/Component114.tsx\", \"/repo/src/components/feature_3/Component115.tsx\", \"/repo/src/components/feature_0/Component116.tsx\", \"/repo/src/components/feature_1/Component117.tsx\", \"/repo/src/components/feature_2/Component118.tsx\", \"/repo/src/components/feature_3/Component119.tsx\", \"/repo/src/components/feature_0/Component120.tsx\", \"/repo/src/components/feature_1/Component121.tsx\", \"/repo/src/components/feature_2/Component122.tsx\", \"/repo/src/components/feature_3/Component123.tsx\", \"/repo/src/components/feature_0/Component124.tsx\", \"/repo/src/components/feature_1/Component125.tsx\", \"/repo/src/components/feature_2/Component126.tsx\", \"/repo/src/components/feature_3/Component127.tsx\", \"/repo/src/components/feature_0/Component128.tsx\", \"/repo/src/components/feature_1/Component129.tsx\", \"/repo/src/components/feature_2/Component130.tsx\", \"/repo/src/components/feature_3/Component131.tsx\", \"/repo/src/components/feature_0/Component132.tsx\", \"/repo/src/components/feature_1/Component133.tsx\", \"/repo/src/components/feature_2/Component134.tsx\", \"/repo/src/components/feature_3/Component135.tsx\", \"/repo/src/components/feature_0/Component136.tsx\", \"/repo/src/components/feature_1/Component137.tsx\", \"/repo/src/components/feature_2/Component138.tsx\", \"/repo/src/components/feature_3/Component139.tsx\", \"/repo/src/components/feature_0/Component140.tsx\", \"/repo/src/components/feature_1/Component141.tsx\", \"/repo/src/components/feature_2/Component142.tsx\", \"/repo/src/components/feature_3/Component143.tsx\", \"/repo/src/components/feature_0/Component144.tsx\", \"/repo/src/components/feature_1/Component145.tsx\", \"/repo/src/components/feature_2/Component146.tsx\", \"/repo/src/components/feature_3/Component147.tsx\", \"/repo/src/components/feature_0/Component148.tsx\", \"/repo/src/components/feature_1/Component149.tsx\", \"/repo/src/components/feature_2/Component150.tsx\", \"/repo/src/components/feature_3/Component151.tsx\", \"/repo/src/components/feature_0/Component152.tsx\", \"/repo/src/components/feature_1/Component153.tsx\", \"/repo/src/components/feature_2/Component154.tsx\", \"/repo/src/components/feature_3/Component155.tsx\", \"/repo/src/components/feature_0/Component156.tsx\", \"/repo/src/components/feature_1/Component157.tsx\", \"/repo/src/components/feature_2/Component158.tsx\", \"/repo/src/components/feature_3/Component159.tsx\", \"/repo/src/components/feature_0/Component160.tsx\", \"/repo/src/components/feature_1/Component161.tsx\", \"/repo/src/components/feature_2/Component162.tsx\", \"/repo/src/components/feature_3/Component163.tsx\", \"/repo/src/components/feature_0/Component164.tsx\", \"/repo/src/components/feature_1/Component165.tsx\", \"/repo/src/components/feature_2/Component166.tsx\", \"/repo/src/components/feature_3/Component167.tsx\", \"/repo/src/components/feature_0/Component168.tsx\", \"/repo/src/components/feature_1/Component169.tsx\", \"/repo/src/components/feature_2/Component170.tsx\", \"/repo/src/components/feature_3/Component171.tsx\", \"/repo/src/components/feature_0/Component172.tsx\", \"/repo/src/components/feature_1/Component173.tsx\", \"/repo/src/components/feature_2/Component174.tsx\", \"/repo/src/components/feature_3/Component175.tsx\", \"/repo/src/components/feature_0/Component176.tsx\", \"/repo/src/components/feature_1/Component177.tsx\", \"/repo/src/components/feature_2/Component178.tsx\", \"/repo/src/components/feature_3/Component179.tsx\", \"/repo/src/components/feature_0/Component180.tsx\", \"/repo/src/components/feature_1/Component181.tsx\", \"/repo/src/components/feature_2/Component182.tsx\", \"/repo/src/components/feature_3/Component183.tsx\", \"/repo/src/components/feature_0/Component184.tsx\", \"/repo/src/components/feature_1/Component185.tsx\", \"/repo/src/components/feature_2/Component186.tsx\", \"/repo/src/components/feature_3/Component187.tsx\", \"/repo/src/components/feature_0/Component188.tsx\", \"/repo/src/components/feature_1/Component189.tsx\", \"/repo/src/components/feature_2/Component190.tsx\", \"/repo/src/components/feature_3/Component191.tsx\", \"/repo/src/components/feature_0/Component192.tsx\", \"/repo/src/components/feature_1/Component193.tsx\", \"/repo/src/components/feature_2/Component194.tsx\", \"/repo/src/components/feature_3/Component195.tsx\", \"/repo/src/components/feature_0/Component196.tsx\", \"/repo/src/components/feature_1/Component197.tsx\", \"/repo/src/components/feature_2/Component198.tsx\", \"/repo/src/components/feature_3/Component199.tsx\"], \"mode\": \"files_with_matches\", \"numFiles\": 200}",
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "archive_verifications",
+      "CREATE TABLE archive_verifications (tool_use_id TEXT, session_id TEXT, event_id INTEGER, tool_name TEXT, original_chars INTEGER, pointer_chars INTEGER, transcript_path TEXT, logged_at TEXT, verdict TEXT, checked_at TEXT, PRIMARY KEY(session_id, tool_use_id))"
+     ],
+     [
+      "savings_events",
+      "CREATE TABLE savings_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    event_type TEXT NOT NULL,\n    tokens_saved INTEGER NOT NULL DEFAULT 0,\n    cost_saved_usd REAL NOT NULL DEFAULT 0.0,\n    session_id TEXT,\n    detail TEXT\n, origin TEXT)"
+     ],
+     [
+      "sqlite_autoindex_archive_verifications_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "archive_verifications": [
+      [
+       "toolu_eq_b4",
+       "eq-sess",
+       1,
+       "Grep",
+       9600,
+       4027,
+       "<work>\\transcript.jsonl",
+       "<iso>",
+       null,
+       null
+      ]
+     ],
+     "savings_events": [
+      [
+       1,
+       "<ts>",
+       "builtin_grep",
+       1689,
+       0.005067,
+       "eq-sess",
+       "replaced Grep (9,600 chars -> 4,027 chars)",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

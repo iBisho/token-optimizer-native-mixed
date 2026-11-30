@@ -1,0 +1,203 @@
+{
+ "name": "write with a large text response",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": \"Write\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_w\", \"tool_input\": {\"file_path\": \"<work:json>\\\\edited.py\"}, \"tool_response\": \"/repo/src/file_0.py:0: TypeError: bad value\\nline 1 ok\\nline 2 ok\\nline 3 ok\\nline 4 ok\\nline 5 ok\\nline 6 ok\\n/repo/src/file_7.py:7: TypeError: bad value\\nline 8 ok\\nline 9 ok\\nline 10 ok\\nline 11 ok\\nline 12 ok\\nline 13 ok\\n/repo/src/file_14.py:14: TypeError: bad value\\nline 15 ok\\nline 16 ok\\nline 17 ok\\nline 18 ok\\nline 19 ok\\nline 20 ok\\n/repo/src/file_21.py:21: TypeError: bad value\\nline 22 ok\\nline 23 ok\\nline 24 ok\\nline 25 ok\\nline 26 ok\\nline 27 ok\\n/repo/src/file_28.py:28: TypeError: bad value\\nline 29 ok\\nline 30 ok\\nline 31 ok\\nline 32 ok\\nline 33 ok\\nline 34 ok\\n/repo/src/file_35.py:35: TypeError: bad value\\nline 36 ok\\nline 37 ok\\nline 38 ok\\nline 39 ok\\nline 40 ok\\nline 41 ok\\n/repo/src/file_42.py:42: TypeError: bad value\\nline 43 ok\\nline 44 ok\\nline 45 ok\\nline 46 ok\\nline 47 ok\\nline 48 ok\\n/repo/src/file_49.py:49: TypeError: bad value\\nline 50 ok\\nline 51 ok\\nline 52 ok\\nline 53 ok\\nline 54 ok\\nline 55 ok\\n/repo/src/file_56.py:56: TypeError: bad value\\nline 57 ok\\nline 58 ok\\nline 59 ok\\nline 60 ok\\nline 61 ok\\nline 62 ok\\n/repo/src/file_63.py:63: TypeError: bad value\\nline 64 ok\\nline 65 ok\\nline 66 ok\\nline 67 ok\\nline 68 ok\\nline 69 ok\\n/repo/src/file_70.py:70: TypeError: bad value\\nline 71 ok\\nline 72 ok\\nline 73 ok\\nline 74 ok\\nline 75 ok\\nline 76 ok\\n/repo/src/file_77.py:77: TypeError: bad value\\nline 78 ok\\nline 79 ok\\nline 80 ok\\nline 81 ok\\nline 82 ok\\nline 83 ok\\n/repo/src/file_84.py:84: TypeError: bad value\\nline 85 ok\\nline 86 ok\\nline 87 ok\\nline 88 ok\\nline 89 ok\\nline 90 ok\\n/repo/src/file_91.py:91: TypeError: bad value\\nline 92 ok\\nline 93 ok\\nline 94 ok\\nline 95 ok\\nline 96 ok\\nline 97 ok\\n/repo/src/file_98.py:98: TypeError: bad value\\nline 99 ok\\nline 100 ok\\nline 101 ok\\nline 102 ok\\nline 103 ok\\nline 104 ok\\n/repo/src/file_105.py:105: TypeError: bad value\\nline 106 ok\\nline 107 ok\\nline 108 ok\\nline 109 ok\\nline 110 ok\\nline 111 ok\\n/repo/src/file_112.py:112: TypeError: bad value\\nline 113 ok\\nline 114 ok\\nline 115 ok\\nline 116 ok\\nline 117 ok\\nline 118 ok\\n/repo/src/file_119.py:119: TypeError: bad value\\nline 120 ok\\nline 121 ok\\nline 122 ok\\nline 123 ok\\nline 124 ok\\nline 125 ok\\n/repo/src/file_126.py:126: TypeError: bad value\\nline 127 ok\\nline 128 ok\\nline 129 ok\\nline 130 ok\\nline 131 ok\\nline 132 ok\\n/repo/src/file_133.py:133: TypeError: bad value\\nline 134 ok\\nline 135 ok\\nline 136 ok\\nline 137 ok\\nline 138 ok\\nline 139 ok\\n/repo/src/file_140.py:140: TypeError: bad value\\nline 141 ok\\nline 142 ok\\nline 143 ok\\nline 144 ok\\nline 145 ok\\nline 146 ok\\n/repo/src/file_147.py:147: TypeError: bad value\\nline 148 ok\\nline 149 ok\\nline 150 ok\\nline 151 ok\\nline 152 ok\\nline 153 ok\\n/repo/src/file_154.py:154: TypeError: bad value\\nline 155 ok\\nline 156 ok\\nline 157 ok\\nline 158 ok\\nline 159 ok\\nline 160 ok\\n/repo/src/file_161.py:161: TypeError: bad value\\nline 162 ok\\nline 163 ok\\nline 164 ok\\nline 165 ok\\nline 166 ok\\nline 167 ok\\n/repo/src/file_168.py:168: TypeError: bad value\\nline 169 ok\\nline 170 ok\\nline 171 ok\\nline 172 ok\\nline 173 ok\\nline 174 ok\\n/repo/src/file_175.py:175: TypeError: bad value\\nline 176 ok\\nline 177 ok\\nline 178 ok\\nline 179 ok\\nline 180 ok\\nline 181 ok\\n/repo/src/file_182.py:182: TypeError: bad value\\nline 183 ok\\nline 184 ok\\nline 185 ok\\nline 186 ok\\nline 187 ok\\nline 188 ok\\n/repo/src/file_189.py:189: TypeError: bad value\\nline 190 ok\\nline 191 ok\\nline 192 ok\\nline 193 ok\\nline 194 ok\\nline 195 ok\\n/repo/src/file_196.py:196: TypeError: bad value\\nline 197 ok\\nline 198 ok\\nline 199 ok\\nline 200 ok\\nline 201 ok\\nline 202 ok\\n/repo/src/file_203.py:203: TypeError: bad value\\nline 204 ok\\nline 205 ok\\nline 206 ok\\nline 207 ok\\nline 208 ok\\nline 209 ok\\n/repo/src/file_210.py:210: TypeError: bad value\\nline 211 ok\\nline 212 ok\\nline 213 ok\\nline 214 ok\\nline 215 ok\\nline 216 ok\\n/repo/src/file_217.py:217: TypeError: bad value\\nline 218 ok\\nline 219 ok\\nline 220 ok\\nline 221 ok\\nline 222 ok\\nline 223 ok\\n/repo/src/file_224.py:224: TypeError: bad value\\nline 225 ok\\nline 226 ok\\nline 227 ok\\nline 228 ok\\nline 229 ok\\nline 230 ok\\n/repo/src/file_231.py:231: TypeError: bad value\\nline 232 ok\\nline 233 ok\\nline 234 ok\\nline 235 ok\\nline 236 ok\\nline 237 ok\\n/repo/src/file_238.py:238: TypeError: bad value\\nline 239 ok\\nline 240 ok\\nline 241 ok\\nline 242 ok\\nline 243 ok\\nline 244 ok\\n/repo/src/file_245.py:245: TypeError: bad value\\nline 246 ok\\nline 247 ok\\nline 248 ok\\nline 249 ok\\nline 250 ok\\nline 251 ok\\n/repo/src/file_252.py:252: TypeError: bad value\\nline 253 ok\\nline 254 ok\\nline 255 ok\\nline 256 ok\\nline 257 ok\\nline 258 ok\\n/repo/src/file_259.py:259: TypeError: bad value\\nline 260 ok\\nline 261 ok\\nline 262 ok\\nline 263 ok\\nline 264 ok\\nline 265 ok\\n/repo/src/file_266.py:266: TypeError: bad value\\nline 267 ok\\nline 268 ok\\nline 269 ok\\nline 270 ok\\nline 271 ok\\nline 272 ok\\n/repo/src/file_273.py:273: TypeError: bad value\\nline 274 ok\\nline 275 ok\\nline 276 ok\\nline 277 ok\\nline 278 ok\\nline 279 ok\\n/repo/src/file_280.py:280: TypeError: bad value\\nline 281 ok\\nline 282 ok\\nline 283 ok\\nline 284 ok\\nline 285 ok\\nline 286 ok\\n/repo/src/file_287.py:287: TypeError: bad value\\nline 288 ok\\nline 289 ok\\nline 290 ok\\nline 291 ok\\nline 292 ok\\nline 293 ok\\n/repo/src/file_294.py:294: TypeError: bad value\\nline 295 ok\\nline 296 ok\\nline 297 ok\\nline 298 ok\\nline 299 ok\\nline 300 ok\\n/repo/src/file_301.py:301: TypeError: bad value\\nline 302 ok\\nline 303 ok\\nline 304 ok\\nline 305 ok\\nline 306 ok\\nline 307 ok\\n/repo/src/file_308.py:308: TypeError: bad value\\nline 309 ok\\nline 310 ok\\nline 311 ok\\nline 312 ok\\nline 313 ok\\nline 314 ok\\n/repo/src/file_315.py:315: TypeError: bad value\\nline 316 ok\\nline 317 ok\\nline 318 ok\\nline 319 ok\\nline 320 ok\\nline 321 ok\\n/repo/src/file_322.py:322: TypeError: bad value\\nline 323 ok\\nline 324 ok\\nline 325 ok\\nline 326 ok\\nline 327 ok\\nline 328 ok\\n/repo/src/file_329.py:329: TypeError: bad value\\nline 330 ok\\nline 331 ok\\nline 332 ok\\nline 333 ok\\nline 334 ok\\nline 335 ok\\n/repo/src/file_336.py:336: TypeError: bad value\\nline 337 ok\\nline 338 ok\\nline 339 ok\\nline 340 ok\\nline 341 ok\\nline 342 ok\\n/repo/src/file_343.py:343: TypeError: bad value\\nline 344 ok\\nline 345 ok\\nline 346 ok\\nline 347 ok\\nline 348 ok\\nline 349 ok\\n/repo/src/file_350.py:350: TypeError: bad value\\nline 351 ok\\nline 352 ok\\nline 353 ok\\nline 354 ok\\nline 355 ok\\nline 356 ok\\n/repo/src/file_357.py:357: TypeError: bad value\\nline 358 ok\\nline 359 ok\\nline 360 ok\\nline 361 ok\\nline 362 ok\\nline 363 ok\\n/repo/src/file_364.py:364: TypeError: bad value\\nline 365 ok\\nline 366 ok\\nline 367 ok\\nline 368 ok\\nline 369 ok\\nline 370 ok\\n/repo/src/file_371.py:371: TypeError: bad value\\nline 372 ok\\nline 373 ok\\nline 374 ok\\nline 375 ok\\nline 376 ok\\nline 377 ok\\n/repo/src/file_378.py:378: TypeError: bad value\\nline 379 ok\\nline 380 ok\\nline 381 ok\\nline 382 ok\\nline 383 ok\\nline 384 ok\\n/repo/src/file_385.py:385: TypeError: bad value\\nline 386 ok\\nline 387 ok\\nline 388 ok\\nline 389 ok\\nline 390 ok\\nline 391 ok\\n/repo/src/file_392.py:392: TypeError: bad value\\nline 393 ok\\nline 394 ok\\nline 395 ok\\nline 396 ok\\nline 397 ok\\nline 398 ok\\n/repo/src/file_399.py:399: TypeError: bad value\\nline 400 ok\\nline 401 ok\\nline 402 ok\\nline 403 ok\\nline 404 ok\\nline 405 ok\\n/repo/src/file_406.py:406: TypeError: bad value\\nline 407 ok\\nline 408 ok\\nline 409 ok\\nline 410 ok\\nline 411 ok\\nline 412 ok\\n/repo/src/file_413.py:413: TypeError: bad value\\nline 414 ok\\nline 415 ok\\nline 416 ok\\nline 417 ok\\nline 418 ok\\nline 419 ok\\n/repo/src/file_420.py:420: TypeError: bad value\\nline 421 ok\\nline 422 ok\\nline 423 ok\\nline 424 ok\\nline 425 ok\\nline 426 ok\\n/repo/src/file_427.py:427: TypeError: bad value\\nline 428 ok\\nline 429 ok\\nline 430 ok\\nline 431 ok\\nline 432 ok\\nline 433 ok\\n/repo/src/file_434.py:434: TypeError: bad value\\nline 435 ok\\nline 436 ok\\nline 437 ok\\nline 438 ok\\nline 439 ok\\nline 440 ok\\n/repo/src/file_441.py:441: TypeError: bad value\\nline 442 ok\\nline 443 ok\\nline 444 ok\\nline 445 ok\\nline 446 ok\\nline 447 ok\\n/repo/src/file_448.py:448: TypeError: bad value\\nline 449 ok\\nline 450 ok\\nline 451 ok\\nline 452 ok\\nline 453 ok\\nline 454 ok\\n/repo/src/file_455.py:455: TypeError: bad value\\nline 456 ok\\nline 457 ok\\nline 458 ok\\nline 459 ok\\nline 460 ok\\nline 461 ok\\n/repo/src/file_462.py:462: TypeError: bad value\\nline 463 ok\\nline 464 ok\\nline 465 ok\\nline 466 ok\\nline 467 ok\\nline 468 ok\\n/repo/src/file_469.py:469: TypeError: bad value\\nline 470 ok\\nline 471 ok\\nline 472 ok\\nline 473 ok\\nline 474 ok\\nline 475 ok\\n/repo/src/file_476.py:476: TypeError: bad value\\nline 477 ok\\nline 478 ok\\nline 479 ok\\nline 480 ok\\nline 481 ok\\nline 482 ok\\n/repo/src/file_483.py:483: TypeError: bad value\\nline 484 ok\\nline 485 ok\\nline 486 ok\\nline 487 ok\\nline 488 ok\\nline 489 ok\\n/repo/src/file_490.py:490: TypeError: bad value\\nline 491 ok\\nline 492 ok\\nline 493 ok\\nline 494 ok\\nline 495 ok\\nline 496 ok\\n/repo/src/file_497.py:497: TypeError: bad value\\nline 498 ok\\nline 499 ok\\nline 500 ok\\nline 501 ok\\nline 502 ok\\nline 503 ok\\n/repo/src/file_504.py:504: TypeError: bad value\\nline 505 ok\\nline 506 ok\\nline 507 ok\\nline 508 ok\\nline 509 ok\\nline 510 ok\\n/repo/src/file_511.py:511: TypeError: bad value\\nline 512 ok\\nline 513 ok\\nline 514 ok\\nline 515 ok\\nline 516 ok\\nline 517 ok\\n/repo/src/file_518.py:518: TypeError: bad value\\nline 519 ok\\nline 520 ok\\nline 521 ok\\nline 522 ok\\nline 523 ok\\nline 524 ok\\n/repo/src/file_525.py:525: TypeError: bad value\\nline 526 ok\\nline 527 ok\\nline 528 ok\\nline 529 ok\\nline 530 ok\\nline 531 ok\\n/repo/src/file_532.py:532: TypeError: bad value\\nline 533 ok\\nline 534 ok\\nline 535 ok\\nline 536 ok\\nline 537 ok\\nline 538 ok\\n/repo/src/file_539.py:539: TypeError: bad value\\nline 540 ok\\nline 541 ok\\nline 542 ok\\nline 543 ok\\nline 544 ok\\nline 545 ok\\n/repo/src/file_546.py:546: TypeError: bad value\\nline 547 ok\\nline 548 ok\\nline 549 ok\\nline 550 ok\\nline 551 ok\\nline 552 ok\\n/repo/src/file_553.py:553: TypeError: bad value\\nline 554 ok\\nline 555 ok\\nline 556 ok\\nline 557 ok\\nline 558 ok\\nline 559 ok\\n/repo/src/file_560.py:560: TypeError: bad value\\nline 561 ok\\nline 562 ok\\nline 563 ok\\nline 564 ok\\nline 565 ok\\nline 566 ok\\n/repo/src/file_567.py:567: TypeError: bad value\\nline 568 ok\\nline 569 ok\\nline 570 ok\\nline 571 ok\\nline 572 ok\\nline 573 ok\\n/repo/src/file_574.py:574: TypeError: bad value\\nline 575 ok\\nline 576 ok\\nline 577 ok\\nline 578 ok\\nline 579 ok\\nline 580 ok\\n/repo/src/file_581.py:581: TypeError: bad value\\nline 582 ok\\nline 583 ok\\nline 584 ok\\nline 585 ok\\nline 586 ok\\nline 587 ok\\n/repo/src/file_588.py:588: TypeError: bad value\\nline 589 ok\\nline 590 ok\\nline 591 ok\\nline 592 ok\\nline 593 ok\\nline 594 ok\\n/repo/src/file_595.py:595: TypeError: bad value\\nline 596 ok\\nline 597 ok\\nline 598 ok\\nline 599 ok\\nline 600 ok\\nline 601 ok\\n/repo/src/file_602.py:602: TypeError: bad value\\nline 603 ok\\nline 604 ok\\nline 605 ok\\nline 606 ok\\nline 607 ok\\nline 608 ok\\n/repo/src/file_609.py:609: TypeError: bad value\\nline 610 ok\\nline 611 ok\\nline 612 ok\\nline 613 ok\\nline 614 ok\\nline 615 ok\\n/repo/src/file_616.py:616: TypeError: bad value\\nline 617 ok\\nline 618 ok\\nline 619 ok\\nline 620 ok\\nline 621 ok\\nline 622 ok\\n/repo/src/file_623.py:623: TypeError: bad value\\nline 624 ok\\nline 625 ok\\nline 626 ok\\nline 627 ok\\nline 628 ok\\nline 629 ok\\n/repo/src/file_630.py:630: TypeError: bad value\\nline 631 ok\\nline 632 ok\\nline 633 ok\\nline 634 ok\\nline 635 ok\\nline 636 ok\\n/repo/src/file_637.py:637: TypeError: bad value\\nline 638 ok\\nline 639 ok\\nline 640 ok\\nline 641 ok\\nline 642 ok\\nline 643 ok\\n/repo/src/file_644.py:644: TypeError: bad value\\nline 645 ok\\nline 646 ok\\nline 647 ok\\nline 648 ok\\nline 649 ok\\nline 650 ok\\n/repo/src/file_651.py:651: TypeError: bad value\\nline 652 ok\\nline 653 ok\\nline 654 ok\\nline 655 ok\\nline 656 ok\\nline 657 ok\\n/repo/src/file_658.py:658: TypeError: bad value\\nline 659 ok\\nline 660 ok\\nline 661 ok\\nline 662 ok\\nline 663 ok\\nline 664 ok\\n/repo/src/file_665.py:665: TypeError: bad value\\nline 666 ok\\nline 667 ok\\nline 668 ok\\nline 669 ok\\nline 670 ok\\nline 671 ok\\n/repo/src/file_672.py:672: TypeError: bad value\\nline 673 ok\\nline 674 ok\\nline 675 ok\\nline 676 ok\\nline 677 ok\\nline 678 ok\\n/repo/src/file_679.py:679: TypeError: bad value\\nline 680 ok\\nline 681 ok\\nline 682 ok\\nline 683 ok\\nline 684 ok\\nline 685 ok\\n/repo/src/file_686.py:686: TypeError: bad value\\nline 687 ok\\nline 688 ok\\nline 689 ok\\nline 690 ok\\nline 691 ok\\nline 692 ok\\n/repo/src/file_693.py:693: TypeError: bad value\\nline 694 ok\\nline 695 ok\\nline 696 ok\\nline 697 ok\\nline 698 ok\\nline 699 ok\\n/repo/src/file_700.py:700: TypeError: bad value\\nline 701 ok\\nline 702 ok\\nline 703 ok\\nline 704 ok\\nline 705 ok\\nline 706 ok\\n/repo/src/file_707.py:707: TypeError: bad value\\nline 708 ok\\nline 709 ok\\nline 710 ok\\nline 711 ok\\nline 712 ok\\nline 713 ok\\n/repo/src/file_714.py:714: TypeError: bad value\\nline 715 ok\\nline 716 ok\\nline 717 ok\\nline 718 ok\\nline 719 ok\\nline 720 ok\\n/repo/src/file_721.py:721: TypeError: bad value\\nline 722 ok\\nline 723 ok\\nline 724 ok\\nline 725 ok\\nline 726 ok\\nline 727 ok\\n/repo/src/file_728.py:728: TypeError: bad value\\nline 729 ok\\nline 730 ok\\nline 731 ok\\nline 732 ok\\nline 733 ok\\nline 734 ok\\n/repo/src/file_735.py:735: TypeError: bad value\\nline 736 ok\\nline 737 ok\\nline 738 ok\\nline 739 ok\\nline 740 ok\\nline 741 ok\\n/repo/src/file_742.py:742: TypeError: bad value\\nline 743 ok\\nline 744 ok\\nline 745 ok\\nline 746 ok\\nline 747 ok\\nline 748 ok\\n/repo/src/file_749.py:749: TypeError: bad value\\nline 750 ok\\nline 751 ok\\nline 752 ok\\nline 753 ok\\nline 754 ok\\nline 755 ok\\n/repo/src/file_756.py:756: TypeError: bad value\\nline 757 ok\\nline 758 ok\\nline 759 ok\\nline 760 ok\\nline 761 ok\\nline 762 ok\\n/repo/src/file_763.py:763: TypeError: bad value\\nline 764 ok\\nline 765 ok\\nline 766 ok\\nline 767 ok\\nline 768 ok\\nline 769 ok\\n/repo/src/file_770.py:770: TypeError: bad value\\nline 771 ok\\nline 772 ok\\nline 773 ok\\nline 774 ok\\nline 775 ok\\nline 776 ok\\n/repo/src/file_777.py:777: TypeError: bad value\\nline 778 ok\\nline 779 ok\\nline 780 ok\\nline 781 ok\\nline 782 ok\\nline 783 ok\\n/repo/src/file_784.py:784: TypeError: bad value\\nline 785 ok\\nline 786 ok\\nline 787 ok\\nline 788 ok\\nline 789 ok\\nline 790 ok\\n/repo/src/file_791.py:791: TypeError: bad value\\nline 792 ok\\nline 793 ok\\nline 794 ok\\nline 795 ok\\nline 796 ok\\nline 797 ok\\n/repo/src/file_798.py:798: TypeError: bad value\\nline 799 ok\\nline 800 ok\\nline 801 ok\\nline 802 ok\\nline 803 ok\\nline 804 ok\\n/repo/src/file_805.py:805: TypeError: bad value\\nline 806 ok\\nline 807 ok\\nline 808 ok\\nline 809 ok\\nline 810 ok\\nline 811 ok\\n/repo/src/file_812.py:812: TypeError: bad value\\nline 813 ok\\nline 814 ok\\nline 815 ok\\nline 816 ok\\nline 817 ok\\nline 818 ok\\n/repo/src/file_819.py:819: TypeError: bad value\\nline 820 ok\\nline 821 ok\\nline 822 ok\\nline 823 ok\\nline 824 ok\\nline 825 ok\\n/repo/src/file_826.py:826: TypeError: bad value\\nline 827 ok\\nline 828 ok\\nline 829 ok\\nline 830 ok\\nline 831 ok\\nline 832 ok\\n/repo/src/file_833.py:833: TypeError: bad value\\nline 834 ok\\nline 835 ok\\nline 836 ok\\nline 837 ok\\nline 838 ok\\nline 839 ok\\n/repo/src/file_840.py:840: TypeError: bad value\\nline 841 ok\\nline 842 ok\\nline 843 ok\\nline 844 ok\\nline 845 ok\\nline 846 ok\\n/repo/src/file_847.py:847: TypeError: bad value\\nline 848 ok\\nline 849 ok\\nline 850 ok\\nline 851 ok\\nline 852 ok\\nline 853 ok\\n/repo/src/file_854.py:854: TypeError: bad value\\nline 855 ok\\nline 856 ok\\nline 857 ok\\nline 858 ok\\nline 859 ok\\nline 860 ok\\n/repo/src/file_861.py:861: TypeError: bad value\\nline 862 ok\\nline 863 ok\\nline 864 ok\\nline 865 ok\\nline 866 ok\\nline 867 ok\\n/repo/src/file_868.py:868: TypeError: bad value\\nline 869 ok\\nline 870 ok\\nline 871 ok\\nline 872 ok\\nline 873 ok\\nline 874 ok\\n/repo/src/file_875.py:875: TypeError: bad value\\nline 876 ok\\nline 877 ok\\nline 878 ok\\nline 879 ok\\nline 880 ok\\nline 881 ok\\n/repo/src/file_882.py:882: TypeError: bad value\\nline 883 ok\\nline 884 ok\\nline 885 ok\\nline 886 ok\\nline 887 ok\\nline 888 ok\\n/repo/src/file_889.py:889: TypeError: bad value\\nline 890 ok\\nline 891 ok\\nline 892 ok\\nline 893 ok\\nline 894 ok\\nline 895 ok\\n/repo/src/file_896.py:896: TypeError: bad value\\nline 897 ok\\nline 898 ok\\nline 899 ok\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Write",
+       "edit",
+       1,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [
+      [
+       1,
+       "Write",
+       "toolu_w",
+       "Write: 900 lines, 15316 chars\nFiles: /repo/src/file_0.py, /repo/src/file_7.py, /repo/src/file_14.py, /repo/src/file_21.py, /repo/src/file_28.py\n  +5 more paths\nERR: TypeError in /repo/src/file_0.py\nERR: TypeError in /repo/src/file_7.py\nERR: TypeError in /repo/src/file_14.py\nERR: TypeError in /repo/src/file_21.py",
+       15316,
+       "<ts>"
+      ]
+     ],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "current_mode",
+       "general"
+      ],
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "checkpoint_edit:52aa3297095571712293295975ef0abb36fe8ecffba7f4f1d4a4c881c5d2d388",
+       "1"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": []
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

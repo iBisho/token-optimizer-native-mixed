@@ -1,0 +1,248 @@
+{
+ "name": "grep builtin single file",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Grep\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_b6\", \"transcript_path\": \"<work:json>\\\\transcript.jsonl\", \"tool_input\": {\"pattern\": \"compute\"}, \"tool_response\": {\"mode\": \"content\", \"numFiles\": 1, \"filenames\": [], \"content\": \"src/only/file.py:0:    value = compute_something(argument_0) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:1:    value = compute_something(argument_1) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:2:    value = compute_something(argument_2) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:3:    value = compute_something(argument_3) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:4:    value = compute_something(argument_4) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:5:    value = compute_something(argument_5) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:6:    value = compute_something(argument_6) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:7:    value = compute_something(argument_7) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:8:    value = compute_something(argument_8) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:9:    value = compute_something(argument_9) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:10:    value = compute_something(argument_10) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:11:    value = compute_something(argument_11) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:12:    value = compute_something(argument_12) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:13:    value = compute_something(argument_13) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:14:    value = compute_something(argument_14) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:15:    value = compute_something(argument_15) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:16:    value = compute_something(argument_16) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:17:    value = compute_something(argument_17) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:18:    value = compute_something(argument_18) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:19:    value = compute_something(argument_19) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:20:    value = compute_something(argument_20) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:21:    value = compute_something(argument_21) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:22:    value = compute_something(argument_22) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:23:    value = compute_something(argument_23) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:24:    value = compute_something(argument_24) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:25:    value = compute_something(argument_25) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:26:    value = compute_something(argument_26) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:27:    value = compute_something(argument_27) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:28:    value = compute_something(argument_28) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:29:    value = compute_something(argument_29) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:30:    value = compute_something(argument_30) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:31:    value = compute_something(argument_31) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:32:    value = compute_something(argument_32) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:33:    value = compute_something(argument_33) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:34:    value = compute_something(argument_34) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:35:    value = compute_something(argument_35) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:36:    value = compute_something(argument_36) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:37:    value = compute_something(argument_37) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:38:    value = compute_something(argument_38) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:39:    value = compute_something(argument_39) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:40:    value = compute_something(argument_40) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:41:    value = compute_something(argument_41) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:42:    value = compute_something(argument_42) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:43:    value = compute_something(argument_43) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:44:    value = compute_something(argument_44) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:45:    value = compute_something(argument_45) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:46:    value = compute_something(argument_46) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:47:    value = compute_something(argument_47) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:48:    value = compute_something(argument_48) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:49:    value = compute_something(argument_49) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:50:    value = compute_something(argument_50) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:51:    value = compute_something(argument_51) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:52:    value = compute_something(argument_52) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:53:    value = compute_something(argument_53) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:54:    value = compute_something(argument_54) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:55:    value = compute_something(argument_55) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:56:    value = compute_something(argument_56) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:57:    value = compute_something(argument_57) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:58:    value = compute_something(argument_58) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:59:    value = compute_something(argument_59) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:60:    value = compute_something(argument_60) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:61:    value = compute_something(argument_61) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:62:    value = compute_something(argument_62) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:63:    value = compute_something(argument_63) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:64:    value = compute_something(argument_64) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:65:    value = compute_something(argument_65) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:66:    value = compute_something(argument_66) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:67:    value = compute_something(argument_67) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:68:    value = compute_something(argument_68) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:69:    value = compute_something(argument_69) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:70:    value = compute_something(argument_70) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:71:    value = compute_something(argument_71) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:72:    value = compute_something(argument_72) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:73:    value = compute_something(argument_73) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:74:    value = compute_something(argument_74) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:75:    value = compute_something(argument_75) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:76:    value = compute_something(argument_76) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:77:    value = compute_something(argument_77) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:78:    value = compute_something(argument_78) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:79:    value = compute_something(argument_79) pad pad pad pad pad pad pad pad pad pad\", \"numLines\": 60, \"numMatches\": 60}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/.archive-cleanup.last",
+    0
+   ],
+   [
+    "snap/.archive-cleanup.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Grep\", \"tool_use_id\": \"toolu_eq_b6\", \"args_hash\": null, \"chars\": 8219, \"original_chars\": 8219, \"tokens_est\": 2490, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\r\n"
+   ],
+   [
+    "snap/tool-archive/eq-sess/toolu_eq_b6.json",
+    "{\"tool_name\": \"Grep\", \"tool_use_id\": \"toolu_eq_b6\", \"args_hash\": null, \"chars\": 8219, \"original_chars\": 8219, \"tokens_est\": 2490, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\", \"response\": \"src/only/file.py:0:    value = compute_something(argument_0) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:1:    value = compute_something(argument_1) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:2:    value = compute_something(argument_2) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:3:    value = compute_something(argument_3) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:4:    value = compute_something(argument_4) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:5:    value = compute_something(argument_5) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:6:    value = compute_something(argument_6) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:7:    value = compute_something(argument_7) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:8:    value = compute_something(argument_8) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:9:    value = compute_something(argument_9) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:10:    value = compute_something(argument_10) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:11:    value = compute_something(argument_11) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:12:    value = compute_something(argument_12) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:13:    value = compute_something(argument_13) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:14:    value = compute_something(argument_14) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:15:    value = compute_something(argument_15) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:16:    value = compute_something(argument_16) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:17:    value = compute_something(argument_17) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:18:    value = compute_something(argument_18) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:19:    value = compute_something(argument_19) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:20:    value = compute_something(argument_20) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:21:    value = compute_something(argument_21) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:22:    value = compute_something(argument_22) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:23:    value = compute_something(argument_23) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:24:    value = compute_something(argument_24) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:25:    value = compute_something(argument_25) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:26:    value = compute_something(argument_26) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:27:    value = compute_something(argument_27) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:28:    value = compute_something(argument_28) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:29:    value = compute_something(argument_29) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:30:    value = compute_something(argument_30) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:31:    value = compute_something(argument_31) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:32:    value = compute_something(argument_32) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:33:    value = compute_something(argument_33) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:34:    value = compute_something(argument_34) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:35:    value = compute_something(argument_35) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:36:    value = compute_something(argument_36) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:37:    value = compute_something(argument_37) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:38:    value = compute_something(argument_38) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:39:    value = compute_something(argument_39) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:40:    value = compute_something(argument_40) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:41:    value = compute_something(argument_41) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:42:    value = compute_something(argument_42) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:43:    value = compute_something(argument_43) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:44:    value = compute_something(argument_44) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:45:    value = compute_something(argument_45) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:46:    value = compute_something(argument_46) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:47:    value = compute_something(argument_47) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:48:    value = compute_something(argument_48) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:49:    value = compute_something(argument_49) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:50:    value = compute_something(argument_50) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:51:    value = compute_something(argument_51) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:52:    value = compute_something(argument_52) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:53:    value = compute_something(argument_53) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:54:    value = compute_something(argument_54) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:55:    value = compute_something(argument_55) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:56:    value = compute_something(argument_56) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:57:    value = compute_something(argument_57) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:58:    value = compute_something(argument_58) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:59:    value = compute_something(argument_59) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:60:    value = compute_something(argument_60) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:61:    value = compute_something(argument_61) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:62:    value = compute_something(argument_62) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:63:    value = compute_something(argument_63) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:64:    value = compute_something(argument_64) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:65:    value = compute_something(argument_65) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:66:    value = compute_something(argument_66) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:67:    value = compute_something(argument_67) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:68:    value = compute_something(argument_68) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:69:    value = compute_something(argument_69) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:70:    value = compute_something(argument_70) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:71:    value = compute_something(argument_71) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:72:    value = compute_something(argument_72) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:73:    value = compute_something(argument_73) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:74:    value = compute_something(argument_74) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:75:    value = compute_something(argument_75) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:76:    value = compute_something(argument_76) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:77:    value = compute_something(argument_77) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:78:    value = compute_something(argument_78) pad pad pad pad pad pad pad pad pad pad\\nsrc/only/file.py:79:    value = compute_something(argument_79) pad pad pad pad pad pad pad pad pad pad\"}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Grep",
+       "read",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": [
+      [
+       "toolu_eq_b6",
+       "Grep",
+       "grep",
+       "Grep",
+       "9e20f597a9283c49",
+       8219,
+       2490,
+       "src/only/file.py:0:    value = compute_something(argument_0) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:1:    value = compute_something(argument_1) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:2:    value = compute_something(argument_2) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:3:    value = compute_something(argument_3) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:4:    value = compute_something(argument_4) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:5:    value = compute_something(argument_5) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:6:    value = compute_something(argument_6) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:7:    value = compute_something(argument_7) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:8:    value = compute_something(argument_8) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:9:    value = compute_something(argument_9) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:10:    value = compute_something(argument_10) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:11:    value = compute_something(argument_11) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:12:    value = compute_something(argument_12) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:13:    value = compute_something(argument_13) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:14:    value = compute_something(argument_14) pad pad pad pad",
+       "<ts>",
+       null,
+       null,
+       "PostToolUse",
+       "src/only/file.py:0:    value = compute_something(argument_0) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:1:    value = compute_something(argument_1) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:2:    value = compute_something(argument_2) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:3:    value = compute_something(argument_3) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:4:    value = compute_something(argument_4) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:5:    value = compute_something(argument_5) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:6:    value = compute_something(argument_6) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:7:    value = compute_something(argument_7) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:8:    value = compute_something(argument_8) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:9:    value = compute_something(argument_9) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:10:    value = compute_something(argument_10) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:11:    value = compute_something(argument_11) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:12:    value = compute_something(argument_12) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:13:    value = compute_something(argument_13) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:14:    value = compute_something(argument_14) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:15:    value = compute_something(argument_15) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:16:    value = compute_something(argument_16) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:17:    value = compute_something(argument_17) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:18:    value = compute_something(argument_18) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:19:    value = compute_something(argument_19) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:20:    value = compute_something(argument_20) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:21:    value = compute_something(argument_21) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:22:    value = compute_something(argument_22) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:23:    value = compute_something(argument_23) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:24:    value = compute_something(argument_24) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:25:    value = compute_something(argument_25) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:26:    value = compute_something(argument_26) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:27:    value = compute_something(argument_27) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:28:    value = compute_something(argument_28) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:29:    value = compute_something(argument_29) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:30:    value = compute_something(argument_30) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:31:    value = compute_something(argument_31) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:32:    value = compute_something(argument_32) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:33:    value = compute_something(argument_33) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:34:    value = compute_something(argument_34) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:35:    value = compute_something(argument_35) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:36:    value = compute_something(argument_36) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:37:    value = compute_something(argument_37) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:38:    value = compute_something(argument_38) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:39:    value = compute_something(argument_39) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:40:    value = compute_something(argument_40) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:41:    value = compute_something(argument_41) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:42:    value = compute_something(argument_42) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:43:    value = compute_something(argument_43) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:44:    value = compute_something(argument_44) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:45:    value = compute_something(argument_45) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:46:    value = compute_something(argument_46) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:47:    value = compute_something(argument_47) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:48:    value = compute_something(argument_48) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:49:    value = compute_something(argument_49) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:50:    value = compute_something(argument_50) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:51:    value = compute_something(argument_51) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:52:    value = compute_something(argument_52) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:53:    value = compute_something(argument_53) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:54:    value = compute_something(argument_54) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:55:    value = compute_something(argument_55) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:56:    value = compute_something(argument_56) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:57:    value = compute_something(argument_57) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:58:    value = compute_something(argument_58) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:59:    value = compute_something(argument_59) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:60:    value = compute_something(argument_60) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:61:    value = compute_something(argument_61) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:62:    value = compute_something(argument_62) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:63:    value = compute_something(argument_63) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:64:    value = compute_something(argument_64) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:65:    value = compute_something(argument_65) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:66:    value = compute_something(argument_66) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:67:    value = compute_something(argument_67) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:68:    value = compute_something(argument_68) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:69:    value = compute_something(argument_69) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:70:    value = compute_something(argument_70) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:71:    value = compute_something(argument_71) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:72:    value = compute_something(argument_72) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:73:    value = compute_something(argument_73) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:74:    value = compute_something(argument_74) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:75:    value = compute_something(argument_75) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:76:    value = compute_something(argument_76) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:77:    value = compute_something(argument_77) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:78:    value = compute_something(argument_78) pad pad pad pad pad pad pad pad pad pad\nsrc/only/file.py:79:    value = compute_something(argument_79) pad pad pad pad pad pad pad pad pad pad",
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "archive_verifications",
+      "CREATE TABLE archive_verifications (tool_use_id TEXT, session_id TEXT, event_id INTEGER, tool_name TEXT, original_chars INTEGER, pointer_chars INTEGER, transcript_path TEXT, logged_at TEXT, verdict TEXT, checked_at TEXT, PRIMARY KEY(session_id, tool_use_id))"
+     ],
+     [
+      "sqlite_autoindex_archive_verifications_1",
+      null
+     ]
+    ],
+    "rows": {
+     "archive_verifications": []
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

@@ -1,0 +1,273 @@
+{
+ "name": "bash rg search hits with error words",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"rg -n 'error:' src\"}, \"tool_response\": {\"stdout\": \"src/mod_0.py:0:    raise ValueError('error: bad input 0')\\nsrc/mod_1.py:1:    raise ValueError('error: bad input 1')\\nsrc/mod_2.py:2:    raise ValueError('error: bad input 2')\\nsrc/mod_3.py:3:    raise ValueError('error: bad input 3')\\nsrc/mod_4.py:4:    raise ValueError('error: bad input 4')\\nsrc/mod_5.py:5:    raise ValueError('error: bad input 5')\\nsrc/mod_6.py:6:    raise ValueError('error: bad input 6')\\nsrc/mod_7.py:7:    raise ValueError('error: bad input 7')\\nsrc/mod_8.py:8:    raise ValueError('error: bad input 8')\\nsrc/mod_9.py:9:    raise ValueError('error: bad input 9')\\nsrc/mod_10.py:10:    raise ValueError('error: bad input 10')\\nsrc/mod_11.py:11:    raise ValueError('error: bad input 11')\\nsrc/mod_12.py:12:    raise ValueError('error: bad input 12')\\nsrc/mod_13.py:13:    raise ValueError('error: bad input 13')\\nsrc/mod_14.py:14:    raise ValueError('error: bad input 14')\\nsrc/mod_15.py:15:    raise ValueError('error: bad input 15')\\nsrc/mod_16.py:16:    raise ValueError('error: bad input 16')\\nsrc/mod_17.py:17:    raise ValueError('error: bad input 17')\\nsrc/mod_18.py:18:    raise ValueError('error: bad input 18')\\nsrc/mod_19.py:19:    raise ValueError('error: bad input 19')\\nsrc/mod_20.py:20:    raise ValueError('error: bad input 20')\\nsrc/mod_21.py:21:    raise ValueError('error: bad input 21')\\nsrc/mod_22.py:22:    raise ValueError('error: bad input 22')\\nsrc/mod_23.py:23:    raise ValueError('error: bad input 23')\\nsrc/mod_24.py:24:    raise ValueError('error: bad input 24')\\nsrc/mod_25.py:25:    raise ValueError('error: bad input 25')\\nsrc/mod_26.py:26:    raise ValueError('error: bad input 26')\\nsrc/mod_27.py:27:    raise ValueError('error: bad input 27')\\nsrc/mod_28.py:28:    raise ValueError('error: bad input 28')\\nsrc/mod_29.py:29:    raise ValueError('error: bad input 29')\\nsrc/mod_30.py:30:    raise ValueError('error: bad input 30')\\nsrc/mod_31.py:31:    raise ValueError('error: bad input 31')\\nsrc/mod_32.py:32:    raise ValueError('error: bad input 32')\\nsrc/mod_33.py:33:    raise ValueError('error: bad input 33')\\nsrc/mod_34.py:34:    raise ValueError('error: bad input 34')\\nsrc/mod_35.py:35:    raise ValueError('error: bad input 35')\\nsrc/mod_36.py:36:    raise ValueError('error: bad input 36')\\nsrc/mod_37.py:37:    raise ValueError('error: bad input 37')\\nsrc/mod_38.py:38:    raise ValueError('error: bad input 38')\\nsrc/mod_39.py:39:    raise ValueError('error: bad input 39')\\nsrc/mod_40.py:40:    raise ValueError('error: bad input 40')\\nsrc/mod_41.py:41:    raise ValueError('error: bad input 41')\\nsrc/mod_42.py:42:    raise ValueError('error: bad input 42')\\nsrc/mod_43.py:43:    raise ValueError('error: bad input 43')\\nsrc/mod_44.py:44:    raise ValueError('error: bad input 44')\\nsrc/mod_45.py:45:    raise ValueError('error: bad input 45')\\nsrc/mod_46.py:46:    raise ValueError('error: bad input 46')\\nsrc/mod_47.py:47:    raise ValueError('error: bad input 47')\\nsrc/mod_48.py:48:    raise ValueError('error: bad input 48')\\nsrc/mod_49.py:49:    raise ValueError('error: bad input 49')\\nsrc/mod_50.py:50:    raise ValueError('error: bad input 50')\\nsrc/mod_51.py:51:    raise ValueError('error: bad input 51')\\nsrc/mod_52.py:52:    raise ValueError('error: bad input 52')\\nsrc/mod_53.py:53:    raise ValueError('error: bad input 53')\\nsrc/mod_54.py:54:    raise ValueError('error: bad input 54')\\nsrc/mod_55.py:55:    raise ValueError('error: bad input 55')\\nsrc/mod_56.py:56:    raise ValueError('error: bad input 56')\\nsrc/mod_57.py:57:    raise ValueError('error: bad input 57')\\nsrc/mod_58.py:58:    raise ValueError('error: bad input 58')\\nsrc/mod_59.py:59:    raise ValueError('error: bad input 59')\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[Search results: 60 matches across 60 files. ALL matching filenames listed; up to 3 matches per file shown for the first 20 files. Other match content omitted.]\\nsrc/mod_0.py:0:    raise ValueError('error: bad input 0')\\nsrc/mod_1.py:1:    raise ValueError('error: bad input 1')\\nsrc/mod_2.py:2:    raise ValueError('error: bad input 2')\\nsrc/mod_3.py:3:    raise ValueError('error: bad input 3')\\nsrc/mod_4.py:4:    raise ValueError('error: bad input 4')\\nsrc/mod_5.py:5:    raise ValueError('error: bad input 5')\\nsrc/mod_6.py:6:    raise ValueError('error: bad input 6')\\nsrc/mod_7.py:7:    raise ValueError('error: bad input 7')\\nsrc/mod_8.py:8:    raise ValueError('error: bad input 8')\\nsrc/mod_9.py:9:    raise ValueError('error: bad input 9')\\nsrc/mod_10.py:10:    raise ValueError('error: bad input 10')\\nsrc/mod_11.py:11:    raise ValueError('error: bad input 11')\\nsrc/mod_12.py:12:    raise ValueError('error: bad input 12')\\nsrc/mod_13.py:13:    raise ValueError('error: bad input 13')\\nsrc/mod_14.py:14:    raise ValueError('error: bad input 14')\\nsrc/mod_15.py:15:    raise ValueError('error: bad input 15')\\nsrc/mod_16.py:16:    raise ValueError('error: bad input 16')\\nsrc/mod_17.py:17:    raise ValueError('error: bad input 17')\\nsrc/mod_18.py:18:    raise ValueError('error: bad input 18')\\nsrc/mod_19.py:19:    raise ValueError('error: bad input 19')\\n... plus 40 more files with matches (filenames + counts, content omitted):\\n  src/mod_20.py: 1 matches (line 20)\\n  src/mod_21.py: 1 matches (line 21)\\n  src/mod_22.py: 1 matches (line 22)\\n  src/mod_23.py: 1 matches (line 23)\\n  src/mod_24.py: 1 matches (line 24)\\n  src/mod_25.py: 1 matches (line 25)\\n  src/mod_26.py: 1 matches (line 26)\\n  src/mod_27.py: 1 matches (line 27)\\n  src/mod_28.py: 1 matches (line 28)\\n  src/mod_29.py: 1 matches (line 29)\\n  src/mod_30.py: 1 matches (line 30)\\n  src/mod_31.py: 1 matches (line 31)\\n  src/mod_32.py: 1 matches (line 32)\\n  src/mod_33.py: 1 matches (line 33)\\n  src/mod_34.py: 1 matches (line 34)\\n  src/mod_35.py: 1 matches (line 35)\\n  src/mod_36.py: 1 matches (line 36)\\n  src/mod_37.py: 1 matches (line 37)\\n  src/mod_38.py: 1 matches (line 38)\\n  src/mod_39.py: 1 matches (line 39)\\n  src/mod_40.py: 1 matches (line 40)\\n  src/mod_41.py: 1 matches (line 41)\\n  src/mod_42.py: 1 matches (line 42)\\n  src/mod_43.py: 1 matches (line 43)\\n  src/mod_44.py: 1 matches (line 44)\\n  src/mod_45.py: 1 matches (line 45)\\n  src/mod_46.py: 1 matches (line 46)\\n  src/mod_47.py: 1 matches (line 47)\\n  src/mod_48.py: 1 matches (line 48)\\n  src/mod_49.py: 1 matches (line 49)\\n  src/mod_50.py: 1 matches (line 50)\\n  src/mod_51.py: 1 matches (line 51)\\n  src/mod_52.py: 1 matches (line 52)\\n  src/mod_53.py: 1 matches (line 53)\\n  src/mod_54.py: 1 matches (line 54)\\n  src/mod_55.py: 1 matches (line 55)\\n  src/mod_56.py: 1 matches (line 56)\\n  src/mod_57.py: 1 matches (line 57)\\n  src/mod_58.py: 1 matches (line 58)\\n  src/mod_59.py: 1 matches (line 59)\\n\\n[Full result archived (3,630 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 012eccc5e818039c\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/012eccc5e818039c.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"012eccc5e818039c\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 3630, \"original_chars\": 3630, \"tokens_est\": 1100, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\", \"response\": \"src/mod_0.py:0:    raise ValueError('error: bad input 0')\\nsrc/mod_1.py:1:    raise ValueError('error: bad input 1')\\nsrc/mod_2.py:2:    raise ValueError('error: bad input 2')\\nsrc/mod_3.py:3:    raise ValueError('error: bad input 3')\\nsrc/mod_4.py:4:    raise ValueError('error: bad input 4')\\nsrc/mod_5.py:5:    raise ValueError('error: bad input 5')\\nsrc/mod_6.py:6:    raise ValueError('error: bad input 6')\\nsrc/mod_7.py:7:    raise ValueError('error: bad input 7')\\nsrc/mod_8.py:8:    raise ValueError('error: bad input 8')\\nsrc/mod_9.py:9:    raise ValueError('error: bad input 9')\\nsrc/mod_10.py:10:    raise ValueError('error: bad input 10')\\nsrc/mod_11.py:11:    raise ValueError('error: bad input 11')\\nsrc/mod_12.py:12:    raise ValueError('error: bad input 12')\\nsrc/mod_13.py:13:    raise ValueError('error: bad input 13')\\nsrc/mod_14.py:14:    raise ValueError('error: bad input 14')\\nsrc/mod_15.py:15:    raise ValueError('error: bad input 15')\\nsrc/mod_16.py:16:    raise ValueError('error: bad input 16')\\nsrc/mod_17.py:17:    raise ValueError('error: bad input 17')\\nsrc/mod_18.py:18:    raise ValueError('error: bad input 18')\\nsrc/mod_19.py:19:    raise ValueError('error: bad input 19')\\nsrc/mod_20.py:20:    raise ValueError('error: bad input 20')\\nsrc/mod_21.py:21:    raise ValueError('error: bad input 21')\\nsrc/mod_22.py:22:    raise ValueError('error: bad input 22')\\nsrc/mod_23.py:23:    raise ValueError('error: bad input 23')\\nsrc/mod_24.py:24:    raise ValueError('error: bad input 24')\\nsrc/mod_25.py:25:    raise ValueError('error: bad input 25')\\nsrc/mod_26.py:26:    raise ValueError('error: bad input 26')\\nsrc/mod_27.py:27:    raise ValueError('error: bad input 27')\\nsrc/mod_28.py:28:    raise ValueError('error: bad input 28')\\nsrc/mod_29.py:29:    raise ValueError('error: bad input 29')\\nsrc/mod_30.py:30:    raise ValueError('error: bad input 30')\\nsrc/mod_31.py:31:    raise ValueError('error: bad input 31')\\nsrc/mod_32.py:32:    raise ValueError('error: bad input 32')\\nsrc/mod_33.py:33:    raise ValueError('error: bad input 33')\\nsrc/mod_34.py:34:    raise ValueError('error: bad input 34')\\nsrc/mod_35.py:35:    raise ValueError('error: bad input 35')\\nsrc/mod_36.py:36:    raise ValueError('error: bad input 36')\\nsrc/mod_37.py:37:    raise ValueError('error: bad input 37')\\nsrc/mod_38.py:38:    raise ValueError('error: bad input 38')\\nsrc/mod_39.py:39:    raise ValueError('error: bad input 39')\\nsrc/mod_40.py:40:    raise ValueError('error: bad input 40')\\nsrc/mod_41.py:41:    raise ValueError('error: bad input 41')\\nsrc/mod_42.py:42:    raise ValueError('error: bad input 42')\\nsrc/mod_43.py:43:    raise ValueError('error: bad input 43')\\nsrc/mod_44.py:44:    raise ValueError('error: bad input 44')\\nsrc/mod_45.py:45:    raise ValueError('error: bad input 45')\\nsrc/mod_46.py:46:    raise ValueError('error: bad input 46')\\nsrc/mod_47.py:47:    raise ValueError('error: bad input 47')\\nsrc/mod_48.py:48:    raise ValueError('error: bad input 48')\\nsrc/mod_49.py:49:    raise ValueError('error: bad input 49')\\nsrc/mod_50.py:50:    raise ValueError('error: bad input 50')\\nsrc/mod_51.py:51:    raise ValueError('error: bad input 51')\\nsrc/mod_52.py:52:    raise ValueError('error: bad input 52')\\nsrc/mod_53.py:53:    raise ValueError('error: bad input 53')\\nsrc/mod_54.py:54:    raise ValueError('error: bad input 54')\\nsrc/mod_55.py:55:    raise ValueError('error: bad input 55')\\nsrc/mod_56.py:56:    raise ValueError('error: bad input 56')\\nsrc/mod_57.py:57:    raise ValueError('error: bad input 57')\\nsrc/mod_58.py:58:    raise ValueError('error: bad input 58')\\nsrc/mod_59.py:59:    raise ValueError('error: bad input 59')\\n\"}"
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"012eccc5e818039c\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 3630, \"original_chars\": 3630, \"tokens_est\": 1100, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\"}\r\n"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Bash",
+       "bash_other",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [
+      [
+       "75011a97c6bbf48b7b292751f5755244772eea663c032d293d785eb8e45d4f1c",
+       "rg -n 'error:' src",
+       "3d6117547cb28bdbd7b31b3b50a4e4864b9b7c111f6cda2cf9c0f282810a84c0",
+       1,
+       null,
+       "<ts>",
+       0,
+       null,
+       0,
+       null
+      ]
+     ],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": []
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "bash_coverage",
+      "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
+     ],
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "idx_bash_coverage_ts",
+      "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "bash_coverage": [
+      [
+       1,
+       "<ts>",
+       null,
+       "compressed",
+       "read_only",
+       "search_results",
+       1100,
+       129
+      ]
+     ],
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "bash_compress_pipeline",
+       "rg -n 'error:' src",
+       1100,
+       971,
+       0.1173,
+       1,
+       1,
+       null,
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

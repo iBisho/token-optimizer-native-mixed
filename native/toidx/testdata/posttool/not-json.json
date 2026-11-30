@@ -1,0 +1,30 @@
+{
+ "name": "not json",
+ "expected_path": "fast",
+ "env": {},
+ "payloads": [
+  {
+   "text": "not json"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}

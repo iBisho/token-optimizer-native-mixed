@@ -1,0 +1,30 @@
+{
+ "name": "failure without exit code",
+ "expected_path": "posttool",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUseFailure\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_input\": {\"command\": \"make test\"}, \"error\": \"Command timed out\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}

@@ -1,0 +1,41 @@
+{
+ "name": "unmatched tool, fresh quality cache",
+ "expected_path": "posttool",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": \"WebFetch\", \"session_id\": \"eq-sess\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/quality-cache-eq-sess.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{}"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    "snap/quality-cache-eq-sess.json",
+    2
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": false
+}

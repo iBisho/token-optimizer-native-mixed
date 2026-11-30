@@ -1,0 +1,273 @@
+{
+ "name": "bash find -name search",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"find . -name 'test_*.py'\"}, \"tool_response\": {\"stdout\": \"./pkg_0/sub/test_0.py\\n./pkg_1/sub/test_1.py\\n./pkg_2/sub/test_2.py\\n./pkg_3/sub/test_3.py\\n./pkg_0/sub/test_4.py\\n./pkg_1/sub/test_5.py\\n./pkg_2/sub/test_6.py\\n./pkg_3/sub/test_7.py\\n./pkg_0/sub/test_8.py\\n./pkg_1/sub/test_9.py\\n./pkg_2/sub/test_10.py\\n./pkg_3/sub/test_11.py\\n./pkg_0/sub/test_12.py\\n./pkg_1/sub/test_13.py\\n./pkg_2/sub/test_14.py\\n./pkg_3/sub/test_15.py\\n./pkg_0/sub/test_16.py\\n./pkg_1/sub/test_17.py\\n./pkg_2/sub/test_18.py\\n./pkg_3/sub/test_19.py\\n./pkg_0/sub/test_20.py\\n./pkg_1/sub/test_21.py\\n./pkg_2/sub/test_22.py\\n./pkg_3/sub/test_23.py\\n./pkg_0/sub/test_24.py\\n./pkg_1/sub/test_25.py\\n./pkg_2/sub/test_26.py\\n./pkg_3/sub/test_27.py\\n./pkg_0/sub/test_28.py\\n./pkg_1/sub/test_29.py\\n./pkg_2/sub/test_30.py\\n./pkg_3/sub/test_31.py\\n./pkg_0/sub/test_32.py\\n./pkg_1/sub/test_33.py\\n./pkg_2/sub/test_34.py\\n./pkg_3/sub/test_35.py\\n./pkg_0/sub/test_36.py\\n./pkg_1/sub/test_37.py\\n./pkg_2/sub/test_38.py\\n./pkg_3/sub/test_39.py\\n./pkg_0/sub/test_40.py\\n./pkg_1/sub/test_41.py\\n./pkg_2/sub/test_42.py\\n./pkg_3/sub/test_43.py\\n./pkg_0/sub/test_44.py\\n./pkg_1/sub/test_45.py\\n./pkg_2/sub/test_46.py\\n./pkg_3/sub/test_47.py\\n./pkg_0/sub/test_48.py\\n./pkg_1/sub/test_49.py\\n./pkg_2/sub/test_50.py\\n./pkg_3/sub/test_51.py\\n./pkg_0/sub/test_52.py\\n./pkg_1/sub/test_53.py\\n./pkg_2/sub/test_54.py\\n./pkg_3/sub/test_55.py\\n./pkg_0/sub/test_56.py\\n./pkg_1/sub/test_57.py\\n./pkg_2/sub/test_58.py\\n./pkg_3/sub/test_59.py\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[find: 60 paths total, grouped by directory; a name ending in / has its own children listed in that directory's group. The full original output is recoverable.]\\n./pkg_0/sub/ test_0.py test_4.py test_8.py test_12.py test_16.py test_20.py test_24.py test_28.py test_32.py test_36.py test_40.py test_44.py test_48.py test_52.py test_56.py\\n./pkg_1/sub/ test_1.py test_5.py test_9.py test_13.py test_17.py test_21.py test_25.py test_29.py test_33.py test_37.py test_41.py test_45.py test_49.py test_53.py test_57.py\\n./pkg_2/sub/ test_2.py test_6.py test_10.py test_14.py test_18.py test_22.py test_26.py test_30.py test_34.py test_38.py test_42.py test_46.py test_50.py test_54.py test_58.py\\n./pkg_3/sub/ test_3.py test_7.py test_11.py test_15.py test_19.py test_23.py test_27.py test_31.py test_35.py test_39.py test_43.py test_47.py test_51.py test_55.py test_59.py\\n... 60 lines omitted (lines 1-60) ...\\n\\n[Full result archived (1,370 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 41b4a94277db2312\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/41b4a94277db2312.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"41b4a94277db2312\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 1370, \"original_chars\": 1370, \"tokens_est\": 415, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\", \"response\": \"./pkg_0/sub/test_0.py\\n./pkg_1/sub/test_1.py\\n./pkg_2/sub/test_2.py\\n./pkg_3/sub/test_3.py\\n./pkg_0/sub/test_4.py\\n./pkg_1/sub/test_5.py\\n./pkg_2/sub/test_6.py\\n./pkg_3/sub/test_7.py\\n./pkg_0/sub/test_8.py\\n./pkg_1/sub/test_9.py\\n./pkg_2/sub/test_10.py\\n./pkg_3/sub/test_11.py\\n./pkg_0/sub/test_12.py\\n./pkg_1/sub/test_13.py\\n./pkg_2/sub/test_14.py\\n./pkg_3/sub/test_15.py\\n./pkg_0/sub/test_16.py\\n./pkg_1/sub/test_17.py\\n./pkg_2/sub/test_18.py\\n./pkg_3/sub/test_19.py\\n./pkg_0/sub/test_20.py\\n./pkg_1/sub/test_21.py\\n./pkg_2/sub/test_22.py\\n./pkg_3/sub/test_23.py\\n./pkg_0/sub/test_24.py\\n./pkg_1/sub/test_25.py\\n./pkg_2/sub/test_26.py\\n./pkg_3/sub/test_27.py\\n./pkg_0/sub/test_28.py\\n./pkg_1/sub/test_29.py\\n./pkg_2/sub/test_30.py\\n./pkg_3/sub/test_31.py\\n./pkg_0/sub/test_32.py\\n./pkg_1/sub/test_33.py\\n./pkg_2/sub/test_34.py\\n./pkg_3/sub/test_35.py\\n./pkg_0/sub/test_36.py\\n./pkg_1/sub/test_37.py\\n./pkg_2/sub/test_38.py\\n./pkg_3/sub/test_39.py\\n./pkg_0/sub/test_40.py\\n./pkg_1/sub/test_41.py\\n./pkg_2/sub/test_42.py\\n./pkg_3/sub/test_43.py\\n./pkg_0/sub/test_44.py\\n./pkg_1/sub/test_45.py\\n./pkg_2/sub/test_46.py\\n./pkg_3/sub/test_47.py\\n./pkg_0/sub/test_48.py\\n./pkg_1/sub/test_49.py\\n./pkg_2/sub/test_50.py\\n./pkg_3/sub/test_51.py\\n./pkg_0/sub/test_52.py\\n./pkg_1/sub/test_53.py\\n./pkg_2/sub/test_54.py\\n./pkg_3/sub/test_55.py\\n./pkg_0/sub/test_56.py\\n./pkg_1/sub/test_57.py\\n./pkg_2/sub/test_58.py\\n./pkg_3/sub/test_59.py\\n\"}"
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"41b4a94277db2312\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 1370, \"original_chars\": 1370, \"tokens_est\": 415, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\"}\r\n"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Bash",
+       "bash_other",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [
+      [
+       "872fc7cb79aebef67e192960f00c532c0a56e16447c8975bdf81ffa7179a593e",
+       "find . -name 'test_*.py'",
+       "16ef59bba9240187e2dc84afa773ee243e9af429a4a52823d4172cf0ff1eab03",
+       1,
+       null,
+       "<ts>",
+       0,
+       null,
+       0,
+       null
+      ]
+     ],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": []
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "bash_coverage",
+      "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
+     ],
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "idx_bash_coverage_ts",
+      "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "bash_coverage": [
+      [
+       1,
+       "<ts>",
+       null,
+       "compressed",
+       "read_only",
+       "find",
+       416,
+       52
+      ]
+     ],
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "bash_compress_pipeline",
+       "find . -name 'test_*.py'",
+       416,
+       364,
+       0.125,
+       1,
+       1,
+       null,
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

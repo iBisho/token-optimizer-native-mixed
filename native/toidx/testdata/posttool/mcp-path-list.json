@@ -1,0 +1,320 @@
+{
+ "name": "mcp path list",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": \"mcp__fs__list\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_mc\", \"transcript_path\": \"<work:json>\\\\transcript.jsonl\", \"tool_input\": {\"q\": \"x\"}, \"tool_response\": [{\"type\": \"text\", \"text\": \"/repo/src/pkg_0/module_000.py\\n/repo/src/pkg_1/module_001.py\\n/repo/src/pkg_2/module_002.py\\n/repo/src/pkg_3/module_003.py\\n/repo/src/pkg_4/module_004.py\\n/repo/src/pkg_5/module_005.py\\n/repo/src/pkg_6/module_006.py\\n/repo/src/pkg_7/module_007.py\\n/repo/src/pkg_8/module_008.py\\n/repo/src/pkg_0/module_009.py\\n/repo/src/pkg_1/module_010.py\\n/repo/src/pkg_2/module_011.py\\n/repo/src/pkg_3/module_012.py\\n/repo/src/pkg_4/module_013.py\\n/repo/src/pkg_5/module_014.py\\n/repo/src/pkg_6/module_015.py\\n/repo/src/pkg_7/module_016.py\\n/repo/src/pkg_8/module_017.py\\n/repo/src/pkg_0/module_018.py\\n/repo/src/pkg_1/module_019.py\\n/repo/src/pkg_2/module_020.py\\n/repo/src/pkg_3/module_021.py\\n/repo/src/pkg_4/module_022.py\\n/repo/src/pkg_5/module_023.py\\n/repo/src/pkg_6/module_024.py\\n/repo/src/pkg_7/module_025.py\\n/repo/src/pkg_8/module_026.py\\n/repo/src/pkg_0/module_027.py\\n/repo/src/pkg_1/module_028.py\\n/repo/src/pkg_2/module_029.py\\n/repo/src/pkg_3/module_030.py\\n/repo/src/pkg_4/module_031.py\\n/repo/src/pkg_5/module_032.py\\n/repo/src/pkg_6/module_033.py\\n/repo/src/pkg_7/module_034.py\\n/repo/src/pkg_8/module_035.py\\n/repo/src/pkg_0/module_036.py\\n/repo/src/pkg_1/module_037.py\\n/repo/src/pkg_2/module_038.py\\n/repo/src/pkg_3/module_039.py\\n/repo/src/pkg_4/module_040.py\\n/repo/src/pkg_5/module_041.py\\n/repo/src/pkg_6/module_042.py\\n/repo/src/pkg_7/module_043.py\\n/repo/src/pkg_8/module_044.py\\n/repo/src/pkg_0/module_045.py\\n/repo/src/pkg_1/module_046.py\\n/repo/src/pkg_2/module_047.py\\n/repo/src/pkg_3/module_048.py\\n/repo/src/pkg_4/module_049.py\\n/repo/src/pkg_5/module_050.py\\n/repo/src/pkg_6/module_051.py\\n/repo/src/pkg_7/module_052.py\\n/repo/src/pkg_8/module_053.py\\n/repo/src/pkg_0/module_054.py\\n/repo/src/pkg_1/module_055.py\\n/repo/src/pkg_2/module_056.py\\n/repo/src/pkg_3/module_057.py\\n/repo/src/pkg_4/module_058.py\\n/repo/src/pkg_5/module_059.py\\n/repo/src/pkg_6/module_060.py\\n/repo/src/pkg_7/module_061.py\\n/repo/src/pkg_8/module_062.py\\n/repo/src/pkg_0/module_063.py\\n/repo/src/pkg_1/module_064.py\\n/repo/src/pkg_2/module_065.py\\n/repo/src/pkg_3/module_066.py\\n/repo/src/pkg_4/module_067.py\\n/repo/src/pkg_5/module_068.py\\n/repo/src/pkg_6/module_069.py\\n/repo/src/pkg_7/module_070.py\\n/repo/src/pkg_8/module_071.py\\n/repo/src/pkg_0/module_072.py\\n/repo/src/pkg_1/module_073.py\\n/repo/src/pkg_2/module_074.py\\n/repo/src/pkg_3/module_075.py\\n/repo/src/pkg_4/module_076.py\\n/repo/src/pkg_5/module_077.py\\n/repo/src/pkg_6/module_078.py\\n/repo/src/pkg_7/module_079.py\\n/repo/src/pkg_8/module_080.py\\n/repo/src/pkg_0/module_081.py\\n/repo/src/pkg_1/module_082.py\\n/repo/src/pkg_2/module_083.py\\n/repo/src/pkg_3/module_084.py\\n/repo/src/pkg_4/module_085.py\\n/repo/src/pkg_5/module_086.py\\n/repo/src/pkg_6/module_087.py\\n/repo/src/pkg_7/module_088.py\\n/repo/src/pkg_8/module_089.py\\n/repo/src/pkg_0/module_090.py\\n/repo/src/pkg_1/module_091.py\\n/repo/src/pkg_2/module_092.py\\n/repo/src/pkg_3/module_093.py\\n/repo/src/pkg_4/module_094.py\\n/repo/src/pkg_5/module_095.py\\n/repo/src/pkg_6/module_096.py\\n/repo/src/pkg_7/module_097.py\\n/repo/src/pkg_8/module_098.py\\n/repo/src/pkg_0/module_099.py\\n/repo/src/pkg_1/module_100.py\\n/repo/src/pkg_2/module_101.py\\n/repo/src/pkg_3/module_102.py\\n/repo/src/pkg_4/module_103.py\\n/repo/src/pkg_5/module_104.py\\n/repo/src/pkg_6/module_105.py\\n/repo/src/pkg_7/module_106.py\\n/repo/src/pkg_8/module_107.py\\n/repo/src/pkg_0/module_108.py\\n/repo/src/pkg_1/module_109.py\\n/repo/src/pkg_2/module_110.py\\n/repo/src/pkg_3/module_111.py\\n/repo/src/pkg_4/module_112.py\\n/repo/src/pkg_5/module_113.py\\n/repo/src/pkg_6/module_114.py\\n/repo/src/pkg_7/module_115.py\\n/repo/src/pkg_8/module_116.py\\n/repo/src/pkg_0/module_117.py\\n/repo/src/pkg_1/module_118.py\\n/repo/src/pkg_2/module_119.py\\n/repo/src/pkg_3/module_120.py\\n/repo/src/pkg_4/module_121.py\\n/repo/src/pkg_5/module_122.py\\n/repo/src/pkg_6/module_123.py\\n/repo/src/pkg_7/module_124.py\\n/repo/src/pkg_8/module_125.py\\n/repo/src/pkg_0/module_126.py\\n/repo/src/pkg_1/module_127.py\\n/repo/src/pkg_2/module_128.py\\n/repo/src/pkg_3/module_129.py\\n/repo/src/pkg_4/module_130.py\\n/repo/src/pkg_5/module_131.py\\n/repo/src/pkg_6/module_132.py\\n/repo/src/pkg_7/module_133.py\\n/repo/src/pkg_8/module_134.py\\n/repo/src/pkg_0/module_135.py\\n/repo/src/pkg_1/module_136.py\\n/repo/src/pkg_2/module_137.py\\n/repo/src/pkg_3/module_138.py\\n/repo/src/pkg_4/module_139.py\\n/repo/src/pkg_5/module_140.py\\n/repo/src/pkg_6/module_141.py\\n/repo/src/pkg_7/module_142.py\\n/repo/src/pkg_8/module_143.py\\n/repo/src/pkg_0/module_144.py\\n/repo/src/pkg_1/module_145.py\\n/repo/src/pkg_2/module_146.py\\n/repo/src/pkg_3/module_147.py\\n/repo/src/pkg_4/module_148.py\\n/repo/src/pkg_5/module_149.py\\n/repo/src/pkg_6/module_150.py\\n/repo/src/pkg_7/module_151.py\\n/repo/src/pkg_8/module_152.py\\n/repo/src/pkg_0/module_153.py\\n/repo/src/pkg_1/module_154.py\\n/repo/src/pkg_2/module_155.py\\n/repo/src/pkg_3/module_156.py\\n/repo/src/pkg_4/module_157.py\\n/repo/src/pkg_5/module_158.py\\n/repo/src/pkg_6/module_159.py\\n/repo/src/pkg_7/module_160.py\\n/repo/src/pkg_8/module_161.py\\n/repo/src/pkg_0/module_162.py\\n/repo/src/pkg_1/module_163.py\\n/repo/src/pkg_2/module_164.py\\n/repo/src/pkg_3/module_165.py\\n/repo/src/pkg_4/module_166.py\\n/repo/src/pkg_5/module_167.py\\n/repo/src/pkg_6/module_168.py\\n/repo/src/pkg_7/module_169.py\\n/repo/src/pkg_8/module_170.py\\n/repo/src/pkg_0/module_171.py\\n/repo/src/pkg_1/module_172.py\\n/repo/src/pkg_2/module_173.py\\n/repo/src/pkg_3/module_174.py\\n/repo/src/pkg_4/module_175.py\\n/repo/src/pkg_5/module_176.py\\n/repo/src/pkg_6/module_177.py\\n/repo/src/pkg_7/module_178.py\\n/repo/src/pkg_8/module_179.py\\n/repo/src/pkg_0/module_180.py\\n/repo/src/pkg_1/module_181.py\\n/repo/src/pkg_2/module_182.py\\n/repo/src/pkg_3/module_183.py\\n/repo/src/pkg_4/module_184.py\\n/repo/src/pkg_5/module_185.py\\n/repo/src/pkg_6/module_186.py\\n/repo/src/pkg_7/module_187.py\\n/repo/src/pkg_8/module_188.py\\n/repo/src/pkg_0/module_189.py\\n/repo/src/pkg_1/module_190.py\\n/repo/src/pkg_2/module_191.py\\n/repo/src/pkg_3/module_192.py\\n/repo/src/pkg_4/module_193.py\\n/repo/src/pkg_5/module_194.py\\n/repo/src/pkg_6/module_195.py\\n/repo/src/pkg_7/module_196.py\\n/repo/src/pkg_8/module_197.py\\n/repo/src/pkg_0/module_198.py\\n/repo/src/pkg_1/module_199.py\\n/repo/src/pkg_2/module_200.py\\n/repo/src/pkg_3/module_201.py\\n/repo/src/pkg_4/module_202.py\\n/repo/src/pkg_5/module_203.py\\n/repo/src/pkg_6/module_204.py\\n/repo/src/pkg_7/module_205.py\\n/repo/src/pkg_8/module_206.py\\n/repo/src/pkg_0/module_207.py\\n/repo/src/pkg_1/module_208.py\\n/repo/src/pkg_2/module_209.py\\n/repo/src/pkg_3/module_210.py\\n/repo/src/pkg_4/module_211.py\\n/repo/src/pkg_5/module_212.py\\n/repo/src/pkg_6/module_213.py\\n/repo/src/pkg_7/module_214.py\\n/repo/src/pkg_8/module_215.py\\n/repo/src/pkg_0/module_216.py\\n/repo/src/pkg_1/module_217.py\\n/repo/src/pkg_2/module_218.py\\n/repo/src/pkg_3/module_219.py\\n/repo/src/pkg_4/module_220.py\\n/repo/src/pkg_5/module_221.py\\n/repo/src/pkg_6/module_222.py\\n/repo/src/pkg_7/module_223.py\\n/repo/src/pkg_8/module_224.py\\n/repo/src/pkg_0/module_225.py\\n/repo/src/pkg_1/module_226.py\\n/repo/src/pkg_2/module_227.py\\n/repo/src/pkg_3/module_228.py\\n/repo/src/pkg_4/module_229.py\\n/repo/src/pkg_5/module_230.py\\n/repo/src/pkg_6/module_231.py\\n/repo/src/pkg_7/module_232.py\\n/repo/src/pkg_8/module_233.py\\n/repo/src/pkg_0/module_234.py\\n/repo/src/pkg_1/module_235.py\\n/repo/src/pkg_2/module_236.py\\n/repo/src/pkg_3/module_237.py\\n/repo/src/pkg_4/module_238.py\\n/repo/src/pkg_5/module_239.py\\n/repo/src/pkg_6/module_240.py\\n/repo/src/pkg_7/module_241.py\\n/repo/src/pkg_8/module_242.py\\n/repo/src/pkg_0/module_243.py\\n/repo/src/pkg_1/module_244.py\\n/repo/src/pkg_2/module_245.py\\n/repo/src/pkg_3/module_246.py\\n/repo/src/pkg_4/module_247.py\\n/repo/src/pkg_5/module_248.py\\n/repo/src/pkg_6/module_249.py\\n/repo/src/pkg_7/module_250.py\\n/repo/src/pkg_8/module_251.py\\n/repo/src/pkg_0/module_252.py\\n/repo/src/pkg_1/module_253.py\\n/repo/src/pkg_2/module_254.py\\n/repo/src/pkg_3/module_255.py\\n/repo/src/pkg_4/module_256.py\\n/repo/src/pkg_5/module_257.py\\n/repo/src/pkg_6/module_258.py\\n/repo/src/pkg_7/module_259.py\\n/repo/src/pkg_8/module_260.py\\n/repo/src/pkg_0/module_261.py\\n/repo/src/pkg_1/module_262.py\\n/repo/src/pkg_2/module_263.py\\n/repo/src/pkg_3/module_264.py\\n/repo/src/pkg_4/module_265.py\\n/repo/src/pkg_5/module_266.py\\n/repo/src/pkg_6/module_267.py\\n/repo/src/pkg_7/module_268.py\\n/repo/src/pkg_8/module_269.py\\n/repo/src/pkg_0/module_270.py\\n/repo/src/pkg_1/module_271.py\\n/repo/src/pkg_2/module_272.py\\n/repo/src/pkg_3/module_273.py\\n/repo/src/pkg_4/module_274.py\\n/repo/src/pkg_5/module_275.py\\n/repo/src/pkg_6/module_276.py\\n/repo/src/pkg_7/module_277.py\\n/repo/src/pkg_8/module_278.py\\n/repo/src/pkg_0/module_279.py\\n/repo/src/pkg_1/module_280.py\\n/repo/src/pkg_2/module_281.py\\n/repo/src/pkg_3/module_282.py\\n/repo/src/pkg_4/module_283.py\\n/repo/src/pkg_5/module_284.py\\n/repo/src/pkg_6/module_285.py\\n/repo/src/pkg_7/module_286.py\\n/repo/src/pkg_8/module_287.py\\n/repo/src/pkg_0/module_288.py\\n/repo/src/pkg_1/module_289.py\\n/repo/src/pkg_2/module_290.py\\n/repo/src/pkg_3/module_291.py\\n/repo/src/pkg_4/module_292.py\\n/repo/src/pkg_5/module_293.py\\n/repo/src/pkg_6/module_294.py\\n/repo/src/pkg_7/module_295.py\\n/repo/src/pkg_8/module_296.py\\n/repo/src/pkg_0/module_297.py\\n/repo/src/pkg_1/module_298.py\\n/repo/src/pkg_2/module_299.py\\n\"}]}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedMCPToolOutput\": \"/repo/src/pkg_0/module_000.py\\n/repo/src/pkg_1/module_001.py\\n/repo/src/pkg_2/module_002.py\\n/repo/src/pkg_3/module_003.py\\n/repo/src/pkg_4/module_004.py\\n/repo/src/pkg_5/module_005.py\\n/repo/src/pkg_6/module_006.py\\n/repo/src/pkg_7/module_007.py\\n/repo/src/pkg_8/module_008.py\\n/repo/src/pkg_0/module_009.py\\n/repo/src/pkg_1/module_010.py\\n/repo/src/pkg_2/module_011.py\\n/repo/src/pkg_3/module_012.py\\n/repo/src/pkg_4/module_013.py\\n/repo/src/pkg_5/module_014.py\\n/repo/src/pkg_6/module_015.py\\n/repo/src/pkg_7/module_016.py\\n/repo/src/pkg_8/module_017.py\\n/repo/src/pkg_0/module_018.py\\n/repo/src/pkg_1/module_019.py\\n/repo/src/pkg_2/module_020.py\\n/repo/src/pkg_3/module_021.py\\n/repo/src/pkg_4/module_022.py\\n/repo/src/pkg_5/module_023.py\\n/repo/src/pkg_6/module_024.py\\n/repo/src/pkg_7/module_025.py\\n/repo/src/pkg_8/module_026.py\\n/repo/src/pkg_0/module_027.py\\n/repo/src/pkg_1/module_028.py\\n/repo/src/pkg_2/module_029.py\\n/repo/src/pkg_3/module_030.py\\n/repo/src/pkg_4/module_031.py\\n/repo/src/pkg_5/module_032.py\\n/repo/src/pkg_6/module_033.py\\n/repo/src/pkg_7/module_034.py\\n/repo/src/pkg_8/module_035.py\\n/repo/src/pkg_0/module_036.py\\n/repo/src/pkg_1/module_037.py\\n/repo/src/pkg_2/module_038.py\\n/repo/src/pkg_3/module_039.py\\n/repo/src/pkg_4/module_040.py\\n/repo/src/pkg_5/module_041.py\\n/repo/src/pkg_6/module_042.py\\n/repo/src/pkg_7/module_043.py\\n/repo/src/pkg_8/module_044.py\\n/repo/src/pkg_0/module_045.py\\n/repo/src/pkg_1/module_046.py\\n/repo/src/pkg_2/module_047.py\\n/repo/src/pkg_3/module_048.py\\n/repo/src/pkg_4/module_049.py\\n/repo/src/pkg_5/module_050.py\\n/repo/src/pkg_6/module_051.py\\n/repo/src/pkg_7/module_052.py\\n/repo/src/pkg_8/module_053.py\\n/repo/src/pkg_0/module_054.py\\n/repo/src/pkg_1/module_055.py\\n/repo/src/pkg_2/module_056.py\\n/repo/src/pkg_3/module_057.py\\n/repo/src/pkg_4/module_058.py\\n/repo/src/pkg_5/module_059.py\\n/repo/src/pkg_6/module_060.py\\n/repo/src/pkg_7/module_061.py\\n/repo/src/pkg_8/module_062.py\\n/repo/src/pkg_0/module_063.py\\n/repo/src/pkg_1/module_064.py\\n/repo/src/pkg_2/module_065.py\\n/repo/src/pkg_3/module_066.py\\n/repo/src/pkg_4/module_067.py\\n/repo/src/pkg_5/module_068.py\\n/repo/src/pkg_6/module_069.py\\n/repo/src/pkg_7/module_070.py\\n/repo/src/pkg_8/module_071.py\\n/repo/src/pkg_0/module_072.py\\n/repo/src/pkg_1/module_073.py\\n/repo/src/pkg_2/module_074.py\\n/repo/src/pkg_3/module_075.py\\n/repo/src/pkg_4/module_076.py\\n/rep\\n\\n[... middle omitted ...]\\n\\ng_0/module_261.py\\n/repo/src/pkg_1/module_262.py\\n/repo/src/pkg_2/module_263.py\\n/repo/src/pkg_3/module_264.py\\n/repo/src/pkg_4/module_265.py\\n/repo/src/pkg_5/module_266.py\\n/repo/src/pkg_6/module_267.py\\n/repo/src/pkg_7/module_268.py\\n/repo/src/pkg_8/module_269.py\\n/repo/src/pkg_0/module_270.py\\n/repo/src/pkg_1/module_271.py\\n/repo/src/pkg_2/module_272.py\\n/repo/src/pkg_3/module_273.py\\n/repo/src/pkg_4/module_274.py\\n/repo/src/pkg_5/module_275.py\\n/repo/src/pkg_6/module_276.py\\n/repo/src/pkg_7/module_277.py\\n/repo/src/pkg_8/module_278.py\\n/repo/src/pkg_0/module_279.py\\n/repo/src/pkg_1/module_280.py\\n/repo/src/pkg_2/module_281.py\\n/repo/src/pkg_3/module_282.py\\n/repo/src/pkg_4/module_283.py\\n/repo/src/pkg_5/module_284.py\\n/repo/src/pkg_6/module_285.py\\n/repo/src/pkg_7/module_286.py\\n/repo/src/pkg_8/module_287.py\\n/repo/src/pkg_0/module_288.py\\n/repo/src/pkg_1/module_289.py\\n/repo/src/pkg_2/module_290.py\\n/repo/src/pkg_3/module_291.py\\n/repo/src/pkg_4/module_292.py\\n/repo/src/pkg_5/module_293.py\\n/repo/src/pkg_6/module_294.py\\n/repo/src/pkg_7/module_295.py\\n/repo/src/pkg_8/module_296.py\\n/repo/src/pkg_0/module_297.py\\n/repo/src/pkg_1/module_298.py\\n/repo/src/pkg_2/module_299.py\\n\\n\\n[Full result archived (9,000 chars (paths)) \\u2014 saved to disk, not lost.\\nDo NOT call mcp__fs__list again to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand toolu_mc\\n]\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/.archive-cleanup.last",
+    0
+   ],
+   [
+    "snap/.archive-cleanup.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"mcp__fs__list\", \"tool_use_id\": \"toolu_mc\", \"args_hash\": \"35edd8936ee40124\", \"chars\": 9000, \"original_chars\": 9000, \"tokens_est\": 2727, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\r\n"
+   ],
+   [
+    "snap/tool-archive/eq-sess/toolu_mc.json",
+    "{\"tool_name\": \"mcp__fs__list\", \"tool_use_id\": \"toolu_mc\", \"args_hash\": \"35edd8936ee40124\", \"chars\": 9000, \"original_chars\": 9000, \"tokens_est\": 2727, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\", \"response\": \"/repo/src/pkg_0/module_000.py\\n/repo/src/pkg_1/module_001.py\\n/repo/src/pkg_2/module_002.py\\n/repo/src/pkg_3/module_003.py\\n/repo/src/pkg_4/module_004.py\\n/repo/src/pkg_5/module_005.py\\n/repo/src/pkg_6/module_006.py\\n/repo/src/pkg_7/module_007.py\\n/repo/src/pkg_8/module_008.py\\n/repo/src/pkg_0/module_009.py\\n/repo/src/pkg_1/module_010.py\\n/repo/src/pkg_2/module_011.py\\n/repo/src/pkg_3/module_012.py\\n/repo/src/pkg_4/module_013.py\\n/repo/src/pkg_5/module_014.py\\n/repo/src/pkg_6/module_015.py\\n/repo/src/pkg_7/module_016.py\\n/repo/src/pkg_8/module_017.py\\n/repo/src/pkg_0/module_018.py\\n/repo/src/pkg_1/module_019.py\\n/repo/src/pkg_2/module_020.py\\n/repo/src/pkg_3/module_021.py\\n/repo/src/pkg_4/module_022.py\\n/repo/src/pkg_5/module_023.py\\n/repo/src/pkg_6/module_024.py\\n/repo/src/pkg_7/module_025.py\\n/repo/src/pkg_8/module_026.py\\n/repo/src/pkg_0/module_027.py\\n/repo/src/pkg_1/module_028.py\\n/repo/src/pkg_2/module_029.py\\n/repo/src/pkg_3/module_030.py\\n/repo/src/pkg_4/module_031.py\\n/repo/src/pkg_5/module_032.py\\n/repo/src/pkg_6/module_033.py\\n/repo/src/pkg_7/module_034.py\\n/repo/src/pkg_8/module_035.py\\n/repo/src/pkg_0/module_036.py\\n/repo/src/pkg_1/module_037.py\\n/repo/src/pkg_2/module_038.py\\n/repo/src/pkg_3/module_039.py\\n/repo/src/pkg_4/module_040.py\\n/repo/src/pkg_5/module_041.py\\n/repo/src/pkg_6/module_042.py\\n/repo/src/pkg_7/module_043.py\\n/repo/src/pkg_8/module_044.py\\n/repo/src/pkg_0/module_045.py\\n/repo/src/pkg_1/module_046.py\\n/repo/src/pkg_2/module_047.py\\n/repo/src/pkg_3/module_048.py\\n/repo/src/pkg_4/module_049.py\\n/repo/src/pkg_5/module_050.py\\n/repo/src/pkg_6/module_051.py\\n/repo/src/pkg_7/module_052.py\\n/repo/src/pkg_8/module_053.py\\n/repo/src/pkg_0/module_054.py\\n/repo/src/pkg_1/module_055.py\\n/repo/src/pkg_2/module_056.py\\n/repo/src/pkg_3/module_057.py\\n/repo/src/pkg_4/module_058.py\\n/repo/src/pkg_5/module_059.py\\n/repo/src/pkg_6/module_060.py\\n/repo/src/pkg_7/module_061.py\\n/repo/src/pkg_8/module_062.py\\n/repo/src/pkg_0/module_063.py\\n/repo/src/pkg_1/module_064.py\\n/repo/src/pkg_2/module_065.py\\n/repo/src/pkg_3/module_066.py\\n/repo/src/pkg_4/module_067.py\\n/repo/src/pkg_5/module_068.py\\n/repo/src/pkg_6/module_069.py\\n/repo/src/pkg_7/module_070.py\\n/repo/src/pkg_8/module_071.py\\n/repo/src/pkg_0/module_072.py\\n/repo/src/pkg_1/module_073.py\\n/repo/src/pkg_2/module_074.py\\n/repo/src/pkg_3/module_075.py\\n/repo/src/pkg_4/module_076.py\\n/repo/src/pkg_5/module_077.py\\n/repo/src/pkg_6/module_078.py\\n/repo/src/pkg_7/module_079.py\\n/repo/src/pkg_8/module_080.py\\n/repo/src/pkg_0/module_081.py\\n/repo/src/pkg_1/module_082.py\\n/repo/src/pkg_2/module_083.py\\n/repo/src/pkg_3/module_084.py\\n/repo/src/pkg_4/module_085.py\\n/repo/src/pkg_5/module_086.py\\n/repo/src/pkg_6/module_087.py\\n/repo/src/pkg_7/module_088.py\\n/repo/src/pkg_8/module_089.py\\n/repo/src/pkg_0/module_090.py\\n/repo/src/pkg_1/module_091.py\\n/repo/src/pkg_2/module_092.py\\n/repo/src/pkg_3/module_093.py\\n/repo/src/pkg_4/module_094.py\\n/repo/src/pkg_5/module_095.py\\n/repo/src/pkg_6/module_096.py\\n/repo/src/pkg_7/module_097.py\\n/repo/src/pkg_8/module_098.py\\n/repo/src/pkg_0/module_099.py\\n/repo/src/pkg_1/module_100.py\\n/repo/src/pkg_2/module_101.py\\n/repo/src/pkg_3/module_102.py\\n/repo/src/pkg_4/module_103.py\\n/repo/src/pkg_5/module_104.py\\n/repo/src/pkg_6/module_105.py\\n/repo/src/pkg_7/module_106.py\\n/repo/src/pkg_8/module_107.py\\n/repo/src/pkg_0/module_108.py\\n/repo/src/pkg_1/module_109.py\\n/repo/src/pkg_2/module_110.py\\n/repo/src/pkg_3/module_111.py\\n/repo/src/pkg_4/module_112.py\\n/repo/src/pkg_5/module_113.py\\n/repo/src/pkg_6/module_114.py\\n/repo/src/pkg_7/module_115.py\\n/repo/src/pkg_8/module_116.py\\n/repo/src/pkg_0/module_117.py\\n/repo/src/pkg_1/module_118.py\\n/repo/src/pkg_2/module_119.py\\n/repo/src/pkg_3/module_120.py\\n/repo/src/pkg_4/module_121.py\\n/repo/src/pkg_5/module_122.py\\n/repo/src/pkg_6/module_123.py\\n/repo/src/pkg_7/module_124.py\\n/repo/src/pkg_8/module_125.py\\n/repo/src/pkg_0/module_126.py\\n/repo/src/pkg_1/module_127.py\\n/repo/src/pkg_2/module_128.py\\n/repo/src/pkg_3/module_129.py\\n/repo/src/pkg_4/module_130.py\\n/repo/src/pkg_5/module_131.py\\n/repo/src/pkg_6/module_132.py\\n/repo/src/pkg_7/module_133.py\\n/repo/src/pkg_8/module_134.py\\n/repo/src/pkg_0/module_135.py\\n/repo/src/pkg_1/module_136.py\\n/repo/src/pkg_2/module_137.py\\n/repo/src/pkg_3/module_138.py\\n/repo/src/pkg_4/module_139.py\\n/repo/src/pkg_5/module_140.py\\n/repo/src/pkg_6/module_141.py\\n/repo/src/pkg_7/module_142.py\\n/repo/src/pkg_8/module_143.py\\n/repo/src/pkg_0/module_144.py\\n/repo/src/pkg_1/module_145.py\\n/repo/src/pkg_2/module_146.py\\n/repo/src/pkg_3/module_147.py\\n/repo/src/pkg_4/module_148.py\\n/repo/src/pkg_5/module_149.py\\n/repo/src/pkg_6/module_150.py\\n/repo/src/pkg_7/module_151.py\\n/repo/src/pkg_8/module_152.py\\n/repo/src/pkg_0/module_153.py\\n/repo/src/pkg_1/module_154.py\\n/repo/src/pkg_2/module_155.py\\n/repo/src/pkg_3/module_156.py\\n/repo/src/pkg_4/module_157.py\\n/repo/src/pkg_5/module_158.py\\n/repo/src/pkg_6/module_159.py\\n/repo/src/pkg_7/module_160.py\\n/repo/src/pkg_8/module_161.py\\n/repo/src/pkg_0/module_162.py\\n/repo/src/pkg_1/module_163.py\\n/repo/src/pkg_2/module_164.py\\n/repo/src/pkg_3/module_165.py\\n/repo/src/pkg_4/module_166.py\\n/repo/src/pkg_5/module_167.py\\n/repo/src/pkg_6/module_168.py\\n/repo/src/pkg_7/module_169.py\\n/repo/src/pkg_8/module_170.py\\n/repo/src/pkg_0/module_171.py\\n/repo/src/pkg_1/module_172.py\\n/repo/src/pkg_2/module_173.py\\n/repo/src/pkg_3/module_174.py\\n/repo/src/pkg_4/module_175.py\\n/repo/src/pkg_5/module_176.py\\n/repo/src/pkg_6/module_177.py\\n/repo/src/pkg_7/module_178.py\\n/repo/src/pkg_8/module_179.py\\n/repo/src/pkg_0/module_180.py\\n/repo/src/pkg_1/module_181.py\\n/repo/src/pkg_2/module_182.py\\n/repo/src/pkg_3/module_183.py\\n/repo/src/pkg_4/module_184.py\\n/repo/src/pkg_5/module_185.py\\n/repo/src/pkg_6/module_186.py\\n/repo/src/pkg_7/module_187.py\\n/repo/src/pkg_8/module_188.py\\n/repo/src/pkg_0/module_189.py\\n/repo/src/pkg_1/module_190.py\\n/repo/src/pkg_2/module_191.py\\n/repo/src/pkg_3/module_192.py\\n/repo/src/pkg_4/module_193.py\\n/repo/src/pkg_5/module_194.py\\n/repo/src/pkg_6/module_195.py\\n/repo/src/pkg_7/module_196.py\\n/repo/src/pkg_8/module_197.py\\n/repo/src/pkg_0/module_198.py\\n/repo/src/pkg_1/module_199.py\\n/repo/src/pkg_2/module_200.py\\n/repo/src/pkg_3/module_201.py\\n/repo/src/pkg_4/module_202.py\\n/repo/src/pkg_5/module_203.py\\n/repo/src/pkg_6/module_204.py\\n/repo/src/pkg_7/module_205.py\\n/repo/src/pkg_8/module_206.py\\n/repo/src/pkg_0/module_207.py\\n/repo/src/pkg_1/module_208.py\\n/repo/src/pkg_2/module_209.py\\n/repo/src/pkg_3/module_210.py\\n/repo/src/pkg_4/module_211.py\\n/repo/src/pkg_5/module_212.py\\n/repo/src/pkg_6/module_213.py\\n/repo/src/pkg_7/module_214.py\\n/repo/src/pkg_8/module_215.py\\n/repo/src/pkg_0/module_216.py\\n/repo/src/pkg_1/module_217.py\\n/repo/src/pkg_2/module_218.py\\n/repo/src/pkg_3/module_219.py\\n/repo/src/pkg_4/module_220.py\\n/repo/src/pkg_5/module_221.py\\n/repo/src/pkg_6/module_222.py\\n/repo/src/pkg_7/module_223.py\\n/repo/src/pkg_8/module_224.py\\n/repo/src/pkg_0/module_225.py\\n/repo/src/pkg_1/module_226.py\\n/repo/src/pkg_2/module_227.py\\n/repo/src/pkg_3/module_228.py\\n/repo/src/pkg_4/module_229.py\\n/repo/src/pkg_5/module_230.py\\n/repo/src/pkg_6/module_231.py\\n/repo/src/pkg_7/module_232.py\\n/repo/src/pkg_8/module_233.py\\n/repo/src/pkg_0/module_234.py\\n/repo/src/pkg_1/module_235.py\\n/repo/src/pkg_2/module_236.py\\n/repo/src/pkg_3/module_237.py\\n/repo/src/pkg_4/module_238.py\\n/repo/src/pkg_5/module_239.py\\n/repo/src/pkg_6/module_240.py\\n/repo/src/pkg_7/module_241.py\\n/repo/src/pkg_8/module_242.py\\n/repo/src/pkg_0/module_243.py\\n/repo/src/pkg_1/module_244.py\\n/repo/src/pkg_2/module_245.py\\n/repo/src/pkg_3/module_246.py\\n/repo/src/pkg_4/module_247.py\\n/repo/src/pkg_5/module_248.py\\n/repo/src/pkg_6/module_249.py\\n/repo/src/pkg_7/module_250.py\\n/repo/src/pkg_8/module_251.py\\n/repo/src/pkg_0/module_252.py\\n/repo/src/pkg_1/module_253.py\\n/repo/src/pkg_2/module_254.py\\n/repo/src/pkg_3/module_255.py\\n/repo/src/pkg_4/module_256.py\\n/repo/src/pkg_5/module_257.py\\n/repo/src/pkg_6/module_258.py\\n/repo/src/pkg_7/module_259.py\\n/repo/src/pkg_8/module_260.py\\n/repo/src/pkg_0/module_261.py\\n/repo/src/pkg_1/module_262.py\\n/repo/src/pkg_2/module_263.py\\n/repo/src/pkg_3/module_264.py\\n/repo/src/pkg_4/module_265.py\\n/repo/src/pkg_5/module_266.py\\n/repo/src/pkg_6/module_267.py\\n/repo/src/pkg_7/module_268.py\\n/repo/src/pkg_8/module_269.py\\n/repo/src/pkg_0/module_270.py\\n/repo/src/pkg_1/module_271.py\\n/repo/src/pkg_2/module_272.py\\n/repo/src/pkg_3/module_273.py\\n/repo/src/pkg_4/module_274.py\\n/repo/src/pkg_5/module_275.py\\n/repo/src/pkg_6/module_276.py\\n/repo/src/pkg_7/module_277.py\\n/repo/src/pkg_8/module_278.py\\n/repo/src/pkg_0/module_279.py\\n/repo/src/pkg_1/module_280.py\\n/repo/src/pkg_2/module_281.py\\n/repo/src/pkg_3/module_282.py\\n/repo/src/pkg_4/module_283.py\\n/repo/src/pkg_5/module_284.py\\n/repo/src/pkg_6/module_285.py\\n/repo/src/pkg_7/module_286.py\\n/repo/src/pkg_8/module_287.py\\n/repo/src/pkg_0/module_288.py\\n/repo/src/pkg_1/module_289.py\\n/repo/src/pkg_2/module_290.py\\n/repo/src/pkg_3/module_291.py\\n/repo/src/pkg_4/module_292.py\\n/repo/src/pkg_5/module_293.py\\n/repo/src/pkg_6/module_294.py\\n/repo/src/pkg_7/module_295.py\\n/repo/src/pkg_8/module_296.py\\n/repo/src/pkg_0/module_297.py\\n/repo/src/pkg_1/module_298.py\\n/repo/src/pkg_2/module_299.py\\n\"}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "mcp__fs__list",
+       "mcp",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": [
+      [
+       "toolu_mc",
+       "mcp__fs__list",
+       "mcp",
+       "mcp__fs__list",
+       "ca556e685b713b11",
+       9000,
+       2727,
+       "/repo/src/pkg_0/module_000.py\n/repo/src/pkg_1/module_001.py\n/repo/src/pkg_2/module_002.py\n/repo/src/pkg_3/module_003.py\n/repo/src/pkg_4/module_004.py\n/repo/src/pkg_5/module_005.py\n/repo/src/pkg_6/module_006.py\n/repo/src/pkg_7/module_007.py\n/repo/src/pkg_8/module_008.py\n/repo/src/pkg_0/module_009.py\n/repo/src/pkg_1/module_010.py\n/repo/src/pkg_2/module_011.py\n/repo/src/pkg_3/module_012.py\n/repo/src/pkg_4/module_013.py\n/repo/src/pkg_5/module_014.py\n/repo/src/pkg_6/module_015.py\n/repo/src/pkg_7/module_016.py\n/repo/src/pkg_8/module_017.py\n/repo/src/pkg_0/module_018.py\n/repo/src/pkg_1/module_019.py\n/repo/src/pkg_2/module_020.py\n/repo/src/pkg_3/module_021.py\n/repo/src/pkg_4/module_022.py\n/repo/src/pkg_5/module_023.py\n/repo/src/pkg_6/module_024.py\n/repo/src/pkg_7/module_025.py\n/repo/src/pkg_8/module_026.py\n/repo/src/pkg_0/module_027.py\n/repo/src/pkg_1/module_028.py\n/repo/src/pkg_2/module_029.py\n/repo/src/pkg_3/module_030.py\n/repo/src/pkg_4/module_031.py\n/repo/src/pkg_5/module_032.py\n/repo/src/pkg_6/module_033.py\n/repo/src/pkg_7/module_034.py\n/repo/src/pkg_8/module_035.py\n/repo/src/pkg_0/module_036.py\n/repo/src/pkg_1/module_037.py\n/repo/src/pkg_2/module_038.py\n/repo/src/pkg_3/module_039.py\n/repo/src/pkg_4/module_040.py\n/repo/src/pkg_5/module_041.py\n/repo/src/pkg_6/module_042.py\n/repo/src/pkg_7/module_043.py\n/repo/src/pkg_8/module_044.py\n/repo/src/pkg_0/module_045.py\n/repo/src/pkg_1/module_046.py\n/repo/src/pkg_2/module_047.py\n/repo/src/pkg_3/module_048.py\n/repo/src/pkg_4/module_049.py\n",
+       "<ts>",
+       null,
+       null,
+       "PostToolUse",
+       "/repo/src/pkg_0/module_000.py\n/repo/src/pkg_1/module_001.py\n/repo/src/pkg_2/module_002.py\n/repo/src/pkg_3/module_003.py\n/repo/src/pkg_4/module_004.py\n/repo/src/pkg_5/module_005.py\n/repo/src/pkg_6/module_006.py\n/repo/src/pkg_7/module_007.py\n/repo/src/pkg_8/module_008.py\n/repo/src/pkg_0/module_009.py\n/repo/src/pkg_1/module_010.py\n/repo/src/pkg_2/module_011.py\n/repo/src/pkg_3/module_012.py\n/repo/src/pkg_4/module_013.py\n/repo/src/pkg_5/module_014.py\n/repo/src/pkg_6/module_015.py\n/repo/src/pkg_7/module_016.py\n/repo/src/pkg_8/module_017.py\n/repo/src/pkg_0/module_018.py\n/repo/src/pkg_1/module_019.py\n/repo/src/pkg_2/module_020.py\n/repo/src/pkg_3/module_021.py\n/repo/src/pkg_4/module_022.py\n/repo/src/pkg_5/module_023.py\n/repo/src/pkg_6/module_024.py\n/repo/src/pkg_7/module_025.py\n/repo/src/pkg_8/module_026.py\n/repo/src/pkg_0/module_027.py\n/repo/src/pkg_1/module_028.py\n/repo/src/pkg_2/module_029.py\n/repo/src/pkg_3/module_030.py\n/repo/src/pkg_4/module_031.py\n/repo/src/pkg_5/module_032.py\n/repo/src/pkg_6/module_033.py\n/repo/src/pkg_7/module_034.py\n/repo/src/pkg_8/module_035.py\n/repo/src/pkg_0/module_036.py\n/repo/src/pkg_1/module_037.py\n/repo/src/pkg_2/module_038.py\n/repo/src/pkg_3/module_039.py\n/repo/src/pkg_4/module_040.py\n/repo/src/pkg_5/module_041.py\n/repo/src/pkg_6/module_042.py\n/repo/src/pkg_7/module_043.py\n/repo/src/pkg_8/module_044.py\n/repo/src/pkg_0/module_045.py\n/repo/src/pkg_1/module_046.py\n/repo/src/pkg_2/module_047.py\n/repo/src/pkg_3/module_048.py\n/repo/src/pkg_4/module_049.py\n/repo/src/pkg_5/module_050.py\n/repo/src/pkg_6/module_051.py\n/repo/src/pkg_7/module_052.py\n/repo/src/pkg_8/module_053.py\n/repo/src/pkg_0/module_054.py\n/repo/src/pkg_1/module_055.py\n/repo/src/pkg_2/module_056.py\n/repo/src/pkg_3/module_057.py\n/repo/src/pkg_4/module_058.py\n/repo/src/pkg_5/module_059.py\n/repo/src/pkg_6/module_060.py\n/repo/src/pkg_7/module_061.py\n/repo/src/pkg_8/module_062.py\n/repo/src/pkg_0/module_063.py\n/repo/src/pkg_1/module_064.py\n/repo/src/pkg_2/module_065.py\n/repo/src/pkg_3/module_066.py\n/repo/src/pkg_4/module_067.py\n/repo/src/pkg_5/module_068.py\n/repo/src/pkg_6/module_069.py\n/repo/src/pkg_7/module_070.py\n/repo/src/pkg_8/module_071.py\n/repo/src/pkg_0/module_072.py\n/repo/src/pkg_1/module_073.py\n/repo/src/pkg_2/module_074.py\n/repo/src/pkg_3/module_075.py\n/repo/src/pkg_4/module_076.py\n/repo/src/pkg_5/module_077.py\n/repo/src/pkg_6/module_078.py\n/repo/src/pkg_7/module_079.py\n/repo/src/pkg_8/module_080.py\n/repo/src/pkg_0/module_081.py\n/repo/src/pkg_1/module_082.py\n/repo/src/pkg_2/module_083.py\n/repo/src/pkg_3/module_084.py\n/repo/src/pkg_4/module_085.py\n/repo/src/pkg_5/module_086.py\n/repo/src/pkg_6/module_087.py\n/repo/src/pkg_7/module_088.py\n/repo/src/pkg_8/module_089.py\n/repo/src/pkg_0/module_090.py\n/repo/src/pkg_1/module_091.py\n/repo/src/pkg_2/module_092.py\n/repo/src/pkg_3/module_093.py\n/repo/src/pkg_4/module_094.py\n/repo/src/pkg_5/module_095.py\n/repo/src/pkg_6/module_096.py\n/repo/src/pkg_7/module_097.py\n/repo/src/pkg_8/module_098.py\n/repo/src/pkg_0/module_099.py\n/repo/src/pkg_1/module_100.py\n/repo/src/pkg_2/module_101.py\n/repo/src/pkg_3/module_102.py\n/repo/src/pkg_4/module_103.py\n/repo/src/pkg_5/module_104.py\n/repo/src/pkg_6/module_105.py\n/repo/src/pkg_7/module_106.py\n/repo/src/pkg_8/module_107.py\n/repo/src/pkg_0/module_108.py\n/repo/src/pkg_1/module_109.py\n/repo/src/pkg_2/module_110.py\n/repo/src/pkg_3/module_111.py\n/repo/src/pkg_4/module_112.py\n/repo/src/pkg_5/module_113.py\n/repo/src/pkg_6/module_114.py\n/repo/src/pkg_7/module_115.py\n/repo/src/pkg_8/module_116.py\n/repo/src/pkg_0/module_117.py\n/repo/src/pkg_1/module_118.py\n/repo/src/pkg_2/module_119.py\n/repo/src/pkg_3/module_120.py\n/repo/src/pkg_4/module_121.py\n/repo/src/pkg_5/module_122.py\n/repo/src/pkg_6/module_123.py\n/repo/src/pkg_7/module_124.py\n/repo/src/pkg_8/module_125.py\n/repo/src/pkg_0/module_126.py\n/repo/src/pkg_1/module_127.py\n/repo/src/pkg_2/module_128.py\n/repo/src/pkg_3/module_129.py\n/repo/src/pkg_4/module_130.py\n/repo/src/pkg_5/module_131.py\n/repo/src/pkg_6/module_132.py\n/repo/src/pkg_7/module_133.py\n/repo/src/pkg_8/module_134.py\n/repo/src/pkg_0/module_135.py\n/repo/src/pkg_1/module_136.py\n/repo/src/pkg_2/module_137.py\n/repo/src/pkg_3/module_138.py\n/repo/src/pkg_4/module_139.py\n/repo/src/pkg_5/module_140.py\n/repo/src/pkg_6/module_141.py\n/repo/src/pkg_7/module_142.py\n/repo/src/pkg_8/module_143.py\n/repo/src/pkg_0/module_144.py\n/repo/src/pkg_1/module_145.py\n/repo/src/pkg_2/module_146.py\n/repo/src/pkg_3/module_147.py\n/repo/src/pkg_4/module_148.py\n/repo/src/pkg_5/module_149.py\n/repo/src/pkg_6/module_150.py\n/repo/src/pkg_7/module_151.py\n/repo/src/pkg_8/module_152.py\n/repo/src/pkg_0/module_153.py\n/repo/src/pkg_1/module_154.py\n/repo/src/pkg_2/module_155.py\n/repo/src/pkg_3/module_156.py\n/repo/src/pkg_4/module_157.py\n/repo/src/pkg_5/module_158.py\n/repo/src/pkg_6/module_159.py\n/repo/src/pkg_7/module_160.py\n/repo/src/pkg_8/module_161.py\n/repo/src/pkg_0/module_162.py\n/repo/src/pkg_1/module_163.py\n/repo/src/pkg_2/module_164.py\n/repo/src/pkg_3/module_165.py\n/repo/src/pkg_4/module_166.py\n/repo/src/pkg_5/module_167.py\n/repo/src/pkg_6/module_168.py\n/repo/src/pkg_7/module_169.py\n/repo/src/pkg_8/module_170.py\n/repo/src/pkg_0/module_171.py\n/repo/src/pkg_1/module_172.py\n/repo/src/pkg_2/module_173.py\n/repo/src/pkg_3/module_174.py\n/repo/src/pkg_4/module_175.py\n/repo/src/pkg_5/module_176.py\n/repo/src/pkg_6/module_177.py\n/repo/src/pkg_7/module_178.py\n/repo/src/pkg_8/module_179.py\n/repo/src/pkg_0/module_180.py\n/repo/src/pkg_1/module_181.py\n/repo/src/pkg_2/module_182.py\n/repo/src/pkg_3/module_183.py\n/repo/src/pkg_4/module_184.py\n/repo/src/pkg_5/module_185.py\n/repo/src/pkg_6/module_186.py\n/repo/src/pkg_7/module_187.py\n/repo/src/pkg_8/module_188.py\n/repo/src/pkg_0/module_189.py\n/repo/src/pkg_1/module_190.py\n/repo/src/pkg_2/module_191.py\n/repo/src/pkg_3/module_192.py\n/repo/src/pkg_4/module_193.py\n/repo/src/pkg_5/module_194.py\n/repo/src/pkg_6/module_195.py\n/repo/src/pkg_7/module_196.py\n/repo/src/pkg_8/module_197.py\n/repo/src/pkg_0/module_198.py\n/repo/src/pkg_1/module_199.py\n/repo/src/pkg_2/module_200.py\n/repo/src/pkg_3/module_201.py\n/repo/src/pkg_4/module_202.py\n/repo/src/pkg_5/module_203.py\n/repo/src/pkg_6/module_204.py\n/repo/src/pkg_7/module_205.py\n/repo/src/pkg_8/module_206.py\n/repo/src/pkg_0/module_207.py\n/repo/src/pkg_1/module_208.py\n/repo/src/pkg_2/module_209.py\n/repo/src/pkg_3/module_210.py\n/repo/src/pkg_4/module_211.py\n/repo/src/pkg_5/module_212.py\n/repo/src/pkg_6/module_213.py\n/repo/src/pkg_7/module_214.py\n/repo/src/pkg_8/module_215.py\n/repo/src/pkg_0/module_216.py\n/repo/src/pkg_1/module_217.py\n/repo/src/pkg_2/module_218.py\n/repo/src/pkg_3/module_219.py\n/repo/src/pkg_4/module_220.py\n/repo/src/pkg_5/module_221.py\n/repo/src/pkg_6/module_222.py\n/repo/src/pkg_7/module_223.py\n/repo/src/pkg_8/module_224.py\n/repo/src/pkg_0/module_225.py\n/repo/src/pkg_1/module_226.py\n/repo/src/pkg_2/module_227.py\n/repo/src/pkg_3/module_228.py\n/repo/src/pkg_4/module_229.py\n/repo/src/pkg_5/module_230.py\n/repo/src/pkg_6/module_231.py\n/repo/src/pkg_7/module_232.py\n/repo/src/pkg_8/module_233.py\n/repo/src/pkg_0/module_234.py\n/repo/src/pkg_1/module_235.py\n/repo/src/pkg_2/module_236.py\n/repo/src/pkg_3/module_237.py\n/repo/src/pkg_4/module_238.py\n/repo/src/pkg_5/module_239.py\n/repo/src/pkg_6/module_240.py\n/repo/src/pkg_7/module_241.py\n/repo/src/pkg_8/module_242.py\n/repo/src/pkg_0/module_243.py\n/repo/src/pkg_1/module_244.py\n/repo/src/pkg_2/module_245.py\n/repo/src/pkg_3/module_246.py\n/repo/src/pkg_4/module_247.py\n/repo/src/pkg_5/module_248.py\n/repo/src/pkg_6/module_249.py\n/repo/src/pkg_7/module_250.py\n/repo/src/pkg_8/module_251.py\n/repo/src/pkg_0/module_252.py\n/repo/src/pkg_1/module_253.py\n/repo/src/pkg_2/module_254.py\n/repo/src/pkg_3/module_255.py\n/repo/src/pkg_4/module_256.py\n/repo/src/pkg_5/module_257.py\n/repo/src/pkg_6/module_258.py\n/repo/src/pkg_7/module_259.py\n/repo/src/pkg_8/module_260.py\n/repo/src/pkg_0/module_261.py\n/repo/src/pkg_1/module_262.py\n/repo/src/pkg_2/module_263.py\n/repo/src/pkg_3/module_264.py\n/repo/src/pkg_4/module_265.py\n/repo/src/pkg_5/module_266.py\n/repo/src/pkg_6/module_267.py\n/repo/src/pkg_7/module_268.py\n/repo/src/pkg_8/module_269.py\n/repo/src/pkg_0/module_270.py\n/repo/src/pkg_1/module_271.py\n/repo/src/pkg_2/module_272.py\n/repo/src/pkg_3/module_273.py\n/repo/src/pkg_4/module_274.py\n/repo/src/pkg_5/module_275.py\n/repo/src/pkg_6/module_276.py\n/repo/src/pkg_7/module_277.py\n/repo/src/pkg_8/module_278.py\n/repo/src/pkg_0/module_279.py\n/repo/src/pkg_1/module_280.py\n/repo/src/pkg_2/module_281.py\n/repo/src/pkg_3/module_282.py\n/repo/src/pkg_4/module_283.py\n/repo/src/pkg_5/module_284.py\n/repo/src/pkg_6/module_285.py\n/repo/src/pkg_7/module_286.py\n/repo/src/pkg_8/module_287.py\n/repo/src/pkg_0/module_288.py\n/repo/src/pkg_1/module_289.py\n/repo/src/pkg_2/module_290.py\n/repo/src/pkg_3/module_291.py\n/repo/src/pkg_4/module_292.py\n/repo/src/pkg_5/module_293.py\n/repo/src/pkg_6/module_294.py\n/repo/src/pkg_7/module_295.py\n/repo/src/pkg_8/module_296.py\n/repo/src/pkg_0/module_297.py\n/repo/src/pkg_1/module_298.py\n/repo/src/pkg_2/module_299.py\n",
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "archive_verifications",
+      "CREATE TABLE archive_verifications (tool_use_id TEXT, session_id TEXT, event_id INTEGER, tool_name TEXT, original_chars INTEGER, pointer_chars INTEGER, transcript_path TEXT, logged_at TEXT, verdict TEXT, checked_at TEXT, PRIMARY KEY(session_id, tool_use_id))"
+     ],
+     [
+      "mcp_archive_expand_calls",
+      "CREATE TABLE mcp_archive_expand_calls (session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL)"
+     ],
+     [
+      "mcp_archive_expand_calls_lookup",
+      "CREATE INDEX mcp_archive_expand_calls_lookup ON mcp_archive_expand_calls(session, archive_id, created)"
+     ],
+     [
+      "mcp_archive_net_demotions",
+      "CREATE TABLE mcp_archive_net_demotions (tool TEXT PRIMARY KEY, created REAL NOT NULL, samples INTEGER NOT NULL, archived INTEGER NOT NULL, reexpanded INTEGER NOT NULL, overhead INTEGER NOT NULL)"
+     ],
+     [
+      "mcp_archive_net_observations",
+      "CREATE TABLE mcp_archive_net_observations (tool TEXT NOT NULL, session TEXT NOT NULL, archive_id TEXT NOT NULL, created REAL NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY(session, archive_id))"
+     ],
+     [
+      "mcp_archive_net_observations_tool_time",
+      "CREATE INDEX mcp_archive_net_observations_tool_time ON mcp_archive_net_observations(tool, created DESC)"
+     ],
+     [
+      "savings_events",
+      "CREATE TABLE savings_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    event_type TEXT NOT NULL,\n    tokens_saved INTEGER NOT NULL DEFAULT 0,\n    cost_saved_usd REAL NOT NULL DEFAULT 0.0,\n    session_id TEXT,\n    detail TEXT\n, origin TEXT)"
+     ],
+     [
+      "sqlite_autoindex_archive_verifications_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_mcp_archive_net_demotions_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_mcp_archive_net_observations_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "archive_verifications": [
+      [
+       "toolu_mc",
+       "eq-sess",
+       1,
+       "mcp__fs__list",
+       9000,
+       3798,
+       "<work>\\transcript.jsonl",
+       "<iso>",
+       null,
+       null
+      ]
+     ],
+     "mcp_archive_expand_calls": [],
+     "mcp_archive_net_demotions": [],
+     "mcp_archive_net_observations": [
+      [
+       "mcp__fs__list",
+       "eq-sess",
+       "toolu_mc",
+       "<ts>",
+       1577
+      ]
+     ],
+     "savings_events": [
+      [
+       1,
+       "<ts>",
+       "tool_archive",
+       1577,
+       0.004731,
+       "eq-sess",
+       "replaced mcp__fs__list (9,000 chars -> 3,798 chars)",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

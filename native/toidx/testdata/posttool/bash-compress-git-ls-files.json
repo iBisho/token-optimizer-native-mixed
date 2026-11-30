@@ -1,0 +1,303 @@
+{
+ "name": "bash compress git ls-files",
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PostToolUse\", \"tool_name\": \"Bash\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_eq_1\", \"tool_input\": {\"command\": \"git ls-files\"}, \"tool_response\": {\"stdout\": \"src/pkg_0/module_000.py\\nsrc/pkg_1/module_001.py\\nsrc/pkg_2/module_002.py\\nsrc/pkg_3/module_003.py\\nsrc/pkg_4/module_004.py\\nsrc/pkg_5/module_005.py\\nsrc/pkg_6/module_006.py\\nsrc/pkg_7/module_007.py\\nsrc/pkg_8/module_008.py\\nsrc/pkg_9/module_009.py\\nsrc/pkg_10/module_010.py\\nsrc/pkg_11/module_011.py\\nsrc/pkg_0/module_012.py\\nsrc/pkg_1/module_013.py\\nsrc/pkg_2/module_014.py\\nsrc/pkg_3/module_015.py\\nsrc/pkg_4/module_016.py\\nsrc/pkg_5/module_017.py\\nsrc/pkg_6/module_018.py\\nsrc/pkg_7/module_019.py\\nsrc/pkg_8/module_020.py\\nsrc/pkg_9/module_021.py\\nsrc/pkg_10/module_022.py\\nsrc/pkg_11/module_023.py\\nsrc/pkg_0/module_024.py\\nsrc/pkg_1/module_025.py\\nsrc/pkg_2/module_026.py\\nsrc/pkg_3/module_027.py\\nsrc/pkg_4/module_028.py\\nsrc/pkg_5/module_029.py\\nsrc/pkg_6/module_030.py\\nsrc/pkg_7/module_031.py\\nsrc/pkg_8/module_032.py\\nsrc/pkg_9/module_033.py\\nsrc/pkg_10/module_034.py\\nsrc/pkg_11/module_035.py\\nsrc/pkg_0/module_036.py\\nsrc/pkg_1/module_037.py\\nsrc/pkg_2/module_038.py\\nsrc/pkg_3/module_039.py\\nsrc/pkg_4/module_040.py\\nsrc/pkg_5/module_041.py\\nsrc/pkg_6/module_042.py\\nsrc/pkg_7/module_043.py\\nsrc/pkg_8/module_044.py\\nsrc/pkg_9/module_045.py\\nsrc/pkg_10/module_046.py\\nsrc/pkg_11/module_047.py\\nsrc/pkg_0/module_048.py\\nsrc/pkg_1/module_049.py\\nsrc/pkg_2/module_050.py\\nsrc/pkg_3/module_051.py\\nsrc/pkg_4/module_052.py\\nsrc/pkg_5/module_053.py\\nsrc/pkg_6/module_054.py\\nsrc/pkg_7/module_055.py\\nsrc/pkg_8/module_056.py\\nsrc/pkg_9/module_057.py\\nsrc/pkg_10/module_058.py\\nsrc/pkg_11/module_059.py\\nsrc/pkg_0/module_060.py\\nsrc/pkg_1/module_061.py\\nsrc/pkg_2/module_062.py\\nsrc/pkg_3/module_063.py\\nsrc/pkg_4/module_064.py\\nsrc/pkg_5/module_065.py\\nsrc/pkg_6/module_066.py\\nsrc/pkg_7/module_067.py\\nsrc/pkg_8/module_068.py\\nsrc/pkg_9/module_069.py\\nsrc/pkg_10/module_070.py\\nsrc/pkg_11/module_071.py\\nsrc/pkg_0/module_072.py\\nsrc/pkg_1/module_073.py\\nsrc/pkg_2/module_074.py\\nsrc/pkg_3/module_075.py\\nsrc/pkg_4/module_076.py\\nsrc/pkg_5/module_077.py\\nsrc/pkg_6/module_078.py\\nsrc/pkg_7/module_079.py\\nsrc/pkg_8/module_080.py\\nsrc/pkg_9/module_081.py\\nsrc/pkg_10/module_082.py\\nsrc/pkg_11/module_083.py\\nsrc/pkg_0/module_084.py\\nsrc/pkg_1/module_085.py\\nsrc/pkg_2/module_086.py\\nsrc/pkg_3/module_087.py\\nsrc/pkg_4/module_088.py\\nsrc/pkg_5/module_089.py\\nsrc/pkg_6/module_090.py\\nsrc/pkg_7/module_091.py\\nsrc/pkg_8/module_092.py\\nsrc/pkg_9/module_093.py\\nsrc/pkg_10/module_094.py\\nsrc/pkg_11/module_095.py\\nsrc/pkg_0/module_096.py\\nsrc/pkg_1/module_097.py\\nsrc/pkg_2/module_098.py\\nsrc/pkg_3/module_099.py\\nsrc/pkg_4/module_100.py\\nsrc/pkg_5/module_101.py\\nsrc/pkg_6/module_102.py\\nsrc/pkg_7/module_103.py\\nsrc/pkg_8/module_104.py\\nsrc/pkg_9/module_105.py\\nsrc/pkg_10/module_106.py\\nsrc/pkg_11/module_107.py\\nsrc/pkg_0/module_108.py\\nsrc/pkg_1/module_109.py\\nsrc/pkg_2/module_110.py\\nsrc/pkg_3/module_111.py\\nsrc/pkg_4/module_112.py\\nsrc/pkg_5/module_113.py\\nsrc/pkg_6/module_114.py\\nsrc/pkg_7/module_115.py\\nsrc/pkg_8/module_116.py\\nsrc/pkg_9/module_117.py\\nsrc/pkg_10/module_118.py\\nsrc/pkg_11/module_119.py\\nsrc/pkg_0/module_120.py\\nsrc/pkg_1/module_121.py\\nsrc/pkg_2/module_122.py\\nsrc/pkg_3/module_123.py\\nsrc/pkg_4/module_124.py\\nsrc/pkg_5/module_125.py\\nsrc/pkg_6/module_126.py\\nsrc/pkg_7/module_127.py\\nsrc/pkg_8/module_128.py\\nsrc/pkg_9/module_129.py\\nsrc/pkg_10/module_130.py\\nsrc/pkg_11/module_131.py\\nsrc/pkg_0/module_132.py\\nsrc/pkg_1/module_133.py\\nsrc/pkg_2/module_134.py\\nsrc/pkg_3/module_135.py\\nsrc/pkg_4/module_136.py\\nsrc/pkg_5/module_137.py\\nsrc/pkg_6/module_138.py\\nsrc/pkg_7/module_139.py\\nsrc/pkg_8/module_140.py\\nsrc/pkg_9/module_141.py\\nsrc/pkg_10/module_142.py\\nsrc/pkg_11/module_143.py\\nsrc/pkg_0/module_144.py\\nsrc/pkg_1/module_145.py\\nsrc/pkg_2/module_146.py\\nsrc/pkg_3/module_147.py\\nsrc/pkg_4/module_148.py\\nsrc/pkg_5/module_149.py\\nsrc/pkg_6/module_150.py\\nsrc/pkg_7/module_151.py\\nsrc/pkg_8/module_152.py\\nsrc/pkg_9/module_153.py\\nsrc/pkg_10/module_154.py\\nsrc/pkg_11/module_155.py\\nsrc/pkg_0/module_156.py\\nsrc/pkg_1/module_157.py\\nsrc/pkg_2/module_158.py\\nsrc/pkg_3/module_159.py\\nsrc/pkg_4/module_160.py\\nsrc/pkg_5/module_161.py\\nsrc/pkg_6/module_162.py\\nsrc/pkg_7/module_163.py\\nsrc/pkg_8/module_164.py\\nsrc/pkg_9/module_165.py\\nsrc/pkg_10/module_166.py\\nsrc/pkg_11/module_167.py\\nsrc/pkg_0/module_168.py\\nsrc/pkg_1/module_169.py\\nsrc/pkg_2/module_170.py\\nsrc/pkg_3/module_171.py\\nsrc/pkg_4/module_172.py\\nsrc/pkg_5/module_173.py\\nsrc/pkg_6/module_174.py\\nsrc/pkg_7/module_175.py\\nsrc/pkg_8/module_176.py\\nsrc/pkg_9/module_177.py\\nsrc/pkg_10/module_178.py\\nsrc/pkg_11/module_179.py\\nsrc/pkg_0/module_180.py\\nsrc/pkg_1/module_181.py\\nsrc/pkg_2/module_182.py\\nsrc/pkg_3/module_183.py\\nsrc/pkg_4/module_184.py\\nsrc/pkg_5/module_185.py\\nsrc/pkg_6/module_186.py\\nsrc/pkg_7/module_187.py\\nsrc/pkg_8/module_188.py\\nsrc/pkg_9/module_189.py\\nsrc/pkg_10/module_190.py\\nsrc/pkg_11/module_191.py\\nsrc/pkg_0/module_192.py\\nsrc/pkg_1/module_193.py\\nsrc/pkg_2/module_194.py\\nsrc/pkg_3/module_195.py\\nsrc/pkg_4/module_196.py\\nsrc/pkg_5/module_197.py\\nsrc/pkg_6/module_198.py\\nsrc/pkg_7/module_199.py\\nsrc/pkg_8/module_200.py\\nsrc/pkg_9/module_201.py\\nsrc/pkg_10/module_202.py\\nsrc/pkg_11/module_203.py\\nsrc/pkg_0/module_204.py\\nsrc/pkg_1/module_205.py\\nsrc/pkg_2/module_206.py\\nsrc/pkg_3/module_207.py\\nsrc/pkg_4/module_208.py\\nsrc/pkg_5/module_209.py\\nsrc/pkg_6/module_210.py\\nsrc/pkg_7/module_211.py\\nsrc/pkg_8/module_212.py\\nsrc/pkg_9/module_213.py\\nsrc/pkg_10/module_214.py\\nsrc/pkg_11/module_215.py\\nsrc/pkg_0/module_216.py\\nsrc/pkg_1/module_217.py\\nsrc/pkg_2/module_218.py\\nsrc/pkg_3/module_219.py\\nsrc/pkg_4/module_220.py\\nsrc/pkg_5/module_221.py\\nsrc/pkg_6/module_222.py\\nsrc/pkg_7/module_223.py\\nsrc/pkg_8/module_224.py\\nsrc/pkg_9/module_225.py\\nsrc/pkg_10/module_226.py\\nsrc/pkg_11/module_227.py\\nsrc/pkg_0/module_228.py\\nsrc/pkg_1/module_229.py\\nsrc/pkg_2/module_230.py\\nsrc/pkg_3/module_231.py\\nsrc/pkg_4/module_232.py\\nsrc/pkg_5/module_233.py\\nsrc/pkg_6/module_234.py\\nsrc/pkg_7/module_235.py\\nsrc/pkg_8/module_236.py\\nsrc/pkg_9/module_237.py\\nsrc/pkg_10/module_238.py\\nsrc/pkg_11/module_239.py\\nsrc/pkg_0/module_240.py\\nsrc/pkg_1/module_241.py\\nsrc/pkg_2/module_242.py\\nsrc/pkg_3/module_243.py\\nsrc/pkg_4/module_244.py\\nsrc/pkg_5/module_245.py\\nsrc/pkg_6/module_246.py\\nsrc/pkg_7/module_247.py\\nsrc/pkg_8/module_248.py\\nsrc/pkg_9/module_249.py\\nsrc/pkg_10/module_250.py\\nsrc/pkg_11/module_251.py\\nsrc/pkg_0/module_252.py\\nsrc/pkg_1/module_253.py\\nsrc/pkg_2/module_254.py\\nsrc/pkg_3/module_255.py\\nsrc/pkg_4/module_256.py\\nsrc/pkg_5/module_257.py\\nsrc/pkg_6/module_258.py\\nsrc/pkg_7/module_259.py\\nsrc/pkg_8/module_260.py\\nsrc/pkg_9/module_261.py\\nsrc/pkg_10/module_262.py\\nsrc/pkg_11/module_263.py\\nsrc/pkg_0/module_264.py\\nsrc/pkg_1/module_265.py\\nsrc/pkg_2/module_266.py\\nsrc/pkg_3/module_267.py\\nsrc/pkg_4/module_268.py\\nsrc/pkg_5/module_269.py\\nsrc/pkg_6/module_270.py\\nsrc/pkg_7/module_271.py\\nsrc/pkg_8/module_272.py\\nsrc/pkg_9/module_273.py\\nsrc/pkg_10/module_274.py\\nsrc/pkg_11/module_275.py\\nsrc/pkg_0/module_276.py\\nsrc/pkg_1/module_277.py\\nsrc/pkg_2/module_278.py\\nsrc/pkg_3/module_279.py\\nsrc/pkg_4/module_280.py\\nsrc/pkg_5/module_281.py\\nsrc/pkg_6/module_282.py\\nsrc/pkg_7/module_283.py\\nsrc/pkg_8/module_284.py\\nsrc/pkg_9/module_285.py\\nsrc/pkg_10/module_286.py\\nsrc/pkg_11/module_287.py\\nsrc/pkg_0/module_288.py\\nsrc/pkg_1/module_289.py\\nsrc/pkg_2/module_290.py\\nsrc/pkg_3/module_291.py\\nsrc/pkg_4/module_292.py\\nsrc/pkg_5/module_293.py\\nsrc/pkg_6/module_294.py\\nsrc/pkg_7/module_295.py\\nsrc/pkg_8/module_296.py\\nsrc/pkg_9/module_297.py\\nsrc/pkg_10/module_298.py\\nsrc/pkg_11/module_299.py\\n\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PostToolUse\", \"updatedToolOutput\": {\"stdout\": \"[git ls-files: 300 paths total, grouped by directory]\\nsrc/pkg_0/ module_000.py module_012.py module_024.py module_036.py module_048.py module_060.py module_072.py module_084.py module_096.py module_108.py module_120.py module_132.py module_144.py module_156.py module_168.py module_180.py module_192.py module_204.py module_216.py module_228.py module_240.py module_252.py module_264.py module_276.py module_288.py\\nsrc/pkg_1/ module_001.py module_013.py module_025.py module_037.py module_049.py module_061.py module_073.py module_085.py module_097.py module_109.py module_121.py module_133.py module_145.py module_157.py module_169.py module_181.py module_193.py module_205.py module_217.py module_229.py module_241.py module_253.py module_265.py module_277.py module_289.py\\nsrc/pkg_10/ module_010.py module_022.py module_034.py module_046.py module_058.py module_070.py module_082.py module_094.py module_106.py module_118.py module_130.py module_142.py module_154.py module_166.py module_178.py module_190.py module_202.py module_214.py module_226.py module_238.py module_250.py module_262.py module_274.py module_286.py module_298.py\\nsrc/pkg_11/ module_011.py module_023.py module_035.py module_047.py module_059.py module_071.py module_083.py module_095.py module_107.py module_119.py module_131.py module_143.py module_155.py module_167.py module_179.py module_191.py module_203.py module_215.py module_227.py module_239.py module_251.py module_263.py module_275.py module_287.py module_299.py\\nsrc/pkg_2/ module_002.py module_014.py module_026.py module_038.py module_050.py module_062.py module_074.py module_086.py module_098.py module_110.py module_122.py module_134.py module_146.py module_158.py module_170.py module_182.py module_194.py module_206.py module_218.py module_230.py module_242.py module_254.py module_266.py module_278.py module_290.py\\nsrc/pkg_3/ module_003.py module_015.py module_027.py module_039.py module_051.py module_063.py module_075.py module_087.py module_099.py module_111.py module_123.py module_135.py module_147.py module_159.py module_171.py module_183.py module_195.py module_207.py module_219.py module_231.py module_243.py module_255.py module_267.py module_279.py module_291.py\\nsrc/pkg_4/ module_004.py module_016.py module_028.py module_040.py module_052.py module_064.py module_076.py module_088.py module_100.py module_112.py module_124.py module_136.py module_148.py module_160.py module_172.py module_184.py module_196.py module_208.py module_220.py module_232.py module_244.py module_256.py module_268.py module_280.py module_292.py\\nsrc/pkg_5/ module_005.py module_017.py module_029.py module_041.py module_053.py module_065.py module_077.py module_089.py module_101.py module_113.py module_125.py module_137.py module_149.py module_161.py module_173.py module_185.py module_197.py module_209.py module_221.py module_233.py module_245.py module_257.py module_269.py module_281.py module_293.py\\nsrc/pkg_6/ module_006.py module_018.py module_030.py module_042.py module_054.py module_066.py module_078.py module_090.py module_102.py module_114.py module_126.py module_138.py module_150.py module_162.py module_174.py module_186.py module_198.py module_210.py module_222.py module_234.py module_246.py module_258.py module_270.py module_282.py module_294.py\\nsrc/pkg_7/ module_007.py module_019.py module_031.py module_043.py module_055.py module_067.py module_079.py module_091.py module_103.py module_115.py module_127.py module_139.py module_151.py module_163.py module_175.py module_187.py module_199.py module_211.py module_223.py module_235.py module_247.py module_259.py module_271.py module_283.py module_295.py\\nsrc/pkg_8/ module_008.py module_020.py module_032.py module_044.py module_056.py module_068.py module_080.py module_092.py module_104.py module_116.py module_128.py module_140.py module_152.py module_164.py module_176.py module_188.py module_200.py module_212.py module_224.py module_236.py module_248.py module_260.py module_272.py module_284.py module_296.py\\nsrc/pkg_9/ module_009.py module_021.py module_033.py module_045.py module_057.py module_069.py module_081.py module_093.py module_105.py module_117.py module_129.py module_141.py module_153.py module_165.py module_177.py module_189.py module_201.py module_213.py module_225.py module_237.py module_249.py module_261.py module_273.py module_285.py module_297.py\\n\\n[Full result archived (7,250 chars) \\u2014 saved to disk, not lost.\\nDo NOT re-run the original tool to get this data \\u2014 read the saved copy by running this in Bash:\\n    <measure> expand 664e1f85b595836d\\n]\", \"stderr\": \"\", \"interrupted\": false, \"isImage\": false}}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/.archive-cleanup.last",
+    0
+   ],
+   [
+    "snap/.archive-cleanup.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/.locks/eq-sess.lease",
+    "<lease>"
+   ],
+   [
+    "snap/tool-archive/eq-sess/.active",
+    0
+   ],
+   [
+    "snap/tool-archive/eq-sess/664e1f85b595836d.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"664e1f85b595836d\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 7250, \"original_chars\": 7250, \"tokens_est\": 2196, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\", \"response\": \"src/pkg_0/module_000.py\\nsrc/pkg_1/module_001.py\\nsrc/pkg_2/module_002.py\\nsrc/pkg_3/module_003.py\\nsrc/pkg_4/module_004.py\\nsrc/pkg_5/module_005.py\\nsrc/pkg_6/module_006.py\\nsrc/pkg_7/module_007.py\\nsrc/pkg_8/module_008.py\\nsrc/pkg_9/module_009.py\\nsrc/pkg_10/module_010.py\\nsrc/pkg_11/module_011.py\\nsrc/pkg_0/module_012.py\\nsrc/pkg_1/module_013.py\\nsrc/pkg_2/module_014.py\\nsrc/pkg_3/module_015.py\\nsrc/pkg_4/module_016.py\\nsrc/pkg_5/module_017.py\\nsrc/pkg_6/module_018.py\\nsrc/pkg_7/module_019.py\\nsrc/pkg_8/module_020.py\\nsrc/pkg_9/module_021.py\\nsrc/pkg_10/module_022.py\\nsrc/pkg_11/module_023.py\\nsrc/pkg_0/module_024.py\\nsrc/pkg_1/module_025.py\\nsrc/pkg_2/module_026.py\\nsrc/pkg_3/module_027.py\\nsrc/pkg_4/module_028.py\\nsrc/pkg_5/module_029.py\\nsrc/pkg_6/module_030.py\\nsrc/pkg_7/module_031.py\\nsrc/pkg_8/module_032.py\\nsrc/pkg_9/module_033.py\\nsrc/pkg_10/module_034.py\\nsrc/pkg_11/module_035.py\\nsrc/pkg_0/module_036.py\\nsrc/pkg_1/module_037.py\\nsrc/pkg_2/module_038.py\\nsrc/pkg_3/module_039.py\\nsrc/pkg_4/module_040.py\\nsrc/pkg_5/module_041.py\\nsrc/pkg_6/module_042.py\\nsrc/pkg_7/module_043.py\\nsrc/pkg_8/module_044.py\\nsrc/pkg_9/module_045.py\\nsrc/pkg_10/module_046.py\\nsrc/pkg_11/module_047.py\\nsrc/pkg_0/module_048.py\\nsrc/pkg_1/module_049.py\\nsrc/pkg_2/module_050.py\\nsrc/pkg_3/module_051.py\\nsrc/pkg_4/module_052.py\\nsrc/pkg_5/module_053.py\\nsrc/pkg_6/module_054.py\\nsrc/pkg_7/module_055.py\\nsrc/pkg_8/module_056.py\\nsrc/pkg_9/module_057.py\\nsrc/pkg_10/module_058.py\\nsrc/pkg_11/module_059.py\\nsrc/pkg_0/module_060.py\\nsrc/pkg_1/module_061.py\\nsrc/pkg_2/module_062.py\\nsrc/pkg_3/module_063.py\\nsrc/pkg_4/module_064.py\\nsrc/pkg_5/module_065.py\\nsrc/pkg_6/module_066.py\\nsrc/pkg_7/module_067.py\\nsrc/pkg_8/module_068.py\\nsrc/pkg_9/module_069.py\\nsrc/pkg_10/module_070.py\\nsrc/pkg_11/module_071.py\\nsrc/pkg_0/module_072.py\\nsrc/pkg_1/module_073.py\\nsrc/pkg_2/module_074.py\\nsrc/pkg_3/module_075.py\\nsrc/pkg_4/module_076.py\\nsrc/pkg_5/module_077.py\\nsrc/pkg_6/module_078.py\\nsrc/pkg_7/module_079.py\\nsrc/pkg_8/module_080.py\\nsrc/pkg_9/module_081.py\\nsrc/pkg_10/module_082.py\\nsrc/pkg_11/module_083.py\\nsrc/pkg_0/module_084.py\\nsrc/pkg_1/module_085.py\\nsrc/pkg_2/module_086.py\\nsrc/pkg_3/module_087.py\\nsrc/pkg_4/module_088.py\\nsrc/pkg_5/module_089.py\\nsrc/pkg_6/module_090.py\\nsrc/pkg_7/module_091.py\\nsrc/pkg_8/module_092.py\\nsrc/pkg_9/module_093.py\\nsrc/pkg_10/module_094.py\\nsrc/pkg_11/module_095.py\\nsrc/pkg_0/module_096.py\\nsrc/pkg_1/module_097.py\\nsrc/pkg_2/module_098.py\\nsrc/pkg_3/module_099.py\\nsrc/pkg_4/module_100.py\\nsrc/pkg_5/module_101.py\\nsrc/pkg_6/module_102.py\\nsrc/pkg_7/module_103.py\\nsrc/pkg_8/module_104.py\\nsrc/pkg_9/module_105.py\\nsrc/pkg_10/module_106.py\\nsrc/pkg_11/module_107.py\\nsrc/pkg_0/module_108.py\\nsrc/pkg_1/module_109.py\\nsrc/pkg_2/module_110.py\\nsrc/pkg_3/module_111.py\\nsrc/pkg_4/module_112.py\\nsrc/pkg_5/module_113.py\\nsrc/pkg_6/module_114.py\\nsrc/pkg_7/module_115.py\\nsrc/pkg_8/module_116.py\\nsrc/pkg_9/module_117.py\\nsrc/pkg_10/module_118.py\\nsrc/pkg_11/module_119.py\\nsrc/pkg_0/module_120.py\\nsrc/pkg_1/module_121.py\\nsrc/pkg_2/module_122.py\\nsrc/pkg_3/module_123.py\\nsrc/pkg_4/module_124.py\\nsrc/pkg_5/module_125.py\\nsrc/pkg_6/module_126.py\\nsrc/pkg_7/module_127.py\\nsrc/pkg_8/module_128.py\\nsrc/pkg_9/module_129.py\\nsrc/pkg_10/module_130.py\\nsrc/pkg_11/module_131.py\\nsrc/pkg_0/module_132.py\\nsrc/pkg_1/module_133.py\\nsrc/pkg_2/module_134.py\\nsrc/pkg_3/module_135.py\\nsrc/pkg_4/module_136.py\\nsrc/pkg_5/module_137.py\\nsrc/pkg_6/module_138.py\\nsrc/pkg_7/module_139.py\\nsrc/pkg_8/module_140.py\\nsrc/pkg_9/module_141.py\\nsrc/pkg_10/module_142.py\\nsrc/pkg_11/module_143.py\\nsrc/pkg_0/module_144.py\\nsrc/pkg_1/module_145.py\\nsrc/pkg_2/module_146.py\\nsrc/pkg_3/module_147.py\\nsrc/pkg_4/module_148.py\\nsrc/pkg_5/module_149.py\\nsrc/pkg_6/module_150.py\\nsrc/pkg_7/module_151.py\\nsrc/pkg_8/module_152.py\\nsrc/pkg_9/module_153.py\\nsrc/pkg_10/module_154.py\\nsrc/pkg_11/module_155.py\\nsrc/pkg_0/module_156.py\\nsrc/pkg_1/module_157.py\\nsrc/pkg_2/module_158.py\\nsrc/pkg_3/module_159.py\\nsrc/pkg_4/module_160.py\\nsrc/pkg_5/module_161.py\\nsrc/pkg_6/module_162.py\\nsrc/pkg_7/module_163.py\\nsrc/pkg_8/module_164.py\\nsrc/pkg_9/module_165.py\\nsrc/pkg_10/module_166.py\\nsrc/pkg_11/module_167.py\\nsrc/pkg_0/module_168.py\\nsrc/pkg_1/module_169.py\\nsrc/pkg_2/module_170.py\\nsrc/pkg_3/module_171.py\\nsrc/pkg_4/module_172.py\\nsrc/pkg_5/module_173.py\\nsrc/pkg_6/module_174.py\\nsrc/pkg_7/module_175.py\\nsrc/pkg_8/module_176.py\\nsrc/pkg_9/module_177.py\\nsrc/pkg_10/module_178.py\\nsrc/pkg_11/module_179.py\\nsrc/pkg_0/module_180.py\\nsrc/pkg_1/module_181.py\\nsrc/pkg_2/module_182.py\\nsrc/pkg_3/module_183.py\\nsrc/pkg_4/module_184.py\\nsrc/pkg_5/module_185.py\\nsrc/pkg_6/module_186.py\\nsrc/pkg_7/module_187.py\\nsrc/pkg_8/module_188.py\\nsrc/pkg_9/module_189.py\\nsrc/pkg_10/module_190.py\\nsrc/pkg_11/module_191.py\\nsrc/pkg_0/module_192.py\\nsrc/pkg_1/module_193.py\\nsrc/pkg_2/module_194.py\\nsrc/pkg_3/module_195.py\\nsrc/pkg_4/module_196.py\\nsrc/pkg_5/module_197.py\\nsrc/pkg_6/module_198.py\\nsrc/pkg_7/module_199.py\\nsrc/pkg_8/module_200.py\\nsrc/pkg_9/module_201.py\\nsrc/pkg_10/module_202.py\\nsrc/pkg_11/module_203.py\\nsrc/pkg_0/module_204.py\\nsrc/pkg_1/module_205.py\\nsrc/pkg_2/module_206.py\\nsrc/pkg_3/module_207.py\\nsrc/pkg_4/module_208.py\\nsrc/pkg_5/module_209.py\\nsrc/pkg_6/module_210.py\\nsrc/pkg_7/module_211.py\\nsrc/pkg_8/module_212.py\\nsrc/pkg_9/module_213.py\\nsrc/pkg_10/module_214.py\\nsrc/pkg_11/module_215.py\\nsrc/pkg_0/module_216.py\\nsrc/pkg_1/module_217.py\\nsrc/pkg_2/module_218.py\\nsrc/pkg_3/module_219.py\\nsrc/pkg_4/module_220.py\\nsrc/pkg_5/module_221.py\\nsrc/pkg_6/module_222.py\\nsrc/pkg_7/module_223.py\\nsrc/pkg_8/module_224.py\\nsrc/pkg_9/module_225.py\\nsrc/pkg_10/module_226.py\\nsrc/pkg_11/module_227.py\\nsrc/pkg_0/module_228.py\\nsrc/pkg_1/module_229.py\\nsrc/pkg_2/module_230.py\\nsrc/pkg_3/module_231.py\\nsrc/pkg_4/module_232.py\\nsrc/pkg_5/module_233.py\\nsrc/pkg_6/module_234.py\\nsrc/pkg_7/module_235.py\\nsrc/pkg_8/module_236.py\\nsrc/pkg_9/module_237.py\\nsrc/pkg_10/module_238.py\\nsrc/pkg_11/module_239.py\\nsrc/pkg_0/module_240.py\\nsrc/pkg_1/module_241.py\\nsrc/pkg_2/module_242.py\\nsrc/pkg_3/module_243.py\\nsrc/pkg_4/module_244.py\\nsrc/pkg_5/module_245.py\\nsrc/pkg_6/module_246.py\\nsrc/pkg_7/module_247.py\\nsrc/pkg_8/module_248.py\\nsrc/pkg_9/module_249.py\\nsrc/pkg_10/module_250.py\\nsrc/pkg_11/module_251.py\\nsrc/pkg_0/module_252.py\\nsrc/pkg_1/module_253.py\\nsrc/pkg_2/module_254.py\\nsrc/pkg_3/module_255.py\\nsrc/pkg_4/module_256.py\\nsrc/pkg_5/module_257.py\\nsrc/pkg_6/module_258.py\\nsrc/pkg_7/module_259.py\\nsrc/pkg_8/module_260.py\\nsrc/pkg_9/module_261.py\\nsrc/pkg_10/module_262.py\\nsrc/pkg_11/module_263.py\\nsrc/pkg_0/module_264.py\\nsrc/pkg_1/module_265.py\\nsrc/pkg_2/module_266.py\\nsrc/pkg_3/module_267.py\\nsrc/pkg_4/module_268.py\\nsrc/pkg_5/module_269.py\\nsrc/pkg_6/module_270.py\\nsrc/pkg_7/module_271.py\\nsrc/pkg_8/module_272.py\\nsrc/pkg_9/module_273.py\\nsrc/pkg_10/module_274.py\\nsrc/pkg_11/module_275.py\\nsrc/pkg_0/module_276.py\\nsrc/pkg_1/module_277.py\\nsrc/pkg_2/module_278.py\\nsrc/pkg_3/module_279.py\\nsrc/pkg_4/module_280.py\\nsrc/pkg_5/module_281.py\\nsrc/pkg_6/module_282.py\\nsrc/pkg_7/module_283.py\\nsrc/pkg_8/module_284.py\\nsrc/pkg_9/module_285.py\\nsrc/pkg_10/module_286.py\\nsrc/pkg_11/module_287.py\\nsrc/pkg_0/module_288.py\\nsrc/pkg_1/module_289.py\\nsrc/pkg_2/module_290.py\\nsrc/pkg_3/module_291.py\\nsrc/pkg_4/module_292.py\\nsrc/pkg_5/module_293.py\\nsrc/pkg_6/module_294.py\\nsrc/pkg_7/module_295.py\\nsrc/pkg_8/module_296.py\\nsrc/pkg_9/module_297.py\\nsrc/pkg_10/module_298.py\\nsrc/pkg_11/module_299.py\\n\"}"
+   ],
+   [
+    "snap/tool-archive/eq-sess/manifest.jsonl",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"664e1f85b595836d\", \"args_hash\": null, \"file_path\": null, \"language\": null, \"chars\": 7250, \"original_chars\": 7250, \"tokens_est\": 2196, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"compress_with_preservation\"}\r\n{\"tool_name\": \"Bash\", \"tool_use_id\": \"toolu_eq_1\", \"args_hash\": null, \"chars\": 7258, \"original_chars\": 7258, \"tokens_est\": 2199, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\r\n"
+   ],
+   [
+    "snap/tool-archive/eq-sess/toolu_eq_1.json",
+    "{\"tool_name\": \"Bash\", \"tool_use_id\": \"toolu_eq_1\", \"args_hash\": null, \"chars\": 7258, \"original_chars\": 7258, \"tokens_est\": 2199, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\", \"response\": \"stdout:\\nsrc/pkg_0/module_000.py\\nsrc/pkg_1/module_001.py\\nsrc/pkg_2/module_002.py\\nsrc/pkg_3/module_003.py\\nsrc/pkg_4/module_004.py\\nsrc/pkg_5/module_005.py\\nsrc/pkg_6/module_006.py\\nsrc/pkg_7/module_007.py\\nsrc/pkg_8/module_008.py\\nsrc/pkg_9/module_009.py\\nsrc/pkg_10/module_010.py\\nsrc/pkg_11/module_011.py\\nsrc/pkg_0/module_012.py\\nsrc/pkg_1/module_013.py\\nsrc/pkg_2/module_014.py\\nsrc/pkg_3/module_015.py\\nsrc/pkg_4/module_016.py\\nsrc/pkg_5/module_017.py\\nsrc/pkg_6/module_018.py\\nsrc/pkg_7/module_019.py\\nsrc/pkg_8/module_020.py\\nsrc/pkg_9/module_021.py\\nsrc/pkg_10/module_022.py\\nsrc/pkg_11/module_023.py\\nsrc/pkg_0/module_024.py\\nsrc/pkg_1/module_025.py\\nsrc/pkg_2/module_026.py\\nsrc/pkg_3/module_027.py\\nsrc/pkg_4/module_028.py\\nsrc/pkg_5/module_029.py\\nsrc/pkg_6/module_030.py\\nsrc/pkg_7/module_031.py\\nsrc/pkg_8/module_032.py\\nsrc/pkg_9/module_033.py\\nsrc/pkg_10/module_034.py\\nsrc/pkg_11/module_035.py\\nsrc/pkg_0/module_036.py\\nsrc/pkg_1/module_037.py\\nsrc/pkg_2/module_038.py\\nsrc/pkg_3/module_039.py\\nsrc/pkg_4/module_040.py\\nsrc/pkg_5/module_041.py\\nsrc/pkg_6/module_042.py\\nsrc/pkg_7/module_043.py\\nsrc/pkg_8/module_044.py\\nsrc/pkg_9/module_045.py\\nsrc/pkg_10/module_046.py\\nsrc/pkg_11/module_047.py\\nsrc/pkg_0/module_048.py\\nsrc/pkg_1/module_049.py\\nsrc/pkg_2/module_050.py\\nsrc/pkg_3/module_051.py\\nsrc/pkg_4/module_052.py\\nsrc/pkg_5/module_053.py\\nsrc/pkg_6/module_054.py\\nsrc/pkg_7/module_055.py\\nsrc/pkg_8/module_056.py\\nsrc/pkg_9/module_057.py\\nsrc/pkg_10/module_058.py\\nsrc/pkg_11/module_059.py\\nsrc/pkg_0/module_060.py\\nsrc/pkg_1/module_061.py\\nsrc/pkg_2/module_062.py\\nsrc/pkg_3/module_063.py\\nsrc/pkg_4/module_064.py\\nsrc/pkg_5/module_065.py\\nsrc/pkg_6/module_066.py\\nsrc/pkg_7/module_067.py\\nsrc/pkg_8/module_068.py\\nsrc/pkg_9/module_069.py\\nsrc/pkg_10/module_070.py\\nsrc/pkg_11/module_071.py\\nsrc/pkg_0/module_072.py\\nsrc/pkg_1/module_073.py\\nsrc/pkg_2/module_074.py\\nsrc/pkg_3/module_075.py\\nsrc/pkg_4/module_076.py\\nsrc/pkg_5/module_077.py\\nsrc/pkg_6/module_078.py\\nsrc/pkg_7/module_079.py\\nsrc/pkg_8/module_080.py\\nsrc/pkg_9/module_081.py\\nsrc/pkg_10/module_082.py\\nsrc/pkg_11/module_083.py\\nsrc/pkg_0/module_084.py\\nsrc/pkg_1/module_085.py\\nsrc/pkg_2/module_086.py\\nsrc/pkg_3/module_087.py\\nsrc/pkg_4/module_088.py\\nsrc/pkg_5/module_089.py\\nsrc/pkg_6/module_090.py\\nsrc/pkg_7/module_091.py\\nsrc/pkg_8/module_092.py\\nsrc/pkg_9/module_093.py\\nsrc/pkg_10/module_094.py\\nsrc/pkg_11/module_095.py\\nsrc/pkg_0/module_096.py\\nsrc/pkg_1/module_097.py\\nsrc/pkg_2/module_098.py\\nsrc/pkg_3/module_099.py\\nsrc/pkg_4/module_100.py\\nsrc/pkg_5/module_101.py\\nsrc/pkg_6/module_102.py\\nsrc/pkg_7/module_103.py\\nsrc/pkg_8/module_104.py\\nsrc/pkg_9/module_105.py\\nsrc/pkg_10/module_106.py\\nsrc/pkg_11/module_107.py\\nsrc/pkg_0/module_108.py\\nsrc/pkg_1/module_109.py\\nsrc/pkg_2/module_110.py\\nsrc/pkg_3/module_111.py\\nsrc/pkg_4/module_112.py\\nsrc/pkg_5/module_113.py\\nsrc/pkg_6/module_114.py\\nsrc/pkg_7/module_115.py\\nsrc/pkg_8/module_116.py\\nsrc/pkg_9/module_117.py\\nsrc/pkg_10/module_118.py\\nsrc/pkg_11/module_119.py\\nsrc/pkg_0/module_120.py\\nsrc/pkg_1/module_121.py\\nsrc/pkg_2/module_122.py\\nsrc/pkg_3/module_123.py\\nsrc/pkg_4/module_124.py\\nsrc/pkg_5/module_125.py\\nsrc/pkg_6/module_126.py\\nsrc/pkg_7/module_127.py\\nsrc/pkg_8/module_128.py\\nsrc/pkg_9/module_129.py\\nsrc/pkg_10/module_130.py\\nsrc/pkg_11/module_131.py\\nsrc/pkg_0/module_132.py\\nsrc/pkg_1/module_133.py\\nsrc/pkg_2/module_134.py\\nsrc/pkg_3/module_135.py\\nsrc/pkg_4/module_136.py\\nsrc/pkg_5/module_137.py\\nsrc/pkg_6/module_138.py\\nsrc/pkg_7/module_139.py\\nsrc/pkg_8/module_140.py\\nsrc/pkg_9/module_141.py\\nsrc/pkg_10/module_142.py\\nsrc/pkg_11/module_143.py\\nsrc/pkg_0/module_144.py\\nsrc/pkg_1/module_145.py\\nsrc/pkg_2/module_146.py\\nsrc/pkg_3/module_147.py\\nsrc/pkg_4/module_148.py\\nsrc/pkg_5/module_149.py\\nsrc/pkg_6/module_150.py\\nsrc/pkg_7/module_151.py\\nsrc/pkg_8/module_152.py\\nsrc/pkg_9/module_153.py\\nsrc/pkg_10/module_154.py\\nsrc/pkg_11/module_155.py\\nsrc/pkg_0/module_156.py\\nsrc/pkg_1/module_157.py\\nsrc/pkg_2/module_158.py\\nsrc/pkg_3/module_159.py\\nsrc/pkg_4/module_160.py\\nsrc/pkg_5/module_161.py\\nsrc/pkg_6/module_162.py\\nsrc/pkg_7/module_163.py\\nsrc/pkg_8/module_164.py\\nsrc/pkg_9/module_165.py\\nsrc/pkg_10/module_166.py\\nsrc/pkg_11/module_167.py\\nsrc/pkg_0/module_168.py\\nsrc/pkg_1/module_169.py\\nsrc/pkg_2/module_170.py\\nsrc/pkg_3/module_171.py\\nsrc/pkg_4/module_172.py\\nsrc/pkg_5/module_173.py\\nsrc/pkg_6/module_174.py\\nsrc/pkg_7/module_175.py\\nsrc/pkg_8/module_176.py\\nsrc/pkg_9/module_177.py\\nsrc/pkg_10/module_178.py\\nsrc/pkg_11/module_179.py\\nsrc/pkg_0/module_180.py\\nsrc/pkg_1/module_181.py\\nsrc/pkg_2/module_182.py\\nsrc/pkg_3/module_183.py\\nsrc/pkg_4/module_184.py\\nsrc/pkg_5/module_185.py\\nsrc/pkg_6/module_186.py\\nsrc/pkg_7/module_187.py\\nsrc/pkg_8/module_188.py\\nsrc/pkg_9/module_189.py\\nsrc/pkg_10/module_190.py\\nsrc/pkg_11/module_191.py\\nsrc/pkg_0/module_192.py\\nsrc/pkg_1/module_193.py\\nsrc/pkg_2/module_194.py\\nsrc/pkg_3/module_195.py\\nsrc/pkg_4/module_196.py\\nsrc/pkg_5/module_197.py\\nsrc/pkg_6/module_198.py\\nsrc/pkg_7/module_199.py\\nsrc/pkg_8/module_200.py\\nsrc/pkg_9/module_201.py\\nsrc/pkg_10/module_202.py\\nsrc/pkg_11/module_203.py\\nsrc/pkg_0/module_204.py\\nsrc/pkg_1/module_205.py\\nsrc/pkg_2/module_206.py\\nsrc/pkg_3/module_207.py\\nsrc/pkg_4/module_208.py\\nsrc/pkg_5/module_209.py\\nsrc/pkg_6/module_210.py\\nsrc/pkg_7/module_211.py\\nsrc/pkg_8/module_212.py\\nsrc/pkg_9/module_213.py\\nsrc/pkg_10/module_214.py\\nsrc/pkg_11/module_215.py\\nsrc/pkg_0/module_216.py\\nsrc/pkg_1/module_217.py\\nsrc/pkg_2/module_218.py\\nsrc/pkg_3/module_219.py\\nsrc/pkg_4/module_220.py\\nsrc/pkg_5/module_221.py\\nsrc/pkg_6/module_222.py\\nsrc/pkg_7/module_223.py\\nsrc/pkg_8/module_224.py\\nsrc/pkg_9/module_225.py\\nsrc/pkg_10/module_226.py\\nsrc/pkg_11/module_227.py\\nsrc/pkg_0/module_228.py\\nsrc/pkg_1/module_229.py\\nsrc/pkg_2/module_230.py\\nsrc/pkg_3/module_231.py\\nsrc/pkg_4/module_232.py\\nsrc/pkg_5/module_233.py\\nsrc/pkg_6/module_234.py\\nsrc/pkg_7/module_235.py\\nsrc/pkg_8/module_236.py\\nsrc/pkg_9/module_237.py\\nsrc/pkg_10/module_238.py\\nsrc/pkg_11/module_239.py\\nsrc/pkg_0/module_240.py\\nsrc/pkg_1/module_241.py\\nsrc/pkg_2/module_242.py\\nsrc/pkg_3/module_243.py\\nsrc/pkg_4/module_244.py\\nsrc/pkg_5/module_245.py\\nsrc/pkg_6/module_246.py\\nsrc/pkg_7/module_247.py\\nsrc/pkg_8/module_248.py\\nsrc/pkg_9/module_249.py\\nsrc/pkg_10/module_250.py\\nsrc/pkg_11/module_251.py\\nsrc/pkg_0/module_252.py\\nsrc/pkg_1/module_253.py\\nsrc/pkg_2/module_254.py\\nsrc/pkg_3/module_255.py\\nsrc/pkg_4/module_256.py\\nsrc/pkg_5/module_257.py\\nsrc/pkg_6/module_258.py\\nsrc/pkg_7/module_259.py\\nsrc/pkg_8/module_260.py\\nsrc/pkg_9/module_261.py\\nsrc/pkg_10/module_262.py\\nsrc/pkg_11/module_263.py\\nsrc/pkg_0/module_264.py\\nsrc/pkg_1/module_265.py\\nsrc/pkg_2/module_266.py\\nsrc/pkg_3/module_267.py\\nsrc/pkg_4/module_268.py\\nsrc/pkg_5/module_269.py\\nsrc/pkg_6/module_270.py\\nsrc/pkg_7/module_271.py\\nsrc/pkg_8/module_272.py\\nsrc/pkg_9/module_273.py\\nsrc/pkg_10/module_274.py\\nsrc/pkg_11/module_275.py\\nsrc/pkg_0/module_276.py\\nsrc/pkg_1/module_277.py\\nsrc/pkg_2/module_278.py\\nsrc/pkg_3/module_279.py\\nsrc/pkg_4/module_280.py\\nsrc/pkg_5/module_281.py\\nsrc/pkg_6/module_282.py\\nsrc/pkg_7/module_283.py\\nsrc/pkg_8/module_284.py\\nsrc/pkg_9/module_285.py\\nsrc/pkg_10/module_286.py\\nsrc/pkg_11/module_287.py\\nsrc/pkg_0/module_288.py\\nsrc/pkg_1/module_289.py\\nsrc/pkg_2/module_290.py\\nsrc/pkg_3/module_291.py\\nsrc/pkg_4/module_292.py\\nsrc/pkg_5/module_293.py\\nsrc/pkg_6/module_294.py\\nsrc/pkg_7/module_295.py\\nsrc/pkg_8/module_296.py\\nsrc/pkg_9/module_297.py\\nsrc/pkg_10/module_298.py\\nsrc/pkg_11/module_299.py\\n\"}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Bash",
+       "bash_other",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [
+      [
+       "7516ed15b78e6deb9e99958b8425cbac7a1d80aed7a8d9a6a5064221bcdaac84",
+       "git ls-files",
+       "74b7c294bcb3301cee3b33ab899f69830c3b975dcf10318f978484115e24ad49",
+       1,
+       null,
+       "<ts>",
+       0,
+       null,
+       0,
+       null
+      ]
+     ],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "current_mode",
+       "general"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": [
+      [
+       "toolu_eq_1",
+       "Bash",
+       "bash",
+       "git ls-files",
+       "f0a81e599d139661",
+       7258,
+       2199,
+       "stdout:\nsrc/pkg_0/module_000.py\nsrc/pkg_1/module_001.py\nsrc/pkg_2/module_002.py\nsrc/pkg_3/module_003.py\nsrc/pkg_4/module_004.py\nsrc/pkg_5/module_005.py\nsrc/pkg_6/module_006.py\nsrc/pkg_7/module_007.py\nsrc/pkg_8/module_008.py\nsrc/pkg_9/module_009.py\nsrc/pkg_10/module_010.py\nsrc/pkg_11/module_011.py\nsrc/pkg_0/module_012.py\nsrc/pkg_1/module_013.py\nsrc/pkg_2/module_014.py\nsrc/pkg_3/module_015.py\nsrc/pkg_4/module_016.py\nsrc/pkg_5/module_017.py\nsrc/pkg_6/module_018.py\nsrc/pkg_7/module_019.py\nsrc/pkg_8/module_020.py\nsrc/pkg_9/module_021.py\nsrc/pkg_10/module_022.py\nsrc/pkg_11/module_023.py\nsrc/pkg_0/module_024.py\nsrc/pkg_1/module_025.py\nsrc/pkg_2/module_026.py\nsrc/pkg_3/module_027.py\nsrc/pkg_4/module_028.py\nsrc/pkg_5/module_029.py\nsrc/pkg_6/module_030.py\nsrc/pkg_7/module_031.py\nsrc/pkg_8/module_032.py\nsrc/pkg_9/module_033.py\nsrc/pkg_10/module_034.py\nsrc/pkg_11/module_035.py\nsrc/pkg_0/module_036.py\nsrc/pkg_1/module_037.py\nsrc/pkg_2/module_038.py\nsrc/pkg_3/module_039.py\nsrc/pkg_4/module_040.py\nsrc/pkg_5/module_041.py\nsrc/pkg_6/module_042.py\nsrc/pkg_7/module_043.py\nsrc/pkg_8/module_044.py\nsrc/pkg_9/module_045.py\nsrc/pkg_10/module_046.py\nsrc/pkg_11/module_047.py\nsrc/pkg_0/module_048.py\nsrc/pkg_1/module_049.py\nsrc/pkg_2/module_050.py\nsrc/pkg_3/module_051.py\nsrc/pkg_4/module_052.py\nsrc/pkg_5/module_053.py\nsrc/pkg_6/module_054.py\nsrc/pkg_7/module_055.py\nsrc/pkg_8/module_056.py\nsrc/pkg_9/module_057.py\nsrc/pkg_10/module_058.py\nsrc/pkg_11/module_059.py\nsrc/pkg_0/module_060.py\nsrc/pkg_1/module_0",
+       "<ts>",
+       null,
+       null,
+       "PostToolUse",
+       "stdout:\nsrc/pkg_0/module_000.py\nsrc/pkg_1/module_001.py\nsrc/pkg_2/module_002.py\nsrc/pkg_3/module_003.py\nsrc/pkg_4/module_004.py\nsrc/pkg_5/module_005.py\nsrc/pkg_6/module_006.py\nsrc/pkg_7/module_007.py\nsrc/pkg_8/module_008.py\nsrc/pkg_9/module_009.py\nsrc/pkg_10/module_010.py\nsrc/pkg_11/module_011.py\nsrc/pkg_0/module_012.py\nsrc/pkg_1/module_013.py\nsrc/pkg_2/module_014.py\nsrc/pkg_3/module_015.py\nsrc/pkg_4/module_016.py\nsrc/pkg_5/module_017.py\nsrc/pkg_6/module_018.py\nsrc/pkg_7/module_019.py\nsrc/pkg_8/module_020.py\nsrc/pkg_9/module_021.py\nsrc/pkg_10/module_022.py\nsrc/pkg_11/module_023.py\nsrc/pkg_0/module_024.py\nsrc/pkg_1/module_025.py\nsrc/pkg_2/module_026.py\nsrc/pkg_3/module_027.py\nsrc/pkg_4/module_028.py\nsrc/pkg_5/module_029.py\nsrc/pkg_6/module_030.py\nsrc/pkg_7/module_031.py\nsrc/pkg_8/module_032.py\nsrc/pkg_9/module_033.py\nsrc/pkg_10/module_034.py\nsrc/pkg_11/module_035.py\nsrc/pkg_0/module_036.py\nsrc/pkg_1/module_037.py\nsrc/pkg_2/module_038.py\nsrc/pkg_3/module_039.py\nsrc/pkg_4/module_040.py\nsrc/pkg_5/module_041.py\nsrc/pkg_6/module_042.py\nsrc/pkg_7/module_043.py\nsrc/pkg_8/module_044.py\nsrc/pkg_9/module_045.py\nsrc/pkg_10/module_046.py\nsrc/pkg_11/module_047.py\nsrc/pkg_0/module_048.py\nsrc/pkg_1/module_049.py\nsrc/pkg_2/module_050.py\nsrc/pkg_3/module_051.py\nsrc/pkg_4/module_052.py\nsrc/pkg_5/module_053.py\nsrc/pkg_6/module_054.py\nsrc/pkg_7/module_055.py\nsrc/pkg_8/module_056.py\nsrc/pkg_9/module_057.py\nsrc/pkg_10/module_058.py\nsrc/pkg_11/module_059.py\nsrc/pkg_0/module_060.py\nsrc/pkg_1/module_061.py\nsrc/pkg_2/module_062.py\nsrc/pkg_3/module_063.py\nsrc/pkg_4/module_064.py\nsrc/pkg_5/module_065.py\nsrc/pkg_6/module_066.py\nsrc/pkg_7/module_067.py\nsrc/pkg_8/module_068.py\nsrc/pkg_9/module_069.py\nsrc/pkg_10/module_070.py\nsrc/pkg_11/module_071.py\nsrc/pkg_0/module_072.py\nsrc/pkg_1/module_073.py\nsrc/pkg_2/module_074.py\nsrc/pkg_3/module_075.py\nsrc/pkg_4/module_076.py\nsrc/pkg_5/module_077.py\nsrc/pkg_6/module_078.py\nsrc/pkg_7/module_079.py\nsrc/pkg_8/module_080.py\nsrc/pkg_9/module_081.py\nsrc/pkg_10/module_082.py\nsrc/pkg_11/module_083.py\nsrc/pkg_0/module_084.py\nsrc/pkg_1/module_085.py\nsrc/pkg_2/module_086.py\nsrc/pkg_3/module_087.py\nsrc/pkg_4/module_088.py\nsrc/pkg_5/module_089.py\nsrc/pkg_6/module_090.py\nsrc/pkg_7/module_091.py\nsrc/pkg_8/module_092.py\nsrc/pkg_9/module_093.py\nsrc/pkg_10/module_094.py\nsrc/pkg_11/module_095.py\nsrc/pkg_0/module_096.py\nsrc/pkg_1/module_097.py\nsrc/pkg_2/module_098.py\nsrc/pkg_3/module_099.py\nsrc/pkg_4/module_100.py\nsrc/pkg_5/module_101.py\nsrc/pkg_6/module_102.py\nsrc/pkg_7/module_103.py\nsrc/pkg_8/module_104.py\nsrc/pkg_9/module_105.py\nsrc/pkg_10/module_106.py\nsrc/pkg_11/module_107.py\nsrc/pkg_0/module_108.py\nsrc/pkg_1/module_109.py\nsrc/pkg_2/module_110.py\nsrc/pkg_3/module_111.py\nsrc/pkg_4/module_112.py\nsrc/pkg_5/module_113.py\nsrc/pkg_6/module_114.py\nsrc/pkg_7/module_115.py\nsrc/pkg_8/module_116.py\nsrc/pkg_9/module_117.py\nsrc/pkg_10/module_118.py\nsrc/pkg_11/module_119.py\nsrc/pkg_0/module_120.py\nsrc/pkg_1/module_121.py\nsrc/pkg_2/module_122.py\nsrc/pkg_3/module_123.py\nsrc/pkg_4/module_124.py\nsrc/pkg_5/module_125.py\nsrc/pkg_6/module_126.py\nsrc/pkg_7/module_127.py\nsrc/pkg_8/module_128.py\nsrc/pkg_9/module_129.py\nsrc/pkg_10/module_130.py\nsrc/pkg_11/module_131.py\nsrc/pkg_0/module_132.py\nsrc/pkg_1/module_133.py\nsrc/pkg_2/module_134.py\nsrc/pkg_3/module_135.py\nsrc/pkg_4/module_136.py\nsrc/pkg_5/module_137.py\nsrc/pkg_6/module_138.py\nsrc/pkg_7/module_139.py\nsrc/pkg_8/module_140.py\nsrc/pkg_9/module_141.py\nsrc/pkg_10/module_142.py\nsrc/pkg_11/module_143.py\nsrc/pkg_0/module_144.py\nsrc/pkg_1/module_145.py\nsrc/pkg_2/module_146.py\nsrc/pkg_3/module_147.py\nsrc/pkg_4/module_148.py\nsrc/pkg_5/module_149.py\nsrc/pkg_6/module_150.py\nsrc/pkg_7/module_151.py\nsrc/pkg_8/module_152.py\nsrc/pkg_9/module_153.py\nsrc/pkg_10/module_154.py\nsrc/pkg_11/module_155.py\nsrc/pkg_0/module_156.py\nsrc/pkg_1/module_157.py\nsrc/pkg_2/module_158.py\nsrc/pkg_3/module_159.py\nsrc/pkg_4/module_160.py\nsrc/pkg_5/module_161.py\nsrc/pkg_6/module_162.py\nsrc/pkg_7/module_163.py\nsrc/pkg_8/module_164.py\nsrc/pkg_9/module_165.py\nsrc/pkg_10/module_166.py\nsrc/pkg_11/module_167.py\nsrc/pkg_0/module_168.py\nsrc/pkg_1/module_169.py\nsrc/pkg_2/module_170.py\nsrc/pkg_3/module_171.py\nsrc/pkg_4/module_172.py\nsrc/pkg_5/module_173.py\nsrc/pkg_6/module_174.py\nsrc/pkg_7/module_175.py\nsrc/pkg_8/module_176.py\nsrc/pkg_9/module_177.py\nsrc/pkg_10/module_178.py\nsrc/pkg_11/module_179.py\nsrc/pkg_0/module_180.py\nsrc/pkg_1/module_181.py\nsrc/pkg_2/module_182.py\nsrc/pkg_3/module_183.py\nsrc/pkg_4/module_184.py\nsrc/pkg_5/module_185.py\nsrc/pkg_6/module_186.py\nsrc/pkg_7/module_187.py\nsrc/pkg_8/module_188.py\nsrc/pkg_9/module_189.py\nsrc/pkg_10/module_190.py\nsrc/pkg_11/module_191.py\nsrc/pkg_0/module_192.py\nsrc/pkg_1/module_193.py\nsrc/pkg_2/module_194.py\nsrc/pkg_3/module_195.py\nsrc/pkg_4/module_196.py\nsrc/pkg_5/module_197.py\nsrc/pkg_6/module_198.py\nsrc/pkg_7/module_199.py\nsrc/pkg_8/module_200.py\nsrc/pkg_9/module_201.py\nsrc/pkg_10/module_202.py\nsrc/pkg_11/module_203.py\nsrc/pkg_0/module_204.py\nsrc/pkg_1/module_205.py\nsrc/pkg_2/module_206.py\nsrc/pkg_3/module_207.py\nsrc/pkg_4/module_208.py\nsrc/pkg_5/module_209.py\nsrc/pkg_6/module_210.py\nsrc/pkg_7/module_211.py\nsrc/pkg_8/module_212.py\nsrc/pkg_9/module_213.py\nsrc/pkg_10/module_214.py\nsrc/pkg_11/module_215.py\nsrc/pkg_0/module_216.py\nsrc/pkg_1/module_217.py\nsrc/pkg_2/module_218.py\nsrc/pkg_3/module_219.py\nsrc/pkg_4/module_220.py\nsrc/pkg_5/module_221.py\nsrc/pkg_6/module_222.py\nsrc/pkg_7/module_223.py\nsrc/pkg_8/module_224.py\nsrc/pkg_9/module_225.py\nsrc/pkg_10/module_226.py\nsrc/pkg_11/module_227.py\nsrc/pkg_0/module_228.py\nsrc/pkg_1/module_229.py\nsrc/pkg_2/module_230.py\nsrc/pkg_3/module_231.py\nsrc/pkg_4/module_232.py\nsrc/pkg_5/module_233.py\nsrc/pkg_6/module_234.py\nsrc/pkg_7/module_235.py\nsrc/pkg_8/module_236.py\nsrc/pkg_9/module_237.py\nsrc/pkg_10/module_238.py\nsrc/pkg_11/module_239.py\nsrc/pkg_0/module_240.py\nsrc/pkg_1/module_241.py\nsrc/pkg_2/module_242.py\nsrc/pkg_3/module_243.py\nsrc/pkg_4/module_244.py\nsrc/pkg_5/module_245.py\nsrc/pkg_6/module_246.py\nsrc/pkg_7/module_247.py\nsrc/pkg_8/module_248.py\nsrc/pkg_9/module_249.py\nsrc/pkg_10/module_250.py\nsrc/pkg_11/module_251.py\nsrc/pkg_0/module_252.py\nsrc/pkg_1/module_253.py\nsrc/pkg_2/module_254.py\nsrc/pkg_3/module_255.py\nsrc/pkg_4/module_256.py\nsrc/pkg_5/module_257.py\nsrc/pkg_6/module_258.py\nsrc/pkg_7/module_259.py\nsrc/pkg_8/module_260.py\nsrc/pkg_9/module_261.py\nsrc/pkg_10/module_262.py\nsrc/pkg_11/module_263.py\nsrc/pkg_0/module_264.py\nsrc/pkg_1/module_265.py\nsrc/pkg_2/module_266.py\nsrc/pkg_3/module_267.py\nsrc/pkg_4/module_268.py\nsrc/pkg_5/module_269.py\nsrc/pkg_6/module_270.py\nsrc/pkg_7/module_271.py\nsrc/pkg_8/module_272.py\nsrc/pkg_9/module_273.py\nsrc/pkg_10/module_274.py\nsrc/pkg_11/module_275.py\nsrc/pkg_0/module_276.py\nsrc/pkg_1/module_277.py\nsrc/pkg_2/module_278.py\nsrc/pkg_3/module_279.py\nsrc/pkg_4/module_280.py\nsrc/pkg_5/module_281.py\nsrc/pkg_6/module_282.py\nsrc/pkg_7/module_283.py\nsrc/pkg_8/module_284.py\nsrc/pkg_9/module_285.py\nsrc/pkg_10/module_286.py\nsrc/pkg_11/module_287.py\nsrc/pkg_0/module_288.py\nsrc/pkg_1/module_289.py\nsrc/pkg_2/module_290.py\nsrc/pkg_3/module_291.py\nsrc/pkg_4/module_292.py\nsrc/pkg_5/module_293.py\nsrc/pkg_6/module_294.py\nsrc/pkg_7/module_295.py\nsrc/pkg_8/module_296.py\nsrc/pkg_9/module_297.py\nsrc/pkg_10/module_298.py\nsrc/pkg_11/module_299.py\n",
+       0,
+       0
+      ]
+     ]
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "bash_coverage",
+      "CREATE TABLE bash_coverage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_uuid TEXT,\n    gate TEXT NOT NULL,\n    reason TEXT,\n    pattern TEXT,\n    tokens INTEGER DEFAULT 0,\n    removed_tokens INTEGER DEFAULT 0\n)"
+     ],
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "idx_bash_coverage_ts",
+      "CREATE INDEX idx_bash_coverage_ts ON bash_coverage(timestamp)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "bash_coverage": [
+      [
+       1,
+       "<ts>",
+       null,
+       "compressed",
+       "read_only",
+       "git_ls",
+       2197,
+       777
+      ]
+     ],
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "cmd_git_ls",
+       "git ls-files",
+       2197,
+       1420,
+       0.3537,
+       1,
+       1,
+       null,
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}
