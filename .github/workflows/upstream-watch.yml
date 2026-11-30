@@ -1,0 +1,34 @@
+name: Upstream watch
+
+# Once a day, open one issue listing the commits that landed on the upstream
+# plugin since the last such issue (.github/scripts/upstream_watch.sh).
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: alexgreensh/token-optimizer
+      BRANCH: main
+      LABEL: upstream-sync
+      # Last upstream commit reviewed by hand (5.13.85 port); used until the first issue exists.
+      BASELINE: b8e71dafecf554d6b3fd89a1c1ecaa63ce5892ca
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Open an issue for new upstream commits
+        run: bash .github/scripts/upstream_watch.sh
