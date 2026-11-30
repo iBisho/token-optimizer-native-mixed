@@ -421,8 +421,8 @@ func ptBuildArchivePointer(preview string, originalChars int, expandCmd string) 
 // ptEnforceBaselineSafe is enforce_baseline_safe(text, raw, archive_key)
 // with Claude Code's 30,000 / 2,200 character thresholds; pointer is
 // build_archive_pointer("", len(raw), key) ("" when there is no key).
-func ptEnforceBaselineSafe(re *ptVisRegexps, text, raw string, haveKey bool, pointer string, isSearch bool) string {
-	const threshold, stub = 30_000, 2200
+func ptEnforceBaselineSafe(re *ptVisRegexps, text, raw string, haveKey bool, pointer string, isSearch bool, stub int) string {
+	const threshold = 30_000 // bash_compress passes CC_PERSISTED_OUTPUT_STUB_CHARS (2206) as stub
 	rawLen, textLen := pyStrLen(raw), pyStrLen(text)
 	capChars := stub
 	if rawLen <= threshold {

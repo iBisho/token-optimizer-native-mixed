@@ -114,14 +114,14 @@ func TestPtReinjectAndPreserved(t *testing.T) {
 
 func TestPtEnforceBaselineSafe(t *testing.T) {
 	re := ptVisRegex()
-	if got := ptEnforceBaselineSafe(re, "short", "raw text", true, "P", false); got != "short" {
+	if got := ptEnforceBaselineSafe(re, "short", "raw text", true, "P", false, 2200); got != "short" {
 		t.Error("under cap")
 	}
-	if got := ptEnforceBaselineSafe(re, "much longer than the raw text", "raw text", true, "P", false); got != "raw text" {
+	if got := ptEnforceBaselineSafe(re, "much longer than the raw text", "raw text", true, "P", false, 2200); got != "raw text" {
 		t.Error("over raw under threshold: raw")
 	}
 	big := strings.Repeat("x", 40_000)
-	if got := ptEnforceBaselineSafe(re, big, big+"y", false, "", false); pyStrLen(got) != 2200 {
+	if got := ptEnforceBaselineSafe(re, big, big+"y", false, "", false, 2200); pyStrLen(got) != 2200 {
 		t.Errorf("no key: head of %d", pyStrLen(got))
 	}
 }
