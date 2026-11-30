@@ -252,6 +252,22 @@ func goldenEnv(t *testing.T, home, root string, extra pyObj) {
 	}
 }
 
+var goldenRelTimeRe = regexp.MustCompile(`<now([-+])(\d+)>`)
+
+// goldenRelTimes is the inverse of hook_equivalence.fx_rel_times: a seeded
+// <now-SECONDS> becomes the replay's epoch seconds minus that offset.
+func goldenRelTimes(sql string, now time.Time) string {
+	base := float64(now.UnixNano()) / 1e9
+	return goldenRelTimeRe.ReplaceAllStringFunc(sql, func(m string) string {
+		g := goldenRelTimeRe.FindStringSubmatch(m)
+		off, _ := strconv.ParseFloat(g[2], 64)
+		if g[1] == "+" {
+			off = -off
+		}
+		return strconv.FormatFloat(base-off, 'f', 6, 64)
+	})
+}
+
 func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 	now := time.Now()
 	type stamp struct {
@@ -287,7 +303,7 @@ func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := db.c.Exec(goldenUnmask(goldenStr(o, "sql"), roots)); err != nil {
+			if err := db.c.Exec(goldenRelTimes(goldenUnmask(goldenStr(o, "sql"), roots), now)); err != nil {
 				t.Fatalf("%s: %v", rel, err)
 			}
 			if jm := goldenStr(o, "journal_mode"); jm != "" && jm != "delete" {
@@ -547,6 +563,14 @@ func goldenDiffWindow(a, b string) string {
 	}
 	return fmt.Sprintf(" first difference at byte %d of %d / %d (window from byte %d)\n  Python: %q\n  Go:     %q",
 		i, len(a), len(b), from, cut(a), cut(b))
+}
+
+func TestGoldenRelTimes(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	got := goldenRelTimes("VALUES('a',<now-3600>,0),('b',<now+5>,1),('<now-x>',2.5)", now)
+	if want := "VALUES('a',1799996400.000000,0),('b',1800000005.000000,1),('<now-x>',2.5)"; got != want {
+		t.Errorf("got %s", got)
+	}
 }
 
 func TestGoldenBaseLayout(t *testing.T) {

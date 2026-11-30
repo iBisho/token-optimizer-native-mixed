@@ -1060,6 +1060,26 @@ def fx_bytes(data, roots):
         return {"b64": base64.b64encode(data).decode("ascii")}
 
 
+# A REAL literal in a dump (iterdump writes e.g. 1.796017987139225245e+09).
+FX_REAL_RE = re.compile(r"(?<![\w.'\"])-?\d+\.\d+(?:[eE][+-]?\d+)?(?![\w.])")
+FX_REL_WINDOW = 400 * 86400  # setup clocks: up to 400 days back, 1 day ahead
+
+
+def fx_rel_times(sql, now):
+    """Epoch seconds a setup derived from time.time() (seeded rows' created
+    columns) become <now-SECONDS> / <now+SECONDS>, whole seconds (the few ms
+    between seeding and this snapshot would otherwise differ per recording),
+    so a fixture records the age the logic under test sees, not the
+    recording's clock; TestPostToolGolden substitutes the replay's now."""
+    def rel(m):
+        v = float(m.group(0))
+        if not now - FX_REL_WINDOW <= v <= now + 86400:
+            return m.group(0)
+        off = round(now - v)
+        return f"<now-{off}>" if off >= 0 else f"<now+{-off}>"
+    return FX_REAL_RE.sub(rel, sql)
+
+
 def fx_snapshot(home, roots, now):
     """The home after setup as replayable entries (files verbatim, SQLite as SQL)."""
     import sqlite3
@@ -1076,7 +1096,7 @@ def fx_snapshot(home, roots, now):
             conn = sqlite3.connect(p)
             try:
                 entry.update(kind="db", journal_mode=conn.execute("PRAGMA journal_mode").fetchone()[0],
-                             sql=fx_mask("\n".join(conn.iterdump()), roots))
+                             sql=fx_rel_times(fx_mask("\n".join(conn.iterdump()), roots), now))
             finally:
                 conn.close()
         else:
