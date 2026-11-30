@@ -66,6 +66,10 @@ jobs:
       - name: hook front door matches run.py
         if: runner.os == 'Windows'
         run: cd ../.. && python native/tests/hook_equivalence.py native/toidx/dist/toidx.exe
+      - name: PostToolUse timing, run.py vs toidx
+        if: runner.os == 'Windows'
+        continue-on-error: true  # informational; the table lands in the job summary
+        run: cd ../.. && python native/tests/posttool_bench.py native/toidx/dist/toidx.exe 12
       - uses: actions/upload-artifact@v7
         with:
           name: toidx-${{ runner.os }}
