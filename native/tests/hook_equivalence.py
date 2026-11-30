@@ -330,7 +330,44 @@ def listing_payloads(one):
         one("bash journalctl duplicates", bash_payload("journalctl -u app --no-pager", journal), "posttool-native"),
         one("bash sqlite3 rows", bash_payload("sqlite3 app.db 'select id, name from t'", sqlite), "posttool-native"),
         one("bash find", bash_payload("find . -type f", find), "posttool-native"),
-    ] + find_payloads(one)
+    ] + find_payloads(one) + misc_payloads(one)
+
+
+def misc_payloads(one):
+    """lint (rule-code grouping, blocklisted codes, file list), csv, k8s
+    (get table, describe with collapsed blocks and kept secret env refs) and
+    cloud CLIs; docker inspect (JSON) still goes to Python."""
+    ruff = ("".join(f"src/m{i}.py:{i + 1}:1: F401 `os` imported but unused\n" for i in range(20))
+            + "".join(f"src/long_{i}.py:{i + 3}:80: E501 Line too long (99 > 79) see CVE2024 HTTP404\n" for i in range(8))
+            + "".join(f"lib/w{i}.py:1:1: W291 Trailing whitespace\n" for i in range(3))
+            + "".join(f"tools/c{i}.py:{i}:1: C901 `f{i}` is too complex (12 > 10)\n" for i in range(4))
+            + "Found 35 issues.\n[*] 23 fixable with the `--fix` option.\n")
+    eslint = "".join(f"/repo/src/m{i}.js\n  {i + 1}:5  warn  Unexpected console statement  no-console\n\n"
+                     for i in range(30)) + "✖ 30 problems (0 errors, 30 warnings)\n"
+    csv = "id,name,city\n" + "".join(f"{i},row {i},city_{i % 7}\n" for i in range(40))
+    pods = "NAME          READY   STATUS    RESTARTS   AGE\n" + "".join(
+        f"web-{i:<9d} 1/1     Running   0          {i}d\n" for i in range(40))
+    describe = ("Name:         web-0\nNamespace:    default\nStatus:       Running\nAnnotations:\n"
+                + "".join(f"              note/{i}: v\n" for i in range(20))
+                + "Containers:\n  app:\n    Image: app:1\n    Environment:\n"
+                + "".join(f"      VAR_{i}:  plain\n" for i in range(10))
+                + "      DB_PASSWORD:  <set to the key 'pw' in secret 'db'>\n"
+                + "Conditions:\n  Type   Status\n  Ready  True\n"
+                + "Events:\n  Type    Reason  Age  From     Message\n  Normal  Pulled  1m   kubelet  ok\n")
+    gcloud = "".join(f"vm-{i}  us-central1-a  e2-small  10.0.0.{i}  RUNNING\n" for i in range(40)) + (
+        "vm-x  us-central1-a  e2-small  10.0.0.99  RUNNING\n" * 5)
+    aws = "".join(f"2026-11-29 10:00:{i:02d}       {i * 100} obj_{i}.json\n" for i in range(40))
+    inspect = json.dumps([{"Id": str(i), "Name": f"web-{i}", "State": {"Running": True}} for i in range(40)], indent=2)
+    return [
+        one("bash ruff check", bash_payload("ruff check src", ruff), "posttool-native"),
+        one("bash eslint (grouped format)", bash_payload("eslint src", eslint), "posttool-native"),
+        one("bash csvcut", bash_payload("csvcut -c 1,2,3 data.csv", csv), "posttool-native"),
+        one("bash kubectl get pods", bash_payload("kubectl get pods", pods), "posttool-native"),
+        one("bash kubectl describe", bash_payload("kubectl describe pod web-0", describe), "posttool-native"),
+        one("bash gcloud list", bash_payload("gcloud compute instances list", gcloud), "posttool-native"),
+        one("bash aws s3 ls", bash_payload("aws s3 ls s3://bucket", aws), "posttool-native"),
+        one("bash docker inspect goes to python", bash_payload("docker inspect web", inspect), "fast"),
+    ]
 
 
 def find_payloads(one):

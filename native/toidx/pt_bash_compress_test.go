@@ -205,7 +205,24 @@ func TestPtGitCompressScenarios(t *testing.T) {
 		{"find /srv/app -type f", rep(50, func(i int) string { return fmt.Sprintf("/srv/app/d%d/file_%d.conf\n", i/25, i) }), true},
 		{"find node_modules/lib -type f", rep(45, func(i int) string { return fmt.Sprintf("node_modules/lib/dist/f_%d.js\n", i) }), true},
 		{"find . -type f -print0", rep(60, func(i int) string { return fmt.Sprintf("./pkg_%d/sub/test_%d.py\x00", i%4, i) }), true},
-		{"kubectl get pods", "NAME READY STATUS\n" + rep(30, func(i int) string { return fmt.Sprintf("pod-%d 1/1 Running\n", i) }), false}, // k8s is not ported yet
+		{"kubectl get pods", "NAME READY STATUS\n" + rep(30, func(i int) string { return fmt.Sprintf("pod-%d 1/1 Running\n", i) }), true},
+		{"ruff check src", rep(30, func(i int) string {
+			return fmt.Sprintf("src/m%d.py:%d:1: F401 `os` imported but unused\n", i, i+1)
+		}) + "Found 30 issues.\n", true},
+		{"eslint src", rep(30, func(i int) string {
+			return fmt.Sprintf("src/m%d.js\n  %d:5  warn  Unexpected console statement  no-console\n", i, i+1)
+		}), true},
+		{"kubectl describe pod web-0", "Name:         web-0\nNamespace:    default\nStatus:       Running\nAnnotations:\n" +
+			rep(20, func(i int) string { return fmt.Sprintf("              note/%d: v\n", i) }) +
+			"Events:\n  Normal  Pulled  1m  kubelet  ok\n", true},
+		{"gcloud compute instances list", rep(40, func(i int) string {
+			return fmt.Sprintf("vm-%d  us-central1-a  e2-small  10.0.0.%d  RUNNING\n", i, i)
+		}), true},
+		{"aws s3 ls s3://bucket", rep(40, func(i int) string {
+			return fmt.Sprintf("2026-11-29 10:00:%02d       %d obj_%d.json\n", i, i*100, i)
+		}), true},
+		{"csvcut -c 1,2 data.csv", "id,name\n" + rep(30, func(i int) string { return fmt.Sprintf("%d,row %d\n", i, i) }), true},
+		{"docker inspect web", "[\n" + rep(40, func(i int) string { return fmt.Sprintf("  {\"Id\": \"%d\", \"Name\": \"web-%d\"},\n", i, i) }) + "  {}\n]\n", false}, // docker_output is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",
