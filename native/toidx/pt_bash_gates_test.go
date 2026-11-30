@@ -86,7 +86,7 @@ func TestPtBashGate(t *testing.T) {
 		{"tail -n 50 app.log", long, "not_read_only", "explicit_limit", true},
 		{"cat app.log", long, "", "", false}, // the cat re-read path
 		{"jq . data.json", long, "not_read_only", "deliberate_read", true},
-		{"git log --oneline", long, "", "", false}, // compression pipeline
+		{"git log --oneline", long, "compress", "", false}, // compression pipeline
 	}
 	for _, c := range cases {
 		g, r, ok := ptBashGate(c.cmd, c.out)

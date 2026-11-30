@@ -100,6 +100,7 @@ func runPostTool(interp string, plan hookPlan) int {
 	}
 	// The whole runner in Go (pt_run.go) when every handler the payload needs
 	// is ported and every ported Python module is the version it mirrors.
+	ptPluginRoot = plan.root
 	if in.eof && pinsMatch(plan.root, postToolNativePins) && ptNative(in.buf, time.Now()) {
 		hookTrace("posttool-native")
 		return 0

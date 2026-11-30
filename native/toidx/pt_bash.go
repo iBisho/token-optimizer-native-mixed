@@ -169,6 +169,29 @@ func ptTokensOf(text string) int64 {
 // session_id) for the fixed-vocabulary reasons the native gates use (each is
 // its own reject_category): one row in trends.db.
 func ptCoverage(snap, gate, reason, text, sessionID string) {
+	ptCoverageFull(snap, gate, reason, "", text, 0, sessionID)
+}
+
+// ptCoverageFull is coverage_funnel.record(gate, reason, pattern,
+// tokens_of(text), removed, session_id) for ASCII pattern names.
+func ptCoverageFull(snap, gate, reason, pattern, text string, removed int64, sessionID string) {
+	pat := strings.ToLower(pattern)
+	var pb strings.Builder
+	bad := false
+	for i := 0; i < len(pat); i++ {
+		c := pat[i]
+		if c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-' {
+			pb.WriteByte(c)
+			bad = false
+		} else if !bad {
+			pb.WriteByte('_')
+			bad = true
+		}
+	}
+	pat = pb.String()
+	if len(pat) > 40 {
+		pat = pat[:40]
+	}
 	if err := pyMkdir(snap, 0o700); err != nil {
 		return
 	}
@@ -193,7 +216,7 @@ func ptCoverage(snap, gate, reason, text, sessionID string) {
 	}
 	now := time.Now()
 	if _, err := db.exec("INSERT INTO bash_coverage (timestamp, session_uuid, gate, reason, pattern, tokens, removed_tokens) "+
-		"VALUES (?, ?, ?, ?, ?, ?, ?)", ptPyNowISO(now), sess, gate, reason, "", ptTokensOf(text), int64(0)); err != nil {
+		"VALUES (?, ?, ?, ?, ?, ?, ?)", ptPyNowISO(now), sess, gate, reason, pat, ptTokensOf(text), max(0, removed)); err != nil {
 		return
 	}
 	if rand.IntN(200) == 0 {
@@ -218,6 +241,7 @@ type ptBashJob struct {
 	covSID    string
 	covGate   string // the coverage row: gate and reason
 	covReason string
+	comp      *ptCompressJob // the read-only compression path (pt_bash_compress.go)
 }
 
 func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
@@ -225,7 +249,7 @@ func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
 // needsStatus: credential_patterns' state is loaded (a redaction in the
 // thrash guard, or pop_redaction_warning before an envelope).
 func (j *ptBashJob) needsStatus() bool {
-	return j != nil && j.active && (j.thrash != nil || j.noUpdated)
+	return j != nil && j.active && (j.thrash != nil || j.noUpdated || (j.comp != nil && j.comp.candidate != ""))
 }
 
 // ptBashPlan: ok=false hands off; job=nil means the handler returns at once.
@@ -352,13 +376,21 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 	}
 	noUpdated := pyStrip(os.Getenv("TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT")) != ""
 	covGate, covReason := "error_or_short", "short"
+	var comp *ptCompressJob
 	if pyStrLen(stdout) >= 100 && !noUpdated {
 		if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
 			return nil, false
 		}
 		gate, reason, ok := ptBashGateFull(command, stdout, stderr, exitCode, exitNonZero)
 		if !ok {
-			return nil, false // the compression pipeline or an unported gate
+			if gate != "compress" {
+				return nil, false // an unported gate
+			}
+			cj, ok := ptCompressPlan(command, stdout, stderr, exitCode, exitNonZero, sessionEnv)
+			if !ok {
+				return nil, false // a pattern whose compressor is not ported
+			}
+			comp = cj
 		}
 		covGate, covReason = gate, reason
 	}
@@ -367,7 +399,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 		return nil, false
 	}
 	return &ptBashJob{active: true, thrash: thrash, stdout: stdout, stderr: stderr, covSID: sessionEnv,
-		noUpdated: noUpdated, covGate: covGate, covReason: covReason}, true
+		noUpdated: noUpdated, covGate: covGate, covReason: covReason, comp: comp}, true
 }
 
 func pyNumberIsIntStr(s string) bool { return !strings.ContainsAny(s, ".eE") }
@@ -396,6 +428,9 @@ func (j *ptBashJob) run(r *ptRun) string {
 		}
 		r.redactStatus()
 		return ""
+	}
+	if j.comp != nil {
+		return j.comp.run(r, j.stdout, j.stderr, nudge, j.covSID)
 	}
 	ptCoverage(r.snap, j.covGate, j.covReason, j.stdout, j.covSID)
 	if nudge == "" {

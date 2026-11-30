@@ -140,5 +140,5 @@ func ptReadOnlyErrorGate(command, stdout, stderr string, exitCode *int64, exitNo
 	if ptStdoutHasErrorPatterns(cleaned, pattern == "search_results") {
 		return "error_words", true
 	}
-	return "", false
+	return "compress", false // certain: no error gate; compression follows
 }

@@ -465,7 +465,10 @@ func ptBashGateFull(command, stdout, stderr string, exitCode *int64, exitNonZero
 	if isRO, _ := ptIsReadOnlyPipeline(command); isRO {
 		r, ok := ptReadOnlyErrorGate(command, stdout, stderr, exitCode, exitNonZero)
 		if !ok {
-			return "", "", false // compression
+			if r == "compress" {
+				return "compress", "", false // the compression pipeline (pt_bash_compress.go)
+			}
+			return "", "", false
 		}
 		return "error_or_short", r, true
 	}

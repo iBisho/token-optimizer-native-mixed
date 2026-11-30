@@ -217,8 +217,8 @@ def bash_gate_payloads(one, seq):
                                                 json.dumps(list(range(500)))), "posttool-native"),
         one("bash already compressed", bash_payload("rg -n x src", archived), "posttool-native"),
         one("bash cat goes to python", bash_payload("cat src/app.py", "x = 1\n" * 40), "fast"),
-        one("bash compression goes to python", bash_payload("git status", "\n".join(
-            f"\tmodified:   src/file_{i}.py" for i in range(40))), "fast"),
+        one("bash git status without headers", bash_payload("git status", "\n".join(
+            f"\tmodified:   src/file_{i}.py" for i in range(40))), "posttool-native"),
         seq("bash tail -n streak", [bash_payload("tail -n 400 logs/worker.log", log)] * 3, "posttool-native"),
         # mixed output: two producers in one command (unsafe_compound_output)
         one("bash git status && git log", bash_payload(
@@ -252,8 +252,9 @@ def bash_gate_payloads(one, seq):
             f"vite v5.4.0 building for production... {i}\n" for i in range(40))), "fast"),
         one("bash terraform apply goes to python", bash_payload("terraform apply -auto-approve", "".join(
             f"aws_instance.web[{i}]: Creating...\n" for i in range(40))), "fast"),
-        one("bash read-only git status goes to python", bash_payload("git status", "On branch main\n" + "".join(
-            f"\tmodified:   src/file_{i}.py\n" for i in range(20))), "fast"),
+        one("bash git status short", bash_payload("git status", "On branch main\n" + "".join(
+            f"\tmodified:   src/file_{i}.py\n" for i in range(20))), "posttool-native"),
+    ] + git_compress_payloads(one, seq) + [
         # read-only, stopped before compression (failed_command / error_words)
         one("bash git log with fatal stderr", bash_payload("git log --oneline main..feature", "".join(
             f"{i:07x} commit subject {i}\n" for i in range(150)), "fatal: ambiguous argument 'feature'"),
@@ -270,6 +271,49 @@ def bash_gate_payloads(one, seq):
                                                           f"+line {i}\n" for i in range(80))), "posttool-native"),
         one("bash rg search hits go to python", bash_payload("rg -n 'error:' src", "".join(
             f"src/mod_{i}.py:{i}:    raise ValueError('error: bad input {i}')\n" for i in range(60))), "fast"),
+    ]
+
+
+def git_compress_outputs():
+    """Realistic outputs of the git commands bash_compress has native handlers
+    for (status, log, diff, diff --stat, ls-files)."""
+    log60 = "".join(
+        f"commit {i * 7919:040x}\nAuthor: Dev {i % 3} <dev{i % 3}@example.com>\n"
+        f"Date:   Mon Nov {i % 28 + 1} 10:{i % 60:02d}:00 2026 +0100\n\n"
+        f"    Change number {i}: adjust module {i % 9}\n\n" for i in range(60))
+    oneline = "".join(f"{i * 7919:07x} Change number {i}\n" for i in range(80))
+    diff = "".join(
+        f"diff --git a/src/mod_{f}.py b/src/mod_{f}.py\nindex {f:07x}..{f + 1:07x} 100644\n"
+        f"--- a/src/mod_{f}.py\n+++ b/src/mod_{f}.py\n@@ -1,18 +1,18 @@\n"
+        + "".join(f" context line {k}\n-old value {k}\n+new value {k}\n" for k in range(6)) for f in range(12))
+    stat = "".join(f" src/pkg/module_{i:02d}.py | {i * 3 + 1:3d} {'+' * (i % 20 + 1)}{'-' * (i % 5)}\n"
+                   for i in range(30)) + " 30 files changed, 480 insertions(+), 60 deletions(-)\n"
+    files = "".join(f"src/pkg_{i % 12}/module_{i:03d}.py\n" for i in range(300))
+    status = ("On branch main\nYour branch is up to date with 'origin/main'.\n\nChanges to be committed:\n"
+              "  (use \"git restore --staged <file>...\" to unstage)\n"
+              + "".join(f"\tmodified:   src/staged_{i}.py\n" for i in range(15))
+              + "\nChanges not staged for commit:\n  (use \"git add <file>...\" to update what will be committed)\n"
+              "  (use \"git restore <file>...\" to discard changes in working directory)\n"
+              + "".join(f"\tmodified:   src/unstaged_{i}.py\n" for i in range(25))
+              + "\nUntracked files:\n  (use \"git add <file>...\" to include in what will be committed)\n"
+              + "".join(f"\tnotes/draft_{i}.md\n" for i in range(20))
+              + "\nno changes added to commit (use \"git add\" and/or \"git commit -a\")\n")
+    return {"git log -60": log60, "git log --oneline -80": oneline, "git diff": diff, "git diff --stat": stat,
+            "git ls-files": files, "git status": status}
+
+
+def git_compress_payloads(one, seq):
+    """Read-only git commands that reach a native git compressor: compressed
+    with an archived original and an expand pointer, or under_10pct. Other
+    compressor families still go to Python."""
+    out = git_compress_outputs()
+    return [one(f"bash compress {cmd}", bash_payload(cmd, text), "posttool-native") for cmd, text in out.items()] + [
+        seq("bash compress git log twice", [bash_payload("git log -60", out["git log -60"])] * 2,
+            "posttool-native"),
+        one("bash compress, no updatedToolOutput", bash_payload("git diff", out["git diff"]), "posttool-native",
+            env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
+        one("bash pytest pass goes to python", bash_payload("pytest -q", "." * 150 + "\n150 passed in 1.2s\n"),
+            "fast"),
     ]
 
 

@@ -519,7 +519,9 @@ func ptLogCompressionEvent(snap string, ev ptCompressionEvent) {
 	if ev.originalTokens > 0 {
 		ratio, _ = strconv.ParseFloat(strconv.FormatFloat(1.0-float64(ev.compressedTokens)/float64(ev.originalTokens), 'f', 4, 64), 64)
 	}
-	var feature, session, cmd, detail any = ev.feature, nil, nil, nil
+	// session_id / command_pattern are always str in the callers ported here
+	// (possibly ""); detail is None when not given.
+	var feature, session, cmd, detail any = ev.feature, ev.sessionID, ev.commandPattern, nil
 	red := func(s string) (string, bool) { return redactCredentials(s, false) }
 	okAll := true
 	if ev.feature != "" {

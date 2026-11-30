@@ -48,10 +48,10 @@ func TestPtReadOnlyErrorGate(t *testing.T) {
 	}{
 		{"git log", long, "fatal: bad revision", nil, false, "failed_command", true},
 		{"git log", long, "", &one, true, "failed_command", true},
-		{"git log", long, "", &zero, false, "", false},
+		{"git log", long, "", &zero, false, "compress", false},
 		{"ls -la", errs, "", nil, false, "error_words", true},
-		{"grep -rn error src", grepHits, "", nil, false, "", false}, // search hits are not failures
-		{"ls -la", grepHits, "", nil, false, "error_words", true},   // ...unless the command is not a search
+		{"grep -rn error src", grepHits, "", nil, false, "compress", false}, // search hits are not failures
+		{"ls -la", grepHits, "", nil, false, "error_words", true},           // ...unless the command is not a search
 	}
 	for _, c := range cases {
 		got, ok := ptReadOnlyErrorGate(c.cmd, c.out, c.errS, c.code, c.nz)
