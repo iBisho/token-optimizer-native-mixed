@@ -77,6 +77,28 @@ func TestPtBashCompressRun(t *testing.T) {
 	}
 }
 
+// A helped compression whose baseline/emit gate fell back to raw stdout still
+// archived the original (archive_original runs before those gates).
+func TestPtBashCompressGateFallbackArchives(t *testing.T) {
+	snap, _ := ptSandbox(t)
+	j := &ptCompressJob{helped: true, pattern: "git_log", sid: "s2", key: "0123456789abcdef", cleaned: "x"}
+	r := &ptRun{snap: snap}
+	if out := j.run(r, strings.Repeat("raw line\n", 20), "", "", "s2"); out != "" {
+		t.Fatalf("envelope %q", out)
+	}
+	if _, err := os.Stat(filepath.Join(snap, "tool-archive", "s2", "0123456789abcdef.json")); err != nil {
+		t.Error("original not archived")
+	}
+	db, err := pyConnect(filepath.Join(snap, "trends.db"), 50*time.Millisecond, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.close()
+	if row, err := db.queryRow("SELECT gate, reason, pattern FROM bash_coverage"); err != nil || row == nil || row[0] != "under_10pct" || row[2] != "git_log" {
+		t.Errorf("coverage %v %v", row, err)
+	}
+}
+
 // The git scenarios of hook_equivalence.git_compress_outputs (same shapes)
 // must plan natively and run; a non-git compressor still hands off.
 func TestPtGitCompressScenarios(t *testing.T) {

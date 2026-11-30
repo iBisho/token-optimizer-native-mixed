@@ -235,11 +235,13 @@ func (j *ptCompressJob) run(r *ptRun, stdout, stderr, nudge, covSID string) stri
 		r.redactStatus()
 		return ptUpdatedToolOutput(stdout, stderr, nudge)
 	}
-	if !j.helped || j.candidate == "" {
+	if !j.helped {
 		return under()
 	}
+	// The original is archived before the baseline invariant and the emit
+	// gate run, so it stays on disk when they fall back to raw stdout.
 	r.redactStatus()
-	if !ptArchiveOriginal(r.snap, j.sid, j.key, stdout) {
+	if !ptArchiveOriginal(r.snap, j.sid, j.key, stdout) || j.candidate == "" {
 		return under()
 	}
 	ptLogCompressionEvent(r.snap, ptCompressionEvent{feature: j.feature, sessionID: covSID, commandPattern: j.logCommand,
