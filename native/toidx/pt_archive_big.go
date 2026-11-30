@@ -237,6 +237,9 @@ func ptArchiveBigPlan(in map[string]any, tool, text string, now time.Time) (*ptA
 	}
 	key := ptSafeArchiveKey(tuid)
 	charCount := pyStrLen(text)
+	if charCount > ptArchiveMaxSize {
+		return nil, false // the 5MB truncation (redact past the cap, then cut) is not ported
+	}
 	tokenEst := int64(float64(charCount) / ptCodeCharsPerTok)
 	meta := pyObj{{"tool_name", tool}, {"tool_use_id", key}, {"args_hash", nil}, {"chars", charCount},
 		{"original_chars", charCount}, {"tokens_est", tokenEst}, {"truncated", false},

@@ -16,6 +16,8 @@ import (
 
 const ptArchiveThreshold = 4096
 
+const ptArchiveMaxSize = 5_242_880 // archive_result._ARCHIVE_MAX_SIZE
+
 // ptIsRecoveryTool is recovery_output.is_recovery_tool for a str.
 func ptIsRecoveryTool(name string) bool {
 	if strings.HasPrefix(name, "mcp__") {
