@@ -103,6 +103,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if !ptLocalHost() {
 		return nil
 	}
+	ptWarmRegexps(in)
 	if ev, ok := in["hook_event_name"].(string); ok && ev == "PostToolUseFailure" {
 		return ptPlanFailure(in)
 	}
