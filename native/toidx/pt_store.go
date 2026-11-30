@@ -193,6 +193,9 @@ type ptStore struct {
 	db       *pyDB
 	guard    *os.File
 	busyMS   int
+	// the .pending file enqueue just wrote, handed to the drain that follows
+	justWritten     []byte
+	justWrittenPath string
 }
 
 // newPtStore is SessionStore(sid) for a valid sid (callers hand off before
@@ -486,10 +489,15 @@ func (s *ptStore) enqueueInner(data pyObj) error {
 		_ = os.Remove(tmp)
 		return err
 	}
+	// drain reads this file back; it gets the bytes just written instead
+	// (the name is a fresh uuid nobody else writes; on Windows a read of a
+	// just-written file waits for the antivirus rescan).
+	s.justWritten, s.justWrittenPath = []byte(payload), pending
 	db, err := s.connect()
 	if err == nil {
 		err = s.drain(db)
 	}
+	s.justWritten, s.justWrittenPath = nil, ""
 	if err != nil && isOperational(err) {
 		s.close()
 		if !isLockedOrBusy(err) {
@@ -617,9 +625,14 @@ func isOSError(err error) bool {
 // applyEvent handles one pending file: ("", nil) when skipped without
 // unlinking, (id, nil) when applied and unlinked.
 func (s *ptStore) applyEvent(db *pyDB, path string) (string, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
+	var raw []byte
+	if s.justWritten != nil && path == s.justWrittenPath {
+		raw = s.justWritten
+	} else {
+		var err error
+		if raw, err = os.ReadFile(path); err != nil {
+			return "", err
+		}
 	}
 	data, ok := ptDecodeEvent(raw)
 	if !ok {

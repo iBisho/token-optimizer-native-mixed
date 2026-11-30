@@ -27,6 +27,7 @@ type ptLease struct {
 	nonce          string
 	owner          string
 	acquired       bool
+	written        []byte // the metadata tryCreate wrote to owner (nobody else writes it)
 }
 
 func ptTokenHex(n int) string {
@@ -68,7 +69,8 @@ func (l *ptLease) tryCreate() int {
 			_ = os.Remove(l.owner)
 		}
 	}()
-	if _, err := f.Write(l.metadata()); err != nil {
+	meta := l.metadata()
+	if _, err := f.Write(meta); err != nil {
 		f.Close()
 		return -1
 	}
@@ -84,6 +86,7 @@ func (l *ptLease) tryCreate() int {
 	}
 	published = true
 	l.acquired = true
+	l.written = meta
 	return 1
 }
 
@@ -291,17 +294,13 @@ func (l *ptLease) release() {
 		_ = os.Remove(l.owner)
 		l.acquired = false
 	}()
-	raw, err := os.ReadFile(l.owner)
-	if err != nil {
-		return
-	}
-	m, ok := ptParsePayload(raw)
-	if !ok {
-		return
-	}
+	// Python re-reads the owner file it wrote; its bytes are the metadata
+	// tryCreate kept (only this process writes the candidate file), so the
+	// nonce matches and the offset is found without a read (on Windows a
+	// read of a just-written file waits for the antivirus rescan).
 	marker := []byte(`"released":0`)
-	off := bytes.Index(raw, marker)
-	if n, _ := m["nonce"].(string); n != l.nonce || off < 0 {
+	off := bytes.Index(l.written, marker)
+	if off < 0 {
 		return
 	}
 	f, err := os.OpenFile(l.owner, os.O_WRONLY, 0)
