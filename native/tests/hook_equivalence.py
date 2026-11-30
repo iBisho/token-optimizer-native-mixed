@@ -220,6 +220,22 @@ def bash_gate_payloads(one, seq):
         one("bash compression goes to python", bash_payload("git status", "\n".join(
             f"\tmodified:   src/file_{i}.py" for i in range(40))), "fast"),
         seq("bash tail -n streak", [bash_payload("tail -n 400 logs/worker.log", log)] * 3, "posttool-native"),
+        # mixed output: two producers in one command (unsafe_compound_output)
+        one("bash git status && git log", bash_payload(
+            "git status && git log -5",
+            "On branch main\nChanges not staged for commit:\n" + "".join(
+                f"\tmodified:   src/mod_{i}.py\n" for i in range(12)) + "".join(
+                f"commit {i:040x}\nAuthor: Dev <d@example.com>\n\n    change {i}\n\n" for i in range(5))),
+            "posttool-native"),
+        one("bash ls; pytest", bash_payload("ls tests; pytest -q", "test_a.py\ntest_b.py\n" + "." * 120 + "\n2 passed in 0.12s\n"),
+            "posttool-native"),
+        one("bash echo label && pytest goes to python", bash_payload(
+            "echo START && pytest -q", "START\n" + "." * 150 + "\n150 passed in 1.2s\n"), "fast"),
+        one("bash npm install && npm run build", bash_payload(
+            "npm install && npm run build",
+            "added 812 packages, and audited 813 packages in 14s\n\n" + "".join(
+                f"vite v5.4.{i} building for production...\n" for i in range(10)) + "found 0 vulnerabilities\n"),
+            "posttool-native"),
     ]
 
 

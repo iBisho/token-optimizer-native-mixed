@@ -444,5 +444,16 @@ func ptBashGate(command, stdout string) (gate, reason string, ok bool) {
 	if ptIsDeliberateContentRead(re, command) {
 		return "not_read_only", "deliberate_read", true
 	}
+	// post_run_classify.unsafe_compound_output (slice 2)
+	if ptCommandFiltersInPlay() {
+		return "", "", false
+	}
+	unsafe, sure := ptUnsafeCompoundOutput(command)
+	if !sure {
+		return "", "", false
+	}
+	if unsafe {
+		return "not_read_only", "mixed_output", true
+	}
 	return "", "", false
 }

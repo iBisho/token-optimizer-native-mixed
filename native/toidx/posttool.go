@@ -407,6 +407,10 @@ var postToolNativePins = []struct{ rel, blob string }{
 	{"skills/token-optimizer/scripts/refetch_fingerprint.py", "bf67b45cf3694c0f56eeb50963224cd53a5bf4ea"},
 	{"skills/token-optimizer/scripts/pipe_file_compress.py", "4a311d2aa43f8a1d0543fd16f6faad0d9c502054"},
 	{"skills/token-optimizer/scripts/large_output_policy.py", "0722f6b18bde49c84dfdcd2dba2f386d1515416c"},
+	{"skills/token-optimizer/scripts/post_run_classify.py", "1b24d609e9ca45f3f34e3b45af2347910cded949"},
+	{"skills/token-optimizer/scripts/build_output_compress.py", "dd8ef937af4052583a5ec9e74b25506cfd9148ac"},
+	{"skills/token-optimizer/scripts/command_compress_extra.py", "f7b99c6533785410d7ecb755cbb5353c4796b915"},
+	{"skills/token-optimizer/scripts/command_filters.py", "c2ab50683aa61d45c7efff140ecf1defa0c37361"},
 }
 
 // postToolPinsMatch: the plugin under root runs the Python the no-op port
