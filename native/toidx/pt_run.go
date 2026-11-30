@@ -1,0 +1,309 @@
+package main
+
+// pt_run.go: posttooluse_runner.main in Go (posttool-spec.md section 1).
+//
+// Two phases. The plan reads the payload, the environment and the files it
+// must look at, and decides whether every handler the payload needs is one
+// this port reproduces exactly; it writes nothing. Only when it says yes does
+// the run phase do the writes and print, in Python's order. Otherwise the
+// caller hands the untouched stdin bytes to the Python runner.
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	ptRunnerBudget   = 2.5
+	ptMinHandlerS    = 0.1
+	ptEntryBudget    = 0.75
+	ptQualityBudget  = 2.0
+	ptDeadlineNotice = "[Token Optimizer] hook budget exceeded; skipping\n"
+)
+
+// ptRun is the state of one native run.
+type ptRun struct {
+	snap       string
+	statusOnce sync.Once
+	stdout     io.Writer
+	stderr     io.Writer
+}
+
+// redactStatus is the first credential_patterns._custom_state() call of the
+// process (its status file write).
+func (r *ptRun) redactStatus() {
+	r.statusOnce.Do(func() { writeRedactStatusNoConfig(time.Now()) })
+}
+
+// ptRedactStatusSure: writeRedactStatusNoConfig would write (it is certain
+// of Python's path and content), checked before any native run that redacts.
+func ptRedactStatusSure() bool {
+	if customRedactionInPlay() || strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR")) != "" {
+		return false
+	}
+	home := os.Getenv("HOME")
+	if runtime.GOOS == "windows" {
+		home = os.Getenv("USERPROFILE")
+		if strings.ContainsRune(home, '/') {
+			return false
+		}
+	}
+	return home != "" && isAbsClean(home)
+}
+
+func isAbsClean(p string) bool {
+	return len(p) > 0 && p == filepath.Clean(p) && filepath.IsAbs(p)
+}
+
+// ptHandler is one subcommand of the runner, planned.
+type ptHandler struct {
+	name   string
+	budget float64 // the entry budget (before the fair share)
+	run    func(r *ptRun) string
+}
+
+// ptEntryBudgetFor is _entry_budget(...) for one subcommand.
+func ptEntryBudgetFor(fallback float64) float64 {
+	ov := pyStrip(os.Getenv("TOKEN_OPTIMIZER_HOOK_BUDGET_MS"))
+	if ov == "" {
+		return fallback
+	}
+	ms, ok := pyParseIntStr(ov)
+	if !ok {
+		return fallback
+	}
+	if ms <= 0 {
+		return fallback // (None, None) -> the caller's fallback
+	}
+	return float64(ms) / 1000.0
+}
+
+// ptPlanned is a decided native run.
+type ptPlanned struct {
+	failure  bool
+	handlers []ptHandler
+	snap     string
+}
+
+// ptPlanPostTool decides; nil means "hand off".
+func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
+	if v, present := in["tool_name"]; present && v != nil {
+		if _, ok := v.(string); !ok {
+			return nil
+		}
+	}
+	if !ptLocalHost() {
+		return nil
+	}
+	if ev, ok := in["hook_event_name"].(string); ok && ev == "PostToolUseFailure" {
+		return ptPlanFailure(in)
+	}
+	toolName, exact := pyStrOrEmpty(in, "tool_name")
+	if !exact {
+		return nil
+	}
+	has := func(names ...string) bool {
+		if toolName == "" {
+			return false
+		}
+		for _, n := range names {
+			if strings.Contains(toolName, n) {
+				return true
+			}
+		}
+		return false
+	}
+	p := &ptPlanned{}
+	needSnap := false
+	needStatus := false
+	var intel *ptIntelJob
+	var inval *ptInvalidateJob
+	var bash *ptBashJob
+
+	if has("Bash") {
+		job, ok := ptBashPlan(in)
+		if !ok {
+			return nil
+		}
+		bash = job
+		if job != nil {
+			needSnap = needSnap || job.needsSnap()
+			needStatus = needStatus || job.needsStatus()
+		}
+	}
+	if has("Bash", "PowerShell", "Read", "Glob", "Grep", "Agent", "mcp__") {
+		if !ptArchivePlan(in) {
+			return nil
+		}
+	}
+	if has("Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__") {
+		job, ok := ptIntelPlan(in)
+		if !ok {
+			return nil
+		}
+		intel = job
+		if job != nil {
+			needSnap = true
+			needStatus = needStatus || job.redacts
+		}
+	}
+	if has("Edit", "Write", "MultiEdit", "NotebookEdit") && len(in) > 0 {
+		snap, ok := ptSnapshotDir()
+		if !ok {
+			return nil
+		}
+		job, ok := ptInvalidatePlan(in, snap)
+		if !ok {
+			return nil
+		}
+		inval = job
+		if job != nil {
+			needSnap, needStatus = true, true
+		}
+	}
+	if !ptQualityIdle(in, now) {
+		return nil
+	}
+	if needSnap {
+		snap, ok := ptSnapshotDir()
+		if !ok {
+			return nil
+		}
+		p.snap = snap
+	}
+	if needStatus && !ptRedactStatusSure() {
+		return nil
+	}
+	if has("Bash") {
+		p.handlers = append(p.handlers, ptHandler{"bash_compress_hook", ptEntryBudgetFor(ptEntryBudget), bash.run})
+	}
+	if has("Bash", "PowerShell", "Read", "Glob", "Grep", "Agent", "mcp__") {
+		p.handlers = append(p.handlers, ptHandler{"archive_result", ptEntryBudgetFor(ptEntryBudget), func(*ptRun) string { return "" }})
+	}
+	if has("Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__") {
+		p.handlers = append(p.handlers, ptHandler{"context_intel", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { intel.run(r); return "" }})
+	}
+	if has("Edit", "Write", "MultiEdit", "NotebookEdit") {
+		p.handlers = append(p.handlers, ptHandler{"read_cache --invalidate", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { inval.run(r); return "" }})
+	}
+	p.handlers = append(p.handlers, ptHandler{"quality-cache --throttle-only", ptEntryBudgetFor(ptQualityBudget), func(*ptRun) string { return "" }})
+	return p
+}
+
+// ptDeadline is the runner's HookDeadline: at expiry the process writes the
+// notice and exits 0 (stdout not yet emitted is lost, as in Python).
+type ptDeadline struct {
+	start time.Time
+	total float64
+	timer *time.Timer
+}
+
+func startPtDeadline(total float64, stderr io.Writer) *ptDeadline {
+	d := &ptDeadline{start: time.Now(), total: total}
+	d.timer = time.AfterFunc(time.Duration(total*float64(time.Second)), func() {
+		_, _ = io.WriteString(stderr, ptDeadlineNotice)
+		os.Exit(0)
+	})
+	return d
+}
+
+func (d *ptDeadline) remaining() float64 {
+	return min(d.total, max(0, d.total-time.Since(d.start).Seconds()))
+}
+
+func (d *ptDeadline) cancel() { d.timer.Stop() }
+
+func ptReportBudget(w io.Writer, name string, seconds float64, skipped bool) {
+	if skipped {
+		fmt.Fprintf(w, "[Token Optimizer] %s budget was exhausted before dispatch; skipping\n", name)
+		return
+	}
+	fmt.Fprintf(w, "[Token Optimizer] %s budget exceeded %ss; continuing\n", name, strconv.FormatFloat(seconds, 'f', 3, 64))
+}
+
+// execute runs a plan with the runner's budgets (Windows semantics on every
+// OS: a handler runs to completion and an overrun is reported afterwards;
+// the native Bash path never has 100+ characters of stdout, so the skip-log
+// row is never due).
+func (p *ptPlanned) execute(stdout, stderr io.Writer) {
+	r := &ptRun{snap: p.snap, stdout: stdout, stderr: stderr}
+	dl := startPtDeadline(ptRunnerBudget, stderr)
+	defer dl.cancel()
+	if p.failure {
+		budget := min(ptRunnerBudget, dl.remaining())
+		if budget < ptMinHandlerS {
+			budget = 0
+		}
+		if budget > 0 {
+			t0 := time.Now()
+			out := p.handlers[0].run(r)
+			_, _ = io.WriteString(stdout, out)
+			if time.Since(t0).Seconds() >= budget {
+				ptReportBudget(stderr, "post-tool-use-failure", budget, false)
+			}
+		}
+		return
+	}
+	pending := len(p.handlers)
+	var outs []string
+	for _, h := range p.handlers {
+		pending--
+		budget := h.budget
+		remaining := dl.remaining()
+		fair := remaining / float64(max(1, pending+1))
+		switch {
+		case remaining <= 0, fair < ptMinHandlerS:
+			budget = 0
+		default:
+			budget = min(budget, fair)
+		}
+		if budget <= 0 {
+			ptReportBudget(stderr, h.name, 0, true)
+			continue
+		}
+		t0 := time.Now()
+		out := h.run(r)
+		if time.Since(t0).Seconds() >= budget {
+			ptReportBudget(stderr, h.name, budget, false)
+		}
+		if out != "" {
+			outs = append(outs, out)
+		}
+	}
+	ptEmit(stdout, outs)
+}
+
+// ptEmit is _emit_post_tool_use_stdout for the native handlers, of which at
+// most one prints (a single JSON document, written verbatim).
+func ptEmit(w io.Writer, parts []string) {
+	for _, p := range parts {
+		if pyStrip(p) != "" {
+			_, _ = io.WriteString(w, p)
+		}
+	}
+}
+
+// ptNative answers a PostToolUse / PostToolUseFailure payload in Go when the
+// plan allows it; false = hand off (nothing was written).
+func ptNative(data []byte, now time.Time) bool {
+	if os.Getenv("TOKEN_OPTIMIZER_NATIVE_POSTTOOL_FULL") == "0" {
+		return false
+	}
+	in, ok := ptParsePayload(data)
+	if !ok {
+		return false
+	}
+	p := ptPlanPostTool(in, now)
+	if p == nil {
+		return false
+	}
+	p.execute(os.Stdout, os.Stderr)
+	return true
+}
