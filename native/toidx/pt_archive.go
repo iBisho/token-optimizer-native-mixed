@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const ptArchiveThreshold = 4096
@@ -177,33 +178,36 @@ func ptMCPCapMaybeSet() bool {
 	return strings.Contains(s, "MAX_MCP_OUTPUT_TOKENS") || strings.Contains(s, `\u`)
 }
 
-// ptArchivePlan: ok=false hands off; ok=true means archive_result writes
-// and prints nothing for this payload.
-func ptArchivePlan(in map[string]any) bool {
+// ptArchivePlan: ok=false hands off; job=nil with ok=true means
+// archive_result writes and prints nothing for this payload.
+func ptArchivePlan(in map[string]any, now time.Time) (*ptArchiveJob, bool) {
 	if len(in) == 0 {
-		return true
+		return nil, true
 	}
 	tool, _ := in["tool_name"].(string) // non-str tool names are refused earlier
 	rec, sure := ptRecovery(tool, in)
 	if !sure {
-		return false
+		return nil, false
 	}
 	if rec {
-		return true
+		return nil, true
 	}
 	raw, present := in["tool_response"]
 	if !present {
 		raw = ""
 	}
 	if ptContainsMedia(raw) {
-		return true
+		return nil, true
 	}
 	text := ptResponseText(raw)
 	if text == "" {
-		return true
+		return nil, true
 	}
 	if strings.Contains(tool, "__") && ptMCPCapMaybeSet() {
-		return false // a savings_events row may be due
+		return nil, false // a savings_events row may be due
 	}
-	return pyStrLen(text) < ptArchiveThreshold
+	if pyStrLen(text) < ptArchiveThreshold {
+		return nil, true
+	}
+	return ptArchiveBigPlan(in, tool, text, now)
 }

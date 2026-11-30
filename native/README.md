@@ -178,7 +178,7 @@ afterwards, which is what Python does on Windows). What Go answers:
 | Handler | Go | Python (hand-off) |
 |---|---|---|
 | `context_intel` | always: activity row, decisions, intel summary (via the spool) | invalid or non-str session id, non-str tool name or Bash command |
-| `archive_result` | recovery outputs, media, empty results, results under 4096 characters | 4096+ characters (archive files, leases, retention, MCP / Grep / Glob replacement); an MCP call when `MAX_MCP_OUTPUT_TOKENS` may be set; a shell command mentioning `expand` |
+| `archive_result` | recovery outputs, media, empty results, results under 4096 characters; 4096+ characters from Read, PowerShell, Agent and other non-MCP tools: archive file and manifest under the session lease (`pt_lease.go`, a port of `hook_runtime.LeaseLock`), the retention pass when due (`pt_cleanup.go`), the `tool_outputs` row, the agent-result opportunity row | 4096+ characters from MCP tools (preview replacement, tripwire, verification), Grep and Glob (`builtin_tool_compress`) and Bash; an MCP call when `MAX_MCP_OUTPUT_TOKENS` may be set; a shell command mentioning `expand` |
 | `read_cache --invalidate` | an edited file with no read-cache row and no first-read marker (checked read-only first): the edit fingerprint | a row (the refresh and delta path), a marker, a missing file, a relative path |
 | `quality-cache --throttle-only` | tick not due (marker missing or under 115 s) | a due tick (imports `measure.py`), Cowork |
 | `bash_compress_hook` | early returns, stdout under 100 characters (thrash guard, coverage row, nudge envelope), `TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT` | stdout of 100+ characters (the compression pipeline), `TOKEN_OPTIMIZER_HOLDOUT` |

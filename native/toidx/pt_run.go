@@ -127,6 +127,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	var intel *ptIntelJob
 	var inval *ptInvalidateJob
 	var bash *ptBashJob
+	var archive *ptArchiveJob
 
 	if has("Bash") {
 		job, ok := ptBashPlan(in)
@@ -140,8 +141,13 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 		}
 	}
 	if has("Bash", "PowerShell", "Read", "Glob", "Grep", "Agent", "mcp__") {
-		if !ptArchivePlan(in) {
+		job, ok := ptArchivePlan(in, now)
+		if !ok {
 			return nil
+		}
+		archive = job
+		if job != nil {
+			needSnap, needStatus = true, true
 		}
 	}
 	if has("Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__") {
@@ -186,7 +192,7 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 		p.handlers = append(p.handlers, ptHandler{"bash_compress_hook", ptEntryBudgetFor(ptEntryBudget), bash.run})
 	}
 	if has("Bash", "PowerShell", "Read", "Glob", "Grep", "Agent", "mcp__") {
-		p.handlers = append(p.handlers, ptHandler{"archive_result", ptEntryBudgetFor(ptEntryBudget), func(*ptRun) string { return "" }})
+		p.handlers = append(p.handlers, ptHandler{"archive_result", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { archive.run(r); return "" }})
 	}
 	if has("Bash", "PowerShell", "Read", "Grep", "Glob", "Edit", "Write", "MultiEdit", "NotebookEdit", "mcp__") {
 		p.handlers = append(p.handlers, ptHandler{"context_intel", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { intel.run(r); return "" }})

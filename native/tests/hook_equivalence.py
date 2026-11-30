@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -141,7 +142,7 @@ def posttool_payloads():
         one("powershell small", dict(bash_payload("Get-ChildItem", "a.txt\n"), tool_name="PowerShell"),
             "posttool-native"),
         one("powershell large", dict(bash_payload("Get-Content big.txt", "z" * 6000), tool_name="PowerShell"),
-            "fast"),
+            "posttool-native"),
         one("grep small", {"tool_name": "Grep", "session_id": "eq-sess", "tool_use_id": "toolu_g",
                            "tool_input": {"pattern": "x"},
                            "tool_response": {"mode": "files_with_matches", "filenames": ["a.py"], "numFiles": 1}},
@@ -158,7 +159,7 @@ def posttool_payloads():
         one("read small", {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": "toolu_r",
                            "tool_input": {"file_path": edited}, "tool_response": read_small}, "posttool-native"),
         one("read large", {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": "toolu_r",
-                           "tool_input": {"file_path": edited}, "tool_response": read_large}, "fast"),
+                           "tool_input": {"file_path": edited}, "tool_response": read_large}, "posttool-native"),
         one("read with decisions and a credential", {"tool_name": "Read", "session_id": "eq-sess",
                                                      "tool_use_id": "toolu_r", "tool_input": {"file_path": edited},
                                                      "tool_response": decision_text}, "posttool-native"),
@@ -194,6 +195,63 @@ def posttool_payloads():
                                  "tool_response": "Ошибка: файл не найден, 错误：失败 ✓"}, "posttool-native"),
         one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
+    ] + archive_payloads(one, seq)
+
+
+def archive_payloads(one, seq):
+    """Large results archived to tool-archive/ (leases, manifest, retention
+    pass, tool_outputs row, agent opportunity row)."""
+    edited = str(SHARED["edited"])
+    git_log = "".join(
+        f"commit {i:040x}\nAuthor: Dev Person <dev{i % 7}@example.com>\nDate:   Mon Nov {1 + i % 28} 10:{i % 60:02d}:00 2026 +0100\n\n"
+        f"    Fix module_{i} edge case when the cache is cold (#{1000 + i})\n\n" for i in range(120))
+    py_source = "".join(f"def handler_{i}(event, context):\n    \"\"\"Handle event {i}.\"\"\"\n"
+                        f"    return {{'status': 200, 'id': {i}}}\n\n" for i in range(150))
+    secret_source = py_source + "AWS_KEY = 'AKIAIOSFODNN7EXAMPLE'\nTOKEN = 'ghp_" + "a" * 36 + "'\n"
+    report = ("## Findings\n\n" + "".join(f"- `src/pkg_{i}/mod.py:{i * 3}`: the loop re-reads the config on every call; "
+                                          f"hoist it out (saves ~{i}ms)\n" for i in range(160)) + "\n## Summary\n\nDone.\n")
+    agent = {"tool_name": "Agent", "session_id": "eq-sess", "tool_use_id": "toolu_agent",
+             "tool_input": {"description": "audit", "prompt": "find slow paths", "subagent_type": "Explore"},
+             "tool_response": {"status": "completed", "content": [{"type": "text", "text": report}],
+                               "totalDurationMs": 81234, "totalTokens": 52000}}
+
+    def read(text, tuid="toolu_big", path=edited):
+        return {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": tuid, "tool_input": {"file_path": path},
+                "tool_response": {"type": "text", "file": {"filePath": path, "content": text,
+                                                           "numLines": text.count("\n"), "startLine": 1,
+                                                           "totalLines": text.count("\n")}}}
+
+    def fresh_cleanup(home):
+        (home / "snap").mkdir(parents=True, exist_ok=True)
+        (home / "snap" / ".archive-cleanup.last").write_text("")
+
+    def old_session(home):
+        old = home / "snap" / "tool-archive" / "old-sess"
+        old.mkdir(parents=True)
+        (old / "toolu_old.json").write_text('{"response": "x"}')
+        (old / "manifest.jsonl").write_text('{"tool_use_id": "toolu_old"}\n')
+        stamp = time.time() - 3 * 86400
+        for p in (old / "toolu_old.json", old / "manifest.jsonl", old):
+            os.utime(p, (stamp, stamp))
+
+    return [
+        one("read python source 20k", read(py_source), "posttool-native"),
+        one("read source with credentials", read(secret_source), "posttool-native"),
+        one("read large, cleanup not due", read(py_source), "posttool-native", fresh_cleanup),
+        one("read large, retention removes an old session", read(py_source), "posttool-native", old_session),
+        one("read large, unsafe tool_use_id", read(py_source, tuid="toolu/../x y"), "posttool-native"),
+        seq("read large twice (manifest grows)", [read(py_source), read(git_log, tuid="toolu_big2")],
+            "posttool-native"),
+        one("powershell git log", dict(bash_payload("git log -120", git_log), tool_name="PowerShell"),
+            "posttool-native"),
+        one("agent report 20k", agent, "posttool-native"),
+        one("archive retention env", read(py_source), "posttool-native",
+            env={"TOKEN_OPTIMIZER_ARCHIVE_RETENTION_HOURS": "0", "TOKEN_OPTIMIZER_ARCHIVE_CLEANUP_INTERVAL_SECONDS": "0"}),
+        one("mcp json blob 40k", {"tool_name": "mcp__github__list_issues", "session_id": "eq-sess",
+                                  "tool_use_id": "toolu_mj", "tool_input": {"repo": "x/y"},
+                                  "tool_response": [{"type": "text", "text": json.dumps(
+                                      [{"number": i, "title": f"Issue {i}", "state": "open", "labels": ["bug"],
+                                        "body": "Steps to reproduce: " * 10} for i in range(120)])}]}, "fast"),
     ]
 
 
@@ -213,6 +271,9 @@ def dump_state(home):
         name = re.sub(r"fallback-[0-9a-f]{12}", "fallback-<id>", re.sub(r"[0-9a-f]{32}", "<id>", rel))
         if p.suffix == ".lease":
             state["files"].append((name, "<lease>"))  # holds a pid and a deadline
+        elif "tool-archive/" in rel and p.suffix in (".json", ".jsonl"):
+            # archived results and manifests byte for byte (newlines included)
+            state["files"].append((name, iso.sub("<iso>", p.read_bytes().decode("utf-8"))))
         elif p.suffix == ".json" and "redact-patterns-status" in p.name:
             text = iso.sub("<iso>", p.read_text(encoding="utf-8").replace(json.dumps(str(home))[1:-1], "<home>"))
             state["files"].append((name, text))
