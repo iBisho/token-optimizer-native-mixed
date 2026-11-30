@@ -431,9 +431,10 @@ func pinsMatch(root string, pins []struct{ rel, blob string }) bool {
 	if root == "" || !isFileFollow(filepath.Join(root, "skills", "token-optimizer", "scripts", "measure.py")) {
 		return false
 	}
+	defer hookCacheSave()
 	for _, pin := range pins {
-		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(pin.rel)))
-		if err != nil || gitBlobID(data) != pin.blob {
+		blob, ok := cachedBlobID(filepath.Join(root, filepath.FromSlash(pin.rel)))
+		if !ok || blob != pin.blob {
 			return false
 		}
 	}

@@ -749,7 +749,8 @@ func binaryMatchesSources() bool {
 	if err != nil {
 		return os.IsNotExist(err)
 	}
-	got, ok := sourceDigest(filepath.Join(filepath.Dir(exe), "..", "toidx"))
+	got, ok := cachedSourceDigest(filepath.Join(filepath.Dir(exe), "..", "toidx"))
+	hookCacheSave()
 	return ok && strings.TrimSpace(string(want)) == got
 }
 
