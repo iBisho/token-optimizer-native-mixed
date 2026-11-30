@@ -1,12 +1,12 @@
 {
   "assets": {
-    "toidx-darwin-amd64": "01ae818c23ac10af826da5d6a0bfd1733fbc349aee333ba95475e6d1f2dca830",
-    "toidx-darwin-arm64": "bbfc3b523bf1b9de72f7b7c58598fb2be33af4dc100e771538ef59e281092a8f",
-    "toidx-linux-amd64": "6b77d42e4913572f90fcf4a796612f18845eebb6480c78d6fe584bc840dc3407",
-    "toidx-linux-arm64": "75228b6cf245ceb00c7b91a25b6d34068f44bde92d4ae0777355a53d4e61fc4e",
-    "toidx-windows-amd64.exe": "c6ed4a8a822727f782e8955221f58525a7d8c4beec25055eaf560563f57b27fe",
-    "toidx-windows-arm64.exe": "8881f5e346b4aada0c8af805c14b6f9525cfbf4ed3227b678e9b108a8865f701"
+    "toidx-darwin-amd64": "fdb45a09968218a85e9c532335b8117ceb906c55b77239b095d116c775b5abc6",
+    "toidx-darwin-arm64": "bf5121e70465d38da996e82b3a641a7d87cbf5c60f4d9143b0daddfa57ddf8d6",
+    "toidx-linux-amd64": "30365383f784533d916f9bd40392cf9810a4507e64594918e20a6ebedaf3f3a8",
+    "toidx-linux-arm64": "5de0dd2d3f35911d01edc65adc47264feb794ab50037ca0841d56b91ac5613c2",
+    "toidx-windows-amd64.exe": "32daf48c54d35cba45f86f33230bd5ea8fc3d39aff5e4bc9f94532108092d059",
+    "toidx-windows-arm64.exe": "3a368320463acfaa7f68cf7ce7685e85ac0c567d6673527bbac9c7bc15f0df8f"
   },
-  "source": "28277ae65718ccd5496b0c763c27ae60bc63998d13d9cdae4188c3ef57734f5b",
-  "tag": "toidx-28277ae65718"
+  "source": "c74b74d54df0f417ec8c8d0a9ac70fbe704b944b2df3e07cdaa0e65fa5ba0b53",
+  "tag": "toidx-c74b74d54df0"
 }
