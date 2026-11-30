@@ -385,14 +385,20 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-def _score_verified_event(row, m, tier_data, compactions=None):
+def _score_verified_event(row, m, tier_data, compactions=None, resolve=None, prompt=None):
     """Score a delivered lean block only if the old session stayed stopped.
 
     The counterfactual old session's compaction point comes from the user's own
     compaction sizes (``compaction_survival``); with too little history the
-    fixed 500K rule stays.
+    fixed 500K rule stays. ``resolve`` defaults to _resolver(m) and ``prompt``
+    to the transcript prompt-token count (_memo_score passes recording /
+    memoizable versions of both).
     """
     import re
+    if resolve is None:
+        resolve = _resolver(m)
+    if prompt is None:
+        prompt = lambda usage: _prompt_tokens(m, usage)  # noqa: E731
     result = {'eligible': False, 'turns': 0, 'carry_tokens': 0, 'carry_cost_usd': 0.0}
     target = _sid_for(row, m)
     match = re.search(r'(?:^|\s)receiver=([0-9a-fA-F-]{36})(?:\s|$)', row.get('detail') or '')
@@ -450,14 +456,14 @@ def _score_verified_event(row, m, tier_data, compactions=None):
     if survival.usable:
         # The counterfactual is the old session continuing: its context window
         # is 1M when either session (or the avoided reload itself) passed 200K.
-        sizes = [lean_resume_threshold.window_limit(p, lambda usage: _prompt_tokens(m, usage), _resolver(m)) for p in (new_path, old_path)]
-        threshold = None if None in sizes else max(sizes + [lean_resume_threshold.window_for(avoided, old_model, _resolver(m))])
+        sizes = [lean_resume_threshold.window_limit(p, prompt, resolve) for p in (new_path, old_path)]
+        threshold = None if None in sizes else max(sizes + [lean_resume_threshold.window_for(avoided, old_model, resolve)])
         source = 'user_compaction_survival'
     else:
         # Too little history: the old session would have compacted at the
         # user's effective compaction window for its model (env, then
         # modelSettings, then autoCompactWindow, then the model default).
-        threshold = lean_resume_threshold.compaction_window(max(avoided, old_largest), old_model, _resolver(m))
+        threshold = lean_resume_threshold.compaction_window(max(avoided, old_largest), old_model, resolve)
         source = 'effective_compact_window'
     if threshold is None:
         return result
@@ -487,13 +493,167 @@ def _score_verified_event(row, m, tier_data, compactions=None):
 
 
 _SCORE_MEMO = {}
+_SCORE_MEMO_MAX = 4096
+_SCORE_STORE_NAME = "lean_resume_scores.json"
+_SCAN_STORE_NAME = "lean_resume_scans.json"
+_SCORE_STORE_VERSION = 1
+_SCORE_STORE_MAX = 512
+_STATE = {"store_path": None, "store": None, "dirty": False, "code": None}
+# Modules whose code decides a verified score (besides the resolver, whose
+# answers are re-checked on every use of a stored score).
+_SCORE_CODE = ("lean_resume_threshold.py", "compaction_survival.py", "counted_pricing_v5.py", "savings.py",
+               "runtime.py", "sessions.py", "pricing.py", "timestamp_cache.py", "trends.py", "quality_archive.py")
+
+
+def _persist_on():
+    import os
+    return (os.environ.get("TOKEN_OPTIMIZER_NATIVE_INDEX", "1") != "0"
+            and os.environ.get("TOKEN_OPTIMIZER_LEAN_SCORE_CACHE", "1") != "0")
+
+
+def _code_digest():
+    """Digest of the code a stored score or scan depends on, with the
+    interpreter version and the local time-zone rules (event times are
+    converted from local time)."""
+    if _STATE["code"] is None:
+        import hashlib
+        import os
+        import sys
+        import time
+        h = hashlib.sha256(repr((_SCORE_STORE_VERSION, sys.version_info[:2], time.timezone, time.altzone,
+                                 time.daylight, tuple(time.tzname), os.environ.get("TZ"))).encode("utf-8"))
+        here = Path(__file__).resolve().parent
+        for path in [here / "lean_resume_carry.py"] + [here / "_measure" / name for name in _SCORE_CODE]:
+            try:
+                h.update(path.name.encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+            except OSError:
+                h.update(path.name.encode("utf-8") + b"\0-\0")
+        _STATE["code"] = h.hexdigest()
+    return _STATE["code"]
+
+
+def _store_dir(m):
+    try:
+        return Path(m.TRENDS_DB).parent
+    except (AttributeError, TypeError):
+        return None
+
+
+def _score_store(m):
+    """{key: {"score": ..., "resolve": [[model, largest, answer, raised], ...]}}"""
+    directory = _store_dir(m)
+    path = str(directory / _SCORE_STORE_NAME) if directory is not None else None
+    if path != _STATE["store_path"]:
+        _STATE.update(store_path=path, store=None, dirty=False)
+    if _STATE["store"] is None:
+        data = {}
+        try:
+            with open(path, encoding="utf-8") as stream:
+                raw = json.load(stream)
+            if isinstance(raw, dict) and raw.get("version") == _SCORE_STORE_VERSION and isinstance(raw.get("scores"), dict):
+                data = raw["scores"]
+        except (OSError, ValueError, TypeError):
+            pass
+        _STATE["store"] = data
+    return _STATE["store"]
+
+
+def _flush_stores():
+    """Write the score and scan stores when they changed. Never raises."""
+    import os
+    try:
+        lean_resume_threshold.flush_store()
+    except Exception:
+        pass
+    if not _STATE["dirty"] or not _STATE["store_path"] or _STATE["store"] is None:
+        return
+    _STATE["dirty"] = False
+    data = _STATE["store"]
+    while len(data) > _SCORE_STORE_MAX:
+        data.pop(next(iter(data)))
+    tmp = "%s.%d.tmp" % (_STATE["store_path"], os.getpid())
+    try:
+        os.makedirs(os.path.dirname(_STATE["store_path"]), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as stream:
+            json.dump({"version": _SCORE_STORE_VERSION, "scores": data}, stream)
+        os.replace(tmp, _STATE["store_path"])
+    except (OSError, TypeError, ValueError):
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _plain(v):
+    """True when json.dumps/json.loads gives back exactly v (types included)."""
+    import math
+    t = type(v)
+    if v is None or t is str or t is bool or t is int:
+        return True
+    if t is float:
+        return math.isfinite(v)
+    if t is list:
+        return all(_plain(x) for x in v)
+    if t is dict:
+        return all(type(k) is str and _plain(x) for k, x in v.items())
+    return False
+
+
+class _RecordingResolver:
+    """_resolver(m) that records every question and answer, so a stored score
+    is reused only while the resolver still answers the same."""
+
+    def __init__(self, m):
+        self.inner = _resolver(m)
+        self.calls = []
+
+    def __call__(self, model, largest):
+        try:
+            out = self.inner(model, largest)
+        except Exception:
+            self.calls.append([model, largest, None, True])
+            raise
+        self.calls.append([model, largest, out, False])
+        return out
+
+
+def _resolver_agrees(m, calls):
+    resolve = _resolver(m)
+    for model, largest, answer, raised in calls:
+        try:
+            out = resolve(model, largest)
+        except Exception:
+            if not raised:
+                return False
+            continue
+        if raised or json.dumps(out, sort_keys=True) != json.dumps(answer, sort_keys=True):
+            return False
+    return True
+
+
+def _survival_key(row, m, compactions):
+    """What a score reads from the compaction history: the sorted sizes in the
+    window before the event (compaction_survival.for_event). The history a
+    verified_summary call loads starts from its window's first event, so the
+    raw history differs between windows while this does not."""
+    if compactions is None:
+        return None
+    ev = _event_dt(m, row.get('timestamp'))
+    if not ev:
+        return "no-event-time"
+    from _measure import compaction_survival
+    return tuple(compaction_survival.for_event(compactions, ev, 0).sizes)
 
 
 def _memo_score(row, m, tier_data, compactions):
     """Fork: a dashboard regen calls verified_summary up to four times (one per
     _get_merged_savings window) and scored the same events each time. The score
     is a function of the row, both transcripts (keyed by size and mtime), the
-    price tier and the compaction history, so it is computed once per key."""
+    price tier, the compactions in the window before the event and the
+    resolver's answers, so it is computed once per key in-process and kept on
+    disk (next to trends.db) for later builds; a stored score is used only
+    while the code digest matches and the resolver answers its recorded
+    questions the same."""
     import re
     match = re.search(r'(?:^|\s)receiver=([0-9a-fA-F-]{36})(?:\s|$)', row.get('detail') or '')
     stats = []
@@ -504,11 +664,52 @@ def _memo_score(row, m, tier_data, compactions):
         except OSError:
             st = None
         stats.append((str(path), st.st_size, st.st_mtime_ns) if st else (str(path),))
-    key = (repr(sorted(row.items(), key=repr)), tuple(stats), id(m), id(tier_data), repr(compactions),
+    row_repr = repr(sorted(row.items(), key=repr))
+    survival = _survival_key(row, m, compactions)
+    key = (row_repr, tuple(stats), id(m), id(tier_data), repr(survival) if compactions is not None else repr(compactions),
            _score_verified_event)
-    if key not in _SCORE_MEMO:
-        _SCORE_MEMO[key] = _score_verified_event(row, m, tier_data, compactions)
-    return dict(_SCORE_MEMO[key])
+    if key in _SCORE_MEMO:
+        return dict(_SCORE_MEMO[key])
+    store = skey = None
+    prompt = lambda usage: _prompt_tokens(m, usage)  # noqa: E731
+    prompt.memo_key = ("lean_resume_carry", id(m))
+    if compactions is not None and _persist_on():
+        try:
+            import hashlib
+            tier_repr = json.dumps(tier_data, sort_keys=True, default=repr)
+            skey = hashlib.sha256(repr((row_repr, tuple(stats), survival, tier_repr, _code_digest())).encode("utf-8")).hexdigest()
+            store = _score_store(m)
+            prompt.persist_key = "lean_resume_carry:" + _code_digest()
+            directory = _store_dir(m)
+            lean_resume_threshold.use_store(directory / _SCAN_STORE_NAME if directory is not None else None)
+            entry = store.get(skey)
+            if (isinstance(entry, dict) and isinstance(entry.get("score"), dict) and isinstance(entry.get("resolve"), list)
+                    and _resolver_agrees(m, entry["resolve"])):
+                if len(_SCORE_MEMO) >= _SCORE_MEMO_MAX:
+                    _SCORE_MEMO.clear()
+                _SCORE_MEMO[key] = entry["score"]
+                return dict(entry["score"])
+        except Exception:
+            store = skey = None
+    resolve = _RecordingResolver(m)
+    score = _score_verified_event(row, m, tier_data, compactions, resolve=resolve, prompt=prompt)
+    if len(_SCORE_MEMO) >= _SCORE_MEMO_MAX:
+        _SCORE_MEMO.clear()
+    _SCORE_MEMO[key] = score
+    if store is not None and skey and _plain(score) and _plain(resolve.calls):
+        try:
+            # Only a state both transcripts still have: a live file that grew
+            # during scoring gets a new key next time anyway.
+            current = []
+            for item in stats:
+                st = Path(item[0]).stat() if len(item) == 3 else None
+                current.append((item[0], st.st_size, st.st_mtime_ns) if st else item)
+            if tuple(current) == tuple(stats):
+                store[skey] = {"score": dict(score), "resolve": resolve.calls}
+                _STATE["dirty"] = True
+        except OSError:
+            pass
+    return dict(score)
 
 
 def verified_summary(days=30, since=None, db_path=None):
@@ -539,5 +740,6 @@ def verified_summary(days=30, since=None, db_path=None):
         out['events'] += 1
         out['tokens_saved'] += max(0, int(row.get('tokens_saved') or 0)) + score['carry_tokens']
         out['cost_saved_usd'] += score['oneshot_usd'] + score['carry_cost_usd']
+    _flush_stores()
     out['cost_saved_usd'] = round(out['cost_saved_usd'], 6)
     return out
