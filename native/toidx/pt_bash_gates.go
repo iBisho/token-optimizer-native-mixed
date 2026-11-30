@@ -481,6 +481,28 @@ func ptBashGateRest(command, stdout, stderr string, exitCode *int64, exitNonZero
 		}
 		return "error_or_short", r, true
 	}
+	// A harmless-prefix chain whose effective command a pattern compressor
+	// takes (post_run_classify.eligible_effective): the read-only path runs
+	// on that command. Shadow mode (shadow_measure) is not ported.
+	if mode := ptPostRunMode(); mode != "off" {
+		eff, ok := ptEligibleEffective(command)
+		if !ok {
+			return "", "", false
+		}
+		if eff != "" {
+			if mode != "on" {
+				return "", "", false
+			}
+			r, ok := ptReadOnlyErrorGate(eff, stdout, stderr, exitCode, exitNonZero)
+			if !ok {
+				if r == "compress" {
+					return "compress-eff", "", false
+				}
+				return "", "", false
+			}
+			return "error_or_short", r, true
+		}
+	}
 	// Not read-only and no compressor takes it (slice 3).
 	why, build, pipe, ok := ptNotReadOnlyGate(re, command, stdout)
 	if !ok {

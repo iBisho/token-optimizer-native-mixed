@@ -88,16 +88,24 @@ type ptCompressJob struct {
 
 // ptCompressPlan plans the read-only compression path for stdout of 100+
 // characters (the error gates already passed); ok=false hands off.
-func ptCompressPlan(command, stdout, stderr string, exitCode *int64, exitNonZero bool, sessionEnv string) (*ptCompressJob, bool) {
+//
+// compressCommand is the command the compressor reads (the eligible
+// effective command of a harmless-prefix chain, else command itself); the
+// archive key, the coverage pattern, the log and the emit gate use command.
+func ptCompressPlan(command, compressCommand, stdout, stderr string, exitCode *int64, exitNonZero bool, sessionEnv string) (*ptCompressJob, bool) {
 	if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
 		return nil, false
 	}
 	cleaned := ptStripANSI(stdout)
-	compressed, ok := ptCompressBash(command, cleaned, exitCode, exitNonZero, stderr)
+	compressed, ok := ptCompressBash(compressCommand, cleaned, exitCode, exitNonZero, stderr)
 	if !ok {
 		return nil, false
 	}
 	pattern, ok := ptDetectPattern(command)
+	if !ok {
+		return nil, false
+	}
+	effPattern, ok := ptDetectPattern(compressCommand)
 	if !ok {
 		return nil, false
 	}
@@ -108,11 +116,11 @@ func ptCompressPlan(command, stdout, stderr string, exitCode *int64, exitNonZero
 	if !j.helped {
 		return j, true
 	}
-	isSearch := pattern == "search_results"
+	isSearch := effPattern == "search_results"
 	feat := "bash_compress_pipeline"
-	if isSearch && strings.Contains(compressed, "[Folded noisy matches:") {
+	if strings.Contains(compressed, "[Folded noisy matches:") {
 		feat = "bash_search_noise_fold"
-	} else if f := ptFeatureForCommand(command, cleaned); f != "" {
+	} else if f := ptFeatureForCommand(compressCommand, cleaned); f != "" {
 		feat = f
 	}
 	j.feature = feat

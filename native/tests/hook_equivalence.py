@@ -436,7 +436,8 @@ def pipe_payloads(one):
     """Not read-only commands that are safe pipelines or harmless-prefix
     chains (classify_safe_pipeline): compressed as their producer, archived
     with a pointer (coverage compressed/pipe_compress), or falling through to
-    the not_read_only row; eligible-effective shapes still go to Python."""
+    the not_read_only row; eligible-effective shapes run the read-only path on
+    their effective command (shadow mode goes to Python)."""
     out = git_compress_outputs()
     paths = "".join(f"./src/pkg_{i % 6}/mod_{i}.py\n" for i in range(60))
     ps = "CONTAINER ID   IMAGE   NAMES\n" + "".join(f"{i:012x}   app:{i}   svc_{i}\n" for i in range(30))
@@ -449,8 +450,19 @@ def pipe_payloads(one):
         one("bash pipe: cd && kubectl get pods", bash_payload("cd /repo && kubectl get pods", pods), "posttool-native"),
         one("bash pipe: cd && git log with stderr", bash_payload("cd /repo && git log -60", out["git log -60"],
                                                                 "warning: refname is ambiguous"), "posttool-native"),
-        one("bash pipe: cd && rg goes to python (eligible-effective)", bash_payload("cd /repo && rg -n compute src", grep),
-            "fast"),
+        # eligible_effective: the read-only path runs on the effective command.
+        one("bash eff: cd && rg", bash_payload("cd /repo && rg -n compute src", grep), "posttool-native"),
+        one("bash eff: cd && git diff", bash_payload("cd /repo && git diff", out["git diff"]), "posttool-native"),
+        one("bash eff: env prefix && git status", bash_payload("cd /repo && LC_ALL=C git status", out["git status"]),
+            "posttool-native"),
+        one("bash eff: git -C diff --stat", bash_payload("cd /repo && git -C sub diff --stat", out["git diff --stat"]),
+            "posttool-native"),
+        one("bash eff: cd && short rg error", bash_payload("cd /repo && rg -n compute src", "", "rg: src: No such file"),
+            "posttool-native"),
+        one("bash eff: shadow mode goes to python", bash_payload("cd /repo && rg -n compute src", grep), "fast",
+            env={"TOKEN_OPTIMIZER_POST_RUN_CLASSIFY": "shadow"}),
+        one("bash eff: classify off", bash_payload("cd /repo && rg -n compute src", grep), "posttool-native",
+            env={"TOKEN_OPTIMIZER_POST_RUN_CLASSIFY": "off"}),
     ]
 
 

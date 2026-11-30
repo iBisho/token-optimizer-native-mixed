@@ -403,8 +403,16 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 		}
 		if !ok {
 			switch gate {
-			case "compress":
-				cj, ok := ptCompressPlan(command, stdout, stderr, exitCode, exitNonZero, sessionEnv)
+			case "compress", "compress-eff":
+				compressCommand := command
+				if gate == "compress-eff" {
+					eff, ok := ptEligibleEffective(command)
+					if !ok || eff == "" {
+						return nil, false
+					}
+					compressCommand = eff
+				}
+				cj, ok := ptCompressPlan(command, compressCommand, stdout, stderr, exitCode, exitNonZero, sessionEnv)
 				if !ok {
 					return nil, false // a pattern whose compressor is not ported
 				}
