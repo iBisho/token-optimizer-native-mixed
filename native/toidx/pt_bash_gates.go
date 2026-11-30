@@ -473,7 +473,7 @@ func ptBashGateFull(command, stdout, stderr string, exitCode *int64, exitNonZero
 		return "error_or_short", r, true
 	}
 	// Not read-only and no compressor takes it (slice 3).
-	why, build, ok := ptNotReadOnlyGate(re, command, stdout)
+	why, build, pipe, ok := ptNotReadOnlyGate(re, command, stdout)
 	if !ok {
 		return "", "", false
 	}
@@ -481,8 +481,15 @@ func ptBashGateFull(command, stdout, stderr string, exitCode *int64, exitNonZero
 	if !ok {
 		return "", "", false
 	}
-	if build {
-		return "build", cat, false // build output compression (pt_build_compress.go), else not_read_only/cat
+	// The compressors tried in order, else not_read_only/cat (pt_pipe_compress.go,
+	// pt_build_compress.go).
+	switch {
+	case pipe && build:
+		return "pipe+build", cat, false
+	case pipe:
+		return "pipe", cat, false
+	case build:
+		return "build", cat, false
 	}
 	return "not_read_only", cat, true
 }

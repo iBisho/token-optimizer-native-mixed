@@ -243,6 +243,7 @@ type ptBashJob struct {
 	covReason string
 	comp      *ptCompressJob // the read-only compression path (pt_bash_compress.go)
 	build     *ptBuildJob    // the build output path (pt_build_compress.go)
+	pipe      *ptPipeJob     // safe pipelines (pt_pipe_compress.go), tried before build
 }
 
 func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
@@ -251,7 +252,7 @@ func (j *ptBashJob) needsSnap() bool { return j != nil && j.active }
 // thrash guard, or pop_redaction_warning before an envelope).
 func (j *ptBashJob) needsStatus() bool {
 	return j != nil && j.active && (j.thrash != nil || j.noUpdated || (j.comp != nil && j.comp.helped) ||
-		(j.build != nil && j.build.archive))
+		(j.build != nil && j.build.archive) || (j.pipe != nil && j.pipe.archive))
 }
 
 // ptBashPlan: ok=false hands off; job=nil means the handler returns at once.
@@ -380,6 +381,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 	covGate, covReason := "error_or_short", "short"
 	var comp *ptCompressJob
 	var build *ptBuildJob
+	var pipe *ptPipeJob
 	if pyStrLen(stdout) >= 100 && !noUpdated {
 		if pyStrip(os.Getenv("TOKEN_OPTIMIZER_LARGE_OUTPUT")) != "" {
 			return nil, false
@@ -393,12 +395,22 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 					return nil, false // a pattern whose compressor is not ported
 				}
 				comp = cj
-			case "build":
-				bj, ok := ptBuildPlan(command, stdout, sessionEnv)
-				if !ok {
-					return nil, false // a build command outside the ported families
+			case "build", "pipe", "pipe+build":
+				if strings.HasPrefix(gate, "pipe") {
+					pj, ok := ptPipePlan(command, stdout, stderr, exitCode, exitNonZero, sessionEnv)
+					if !ok {
+						return nil, false
+					}
+					pipe = pj
 				}
-				build, gate = bj, "not_read_only"
+				if strings.HasSuffix(gate, "build") {
+					bj, ok := ptBuildPlan(command, stdout, sessionEnv)
+					if !ok {
+						return nil, false
+					}
+					build = bj
+				}
+				gate = "not_read_only"
 			default:
 				return nil, false // an unported gate
 			}
@@ -410,7 +422,7 @@ func ptBashPlan(in map[string]any) (*ptBashJob, bool) {
 		return nil, false
 	}
 	return &ptBashJob{active: true, thrash: thrash, stdout: stdout, stderr: stderr, covSID: sessionEnv,
-		noUpdated: noUpdated, covGate: covGate, covReason: covReason, comp: comp, build: build}, true
+		noUpdated: noUpdated, covGate: covGate, covReason: covReason, comp: comp, build: build, pipe: pipe}, true
 }
 
 func pyNumberIsIntStr(s string) bool { return !strings.ContainsAny(s, ".eE") }
@@ -442,6 +454,12 @@ func (j *ptBashJob) run(r *ptRun) string {
 	}
 	if j.comp != nil {
 		return j.comp.run(r, j.stdout, j.stderr, nudge, j.covSID)
+	}
+	if j.pipe != nil {
+		if out := j.pipe.run(r, j.covSID); out != "" {
+			ptCoverageFull(r.snap, "compressed", "pipe_compress", j.pipe.pattern, j.stdout, j.pipe.removedToks, j.covSID)
+			return ptUpdatedToolOutput(out, j.stderr, nudge)
+		}
 	}
 	if j.build != nil {
 		if out := j.build.run(r, j.covSID); out != "" {

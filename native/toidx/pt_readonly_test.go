@@ -137,13 +137,13 @@ func TestPtClassifyByShapeAndGate(t *testing.T) {
 	}
 	re := ptGateRegex()
 	out := strings.Repeat("some line of output\n", 10)
-	if why, build, ok := ptNotReadOnlyGate(re, "terraform apply -auto-approve", out); !ok || build || why != "stage-1:not-whitelisted:terraform" {
+	if why, build, _, ok := ptNotReadOnlyGate(re, "terraform apply -auto-approve", out); !ok || build || why != "stage-1:not-whitelisted:terraform" {
 		t.Errorf("terraform apply: %q %v %v", why, build, ok)
 	}
-	if _, _, ok := ptNotReadOnlyGate(re, "git status", out); ok {
+	if _, _, _, ok := ptNotReadOnlyGate(re, "git status", out); ok {
 		t.Error("read-only commands go to compression")
 	}
-	if why, build, ok := ptNotReadOnlyGate(re, "make all", strings.Repeat("x\n", 40)); !ok || !build || why == "" {
+	if why, build, _, ok := ptNotReadOnlyGate(re, "make all", strings.Repeat("x\n", 40)); !ok || !build || why == "" {
 		t.Errorf("build commands with 25+ lines go to the build compressor: %q %v %v", why, build, ok)
 	}
 	if g, r, ok := ptBashGate("curl -s https://example.com/api", strings.Repeat("{\"a\": 1}\n", 20)); !ok || g != "not_read_only" || r != "not-whitelisted" {

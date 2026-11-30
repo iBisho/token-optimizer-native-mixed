@@ -391,7 +391,29 @@ def listing_payloads(one):
         one("bash journalctl duplicates", bash_payload("journalctl -u app --no-pager", journal), "posttool-native"),
         one("bash sqlite3 rows", bash_payload("sqlite3 app.db 'select id, name from t'", sqlite), "posttool-native"),
         one("bash find", bash_payload("find . -type f", find), "posttool-native"),
-    ] + find_payloads(one) + misc_payloads(one)
+    ] + find_payloads(one) + misc_payloads(one) + pipe_payloads(one)
+
+
+def pipe_payloads(one):
+    """Not read-only commands that are safe pipelines or harmless-prefix
+    chains (classify_safe_pipeline): compressed as their producer, archived
+    with a pointer (coverage compressed/pipe_compress), or falling through to
+    the not_read_only row; eligible-effective shapes still go to Python."""
+    out = git_compress_outputs()
+    paths = "".join(f"./src/pkg_{i % 6}/mod_{i}.py\n" for i in range(60))
+    ps = "CONTAINER ID   IMAGE   NAMES\n" + "".join(f"{i:012x}   app:{i}   svc_{i}\n" for i in range(30))
+    pods = "NAME READY STATUS\n" + "".join(f"pod-{i} 1/1 Running\n" for i in range(30))
+    grep = "".join(f"src/pkg_{i // 4}/mod.py:{(i % 4) * 7 + 1}:    value = compute(arg_{i % 4})\n" for i in range(120))
+    return [
+        one("bash pipe: cd && git log", bash_payload("cd /repo && git log -60", out["git log -60"]), "posttool-native"),
+        one("bash pipe: cd && find", bash_payload("cd /repo && find . -type f", paths), "posttool-native"),
+        one("bash pipe: cd && docker ps | sort", bash_payload("cd /repo && docker ps | sort", ps), "posttool-native"),
+        one("bash pipe: cd && kubectl get pods", bash_payload("cd /repo && kubectl get pods", pods), "posttool-native"),
+        one("bash pipe: cd && git log with stderr", bash_payload("cd /repo && git log -60", out["git log -60"],
+                                                                "warning: refname is ambiguous"), "posttool-native"),
+        one("bash pipe: cd && rg goes to python (eligible-effective)", bash_payload("cd /repo && rg -n compute src", grep),
+            "fast"),
+    ]
 
 
 def misc_payloads(one):

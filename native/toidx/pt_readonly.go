@@ -545,6 +545,28 @@ func ptStageHasLegacyLimit(re *ptGateRegexps, tokens []string) bool {
 // ptClassifySafePipeline reports whether classify_safe_pipeline(command)
 // returns a value (ok=false: not sure).
 func ptClassifySafePipeline(re *ptGateRegexps, command string) (bool, bool) {
+	p, ok := ptClassifySafePipelinePattern(re, command)
+	return p != "", ok
+}
+
+// ptClassifySafePipelinePattern is classify_safe_pipeline(command)[1] ("" =
+// None; ok=false: not sure).
+func ptClassifySafePipelinePattern(re *ptGateRegexps, command string) (string, bool) {
+	var cls ptPipeClass
+	found, ok := ptClassifySafePipelineInner(re, command, &cls)
+	if !ok || !found {
+		return "", ok
+	}
+	return cls.pattern, true
+}
+
+// ptPipeClass is classify_safe_pipeline's (producer tokens, pattern).
+type ptPipeClass struct {
+	producer []string
+	pattern  string
+}
+
+func ptClassifySafePipelineInner(re *ptGateRegexps, command string, out *ptPipeClass) (bool, bool) {
 	toks := ptTokenizeShell(command)
 	if len(toks) == 0 {
 		return false, true
@@ -657,6 +679,7 @@ func ptClassifySafePipeline(re *ptGateRegexps, command string) (bool, bool) {
 			return false, true
 		}
 	}
+	*out = ptPipeClass{producer: producer, pattern: pattern}
 	return true, true
 }
 
@@ -747,40 +770,41 @@ func ptClassifyByShape(output, command string) (bool, bool) {
 }
 
 // ptNotReadOnlyGate is the not-read-only branch of bash_compress_hook._run
-// up to its coverage row: (reason, false, true) when the hook ends there
-// without compressing, (reason, true, true) when _try_build_output_compress
-// runs first (the reason is the row when it returns None); ok=false when it
-// compresses another way (or this port is not sure).
-func ptNotReadOnlyGate(re *ptGateRegexps, command, stdout string) (string, bool, bool) {
+// up to its coverage row. reason is the not_read_only row the hook writes
+// when nothing compresses; pipe: hook_try_pipe_compress runs first (a safe
+// pipeline without error patterns); build: _try_build_output_compress runs
+// next. ok=false when it compresses another way (or this port is not sure).
+func ptNotReadOnlyGate(re *ptGateRegexps, command, stdout string) (reason string, build, pipe, ok bool) {
 	isRO, reason := ptIsReadOnlyPipeline(command)
 	if isRO {
-		return "", false, false // the read-only compression pipeline
+		return "", false, false, false // the read-only compression pipeline
 	}
 	if ptPostRunMode() != "off" {
 		eff, ok := ptEligibleEffective(command)
 		if !ok || eff != "" {
-			return "", false, false // compressed as the effective command (or a shadow row)
+			return "", false, false, false // compressed as the effective command (or a shadow row)
 		}
 	}
 	switch strings.ToLower(pyStrip(os.Getenv("TOKEN_OPTIMIZER_POST_RUN_CLASSIFY"))) {
 	case "0", "off", "false", "no", "shadow":
 	default:
-		cls, ok := ptClassifySafePipeline(re, command)
-		if !ok || cls {
-			return "", false, false // pipe_compress
+		pattern, ok := ptClassifySafePipelinePattern(re, command)
+		if !ok || !ptErrGateRegex() {
+			return "", false, false, false
 		}
+		pipe = pattern != "" && !ptStdoutHasErrorPatterns(stdout, pattern == "search_results")
 	}
 	if stdout != "" && len(pySplitlines(stdout)) >= 25 {
 		if ptBuildClassify(command) {
-			return reason, true, true // build output compression
+			return reason, true, pipe, true // build output compression
 		}
 		shape, ok := ptClassifyByShape(stdout, command)
 		if !ok {
-			return "", false, false
+			return "", false, false, false
 		}
 		if shape {
-			return reason, true, true
+			return reason, true, pipe, true
 		}
 	}
-	return reason, false, true
+	return reason, false, pipe, true
 }
