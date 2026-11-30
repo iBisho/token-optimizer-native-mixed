@@ -299,6 +299,37 @@ def search_generic_payloads(one):
             "posttool-native"),
         one("bash ps aux (generic head/tail)", bash_payload("ps aux", ps), "posttool-native"),
         one("bash java stack trace (no pattern)", bash_payload("git stash show -p", trace), "posttool-native"),
+    ] + listing_payloads(one)
+
+
+def listing_payloads(one):
+    """The listing and log handlers: ls (long format, spaces, symlinks), list
+    (pip list, docker ps, npm ls tree), tree depth, du, journalctl duplicate
+    runs and sqlite3 result sets; find still goes to Python."""
+    ls = "total 480\n" + "".join(
+        f"-rw-r--r--  1 dev staff  {i * 97:5d} Nov 29 10:00 Report {i:03d}.txt\n" for i in range(55)) + (
+        "lrwxrwxrwx  1 dev staff     12 Nov 29 10:00 latest -> Report 054.txt\n")
+    pip = "Package    Version\n---------- -------\n" + "".join(f"pkg{i:<7d} 1.{i}.0\n" for i in range(40))
+    docker = "CONTAINER ID   IMAGE          COMMAND   STATUS   NAMES\n" + "".join(
+        f"{i:012x}   app:{i}   \"run\"     Up       svc_{i}\n" for i in range(30))
+    npm_ls = "app@1.0.0 /repo\n" + "".join(f"├── dep-{i}@1.{i}.0\n" for i in range(30)) + "└── last@2.0.0\n"
+    tree = "src\n" + "".join(f"├── d{i}\n│   └── e{i}\n│       └── deep_{i}.py\n" for i in range(30)) + (
+        "\n60 directories, 30 files\n")
+    du = "".join(f"{i * 4}K\tdir_{i}\n" for i in range(30)) + "120K\ttotal\n"
+    journal = ("".join("Nov 29 10:00:01 host app[42]: heartbeat ok\n" for _ in range(30))
+               + "".join(f"Nov 29 10:01:{i:02d} host app[42]: request {i} served\n" for i in range(10)))
+    sqlite = "id|name\n--|----\n" + "".join(f"{i}|row {i}\n" for i in range(60))
+    find = "".join(f"./src/pkg_{i % 6}/mod_{i}.py\n" for i in range(60))
+    return [
+        one("bash ls -la with spaces and a symlink", bash_payload("ls -la docs", ls), "posttool-native"),
+        one("bash pip list", bash_payload("pip list", pip), "posttool-native"),
+        one("bash docker ps", bash_payload("docker ps", docker), "posttool-native"),
+        one("bash npm ls tree", bash_payload("npm ls", npm_ls), "posttool-native"),
+        one("bash tree", bash_payload("tree src", tree), "posttool-native"),
+        one("bash du", bash_payload("du -sh *", du), "posttool-native"),
+        one("bash journalctl duplicates", bash_payload("journalctl -u app --no-pager", journal), "posttool-native"),
+        one("bash sqlite3 rows", bash_payload("sqlite3 app.db 'select id, name from t'", sqlite), "posttool-native"),
+        one("bash find goes to python", bash_payload("find . -type f", find), "fast"),
     ]
 
 
@@ -340,8 +371,9 @@ def git_compress_payloads(one, seq):
             "posttool-native"),
         one("bash compress, no updatedToolOutput", bash_payload("git diff", out["git diff"]), "posttool-native",
             env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
-        one("bash ls -la goes to python", bash_payload("ls -la src", "".join(
-            f"-rw-r--r--  1 dev staff  {i * 97:5d} Nov 29 10:00 module_{i:03d}.py\n" for i in range(60))), "fast"),
+        one("bash ls -la", bash_payload("ls -la src", "".join(
+            f"-rw-r--r--  1 dev staff  {i * 97:5d} Nov 29 10:00 module_{i:03d}.py\n" for i in range(60))),
+            "posttool-native"),
     ] + test_runner_payloads(one) + package_install_payloads(one)
 
 

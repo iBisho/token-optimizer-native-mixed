@@ -186,7 +186,20 @@ func TestPtGitCompressScenarios(t *testing.T) {
 			rep(10, func(i int) string { return fmt.Sprintf("\tat com.example.io%d.Disk.write(Disk.java:%d)\n", i, i+3) }), true},
 		{"ls -la src", rep(60, func(i int) string {
 			return fmt.Sprintf("-rw-r--r--  1 dev staff  %5d Nov 29 10:00 module_%03d.py\n", i*97, i)
-		}), false}, // the ls compressor is not ported yet
+		}), true},
+		{"pip list", "Package    Version\n---------- -------\n" + rep(40, func(i int) string { return fmt.Sprintf("pkg%-7d 1.%d.0\n", i, i) }), true},
+		{"tree src", "src\n" + rep(30, func(i int) string {
+			return fmt.Sprintf("├── d%d\n│   └── e%d\n│       └── deep_%d.py\n", i, i, i)
+		}) + "\n60 directories, 30 files\n", true},
+		{"docker ps", "CONTAINER ID   IMAGE          COMMAND   STATUS   NAMES\n" + rep(30, func(i int) string {
+			return fmt.Sprintf("%012x   app:%d   \"run\"     Up       svc_%d\n", i, i, i)
+		}), true},
+		{"npm ls", "app@1.0.0 /repo\n" + rep(30, func(i int) string { return fmt.Sprintf("├── dep-%d@1.%d.0\n", i, i) }) + "└── last@2.0.0\n", true},
+		{"journalctl -u app --no-pager", strings.Repeat("Nov 29 10:00:01 host app[42]: heartbeat ok\n", 30) +
+			rep(10, func(i int) string { return fmt.Sprintf("Nov 29 10:01:%02d host app[42]: request %d served\n", i, i) }), true},
+		{"sqlite3 app.db 'select id, name from t'", "id|name\n--|----\n" + rep(60, func(i int) string { return fmt.Sprintf("%d|row %d\n", i, i) }), true},
+		{"du -sh *", rep(30, func(i int) string { return fmt.Sprintf("%dK\tdir_%d\n", i*4, i) }), true},
+		{"find . -type f", rep(60, func(i int) string { return fmt.Sprintf("./src/pkg_%d/mod_%d.py\n", i%6, i) }), false}, // find is not ported yet
 	}
 	for _, c := range cases {
 		payload, _ := json.Marshal(map[string]any{"tool_name": "Bash", "session_id": "eq-sess", "tool_use_id": "toolu_eq_1",

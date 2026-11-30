@@ -694,7 +694,8 @@ func ptFeatureForCommand(command, output string) string {
 // ptNativeCompressPatterns: the _detect_pattern results whose handler is
 // ported (git, then the test runners).
 var ptNativeCompressPatterns = map[string]bool{"git_status": true, "git_log": true, "git_log_basic": true, "git_diff": true,
-	"git_ls": true, "pytest": true, "jest": true, "build": true, "search_results": true}
+	"git_ls": true, "pytest": true, "jest": true, "build": true, "search_results": true,
+	"ls": true, "list": true, "tree": true, "logs": true, "progress": true, "disk_stats": true, "sqlite3": true}
 
 // ptCompressBash is bash_compress.compress(command, raw, returncode,
 // stderr) for the ported patterns; ok=false for any other pattern or text
@@ -747,6 +748,24 @@ func ptCompressBash(command, raw string, exitCode *int64, exitNonZero bool, stde
 		compressed = ptCompressGenericExact(vis, cleaned, 20, 20)
 	case "stack_trace":
 		compressed = ptCompressStackTrace(sre, cleaned)
+	case "ls":
+		compressed = ptCompressLs(cleaned)
+	case "list":
+		compressed = ptCompressList(cleaned)
+	case "tree":
+		compressed = ptCompressTree(cleaned)
+	case "logs":
+		compressed = ptCompressLogs(cleaned)
+	case "progress":
+		c, ok := ptCompressProgress(cleaned)
+		if !ok {
+			return "", false
+		}
+		compressed = c
+	case "disk_stats":
+		compressed = ptCompressDiskStats(cleaned)
+	case "sqlite3":
+		compressed = ptCompressSqlite3(cleaned)
 	case "search_results":
 		c, ok := ptCompressSearchResults(sre, vis, cleaned, command)
 		if !ok {

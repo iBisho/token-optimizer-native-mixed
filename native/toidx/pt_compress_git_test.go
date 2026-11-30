@@ -190,8 +190,8 @@ func TestPtCompressBashGit(t *testing.T) {
 	if !ok || !strings.HasPrefix(got, "[git log: 60 commits") {
 		t.Fatalf("git log through compress(): %v %.80q", ok, got)
 	}
-	if _, ok := ptCompressBash("ls -la", strings.Repeat("x\n", 80), nil, false, ""); ok {
-		t.Error("the ls pattern is not ported yet")
+	if _, ok := ptCompressBash("find .", strings.Repeat("x\n", 80), nil, false, ""); ok {
+		t.Error("the find pattern is not ported yet")
 	}
 	if got, ok := ptCompressBash("pytest -q", strings.Repeat("x\n", 80), nil, false, ""); !ok || got == "" {
 		t.Error("the test runners are ported (slice 5a)")
