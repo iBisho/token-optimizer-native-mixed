@@ -44,11 +44,7 @@ func ptSnapshotCandidates() ([]string, bool) {
 			if !isSafeSubdir(m, base) {
 				continue
 			}
-			res, changed := resolvePlain(m)
-			if changed {
-				return nil, false
-			}
-			if active != "" && samePath(res, active) {
+			if active != "" && samePath(ptResolveLoose(m), ptResolveLoose(active)) {
 				continue
 			}
 			out = append(out, filepath.Join(m, "data"))
@@ -58,6 +54,37 @@ func ptSnapshotCandidates() ([]string, bool) {
 		out = append(out, filepath.Join(home, "_backups", "token-optimizer"))
 	}
 	return out, true
+}
+
+// ptResolveLoose is Path.resolve(strict=False) as far as a comparison key
+// needs it: the deepest existing ancestor with its links resolved, the
+// missing tail appended as written. (Used only to tell roots apart; an 8.3
+// name or a /var -> /private/var link must not make the port hand off.)
+func ptResolveLoose(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return p
+	}
+	tail := ""
+	dir := abs
+	for {
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			if tail == "" {
+				return real
+			}
+			return filepath.Join(real, tail)
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return abs
+		}
+		if tail == "" {
+			tail = filepath.Base(dir)
+		} else {
+			tail = filepath.Join(filepath.Base(dir), tail)
+		}
+		dir = parent
+	}
 }
 
 func ptNormcase(p string) string {
@@ -351,11 +378,7 @@ func ptArchiveRoots() ([]string, bool) {
 	var roots []string
 	for _, c := range cands {
 		root := filepath.Join(c, "tool-archive")
-		res, changed := resolvePlain(root)
-		if changed {
-			return nil, false
-		}
-		k := ptNormcase(res)
+		k := ptNormcase(ptResolveLoose(root))
 		if !seen[k] {
 			seen[k] = true
 			roots = append(roots, root)
