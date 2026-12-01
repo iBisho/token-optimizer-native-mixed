@@ -31,7 +31,7 @@ const goldenDir = "testdata/posttool"
 
 var (
 	goldenMeasureRe  = regexp.MustCompile(`python3? (?:"[^"]*measure\.py"|'[^']*measure\.py'|[^\s"']*measure\.py)`)
-	goldenISORe      = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?([+-][0-9][0-9]:[0-9][0-9])?`)
+	goldenISORe      = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?([+-][0-9][0-9]:?[0-9][0-9])?`)
 	goldenID32Re     = regexp.MustCompile(`[0-9a-f]{32}`)
 	goldenCkNameRe   = regexp.MustCompile(`[0-9]{8}-[0-9]{6}-u[0-9a-f]{16}`)
 	goldenTripRe     = regexp.MustCompile(`"_cached_ts": [0-9.eE+-]+`)
