@@ -45,6 +45,9 @@ type ptQEnv struct {
 
 	ctxWin    *ptQCtxWindow // detect_context_window's module cache
 	ctxWinSrc string
+
+	redactStatus    func() // the first redaction of the process writes redact-patterns-status.json (nil: nothing to do)
+	skipRedactGuard bool   // tests: do not look at the real custom-redaction files
 }
 
 type ptQCtxWindow struct{ size int64 }

@@ -36,6 +36,7 @@ type ptQTickMessages struct {
 	stdout      string             // the print(), with its newline ("" for none)
 	stderr      string             // context_pressure.log_suppression
 	events      []*ptQPlannedEvent // trends compression events to insert
+	checkpoints func()             // the progressive / quality / milestone checkpoints, run after the print
 }
 
 // ptQAbsTokens is _absolute_context_tokens's {"tokens": n} (nil = None).
@@ -294,7 +295,14 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 			out.stdout = pyDumps(pyObj{{"systemMessage", strings.Join(msgs, "\n\n")}}, true, false) + "\n"
 		}
 	}
-	e.planCheckpoints(p, result)
+	// _write_quality_cache(second write) only happens with messages: without
+	// it the file still holds the first write's result.
+	written := p.result
+	if out.secondWrite {
+		written = result
+	}
+	e.tickCheckpoints(p, result, written, true)
+	out.checkpoints = func() { e.tickCheckpoints(p, result, written, false) }
 	return out
 }
 
@@ -354,40 +362,6 @@ func (e *ptQEnv) loopWarning(result *pyObj, p *ptQCachePlan) (string, *ptQPlanne
 		return "[Token Optimizer] Loop: " + itoa64(n) + " similar messages in last 4 turns. Try a different approach.", ev
 	}
 	return "[Token Optimizer] Retry loop: " + itoa64(n) + " similar short results. Same approach may keep failing.", ev
-}
-
-// planCheckpoints hands off when _maybe_progressive_checkpoint or
-// _maybe_checkpoint_on_quality_or_milestone would call compact_capture.
-func (e *ptQEnv) planCheckpoints(p *ptQCachePlan, result pyObj) {
-	fill := ptQMustNum(ptQGet(result, "fill_pct", int64(0)))
-	if v, set := e.env("TOKEN_OPTIMIZER_PROGRESSIVE_CHECKPOINTS"); !set || (v != "0" && v != "false" && v != "no" && v != "off") {
-		if pyGT(fill, pyI(0)) {
-			captured, _ := ptQGet(result, "progressive_bands_captured", []any{}).([]any)
-			for _, band := range []int64{80, 65, 50, 35, 20} {
-				if pyGE(fill, pyI(band)) && !ptQListHasInt(captured, band) {
-					ptQFail("a progressive checkpoint would be captured")
-				}
-			}
-		}
-	}
-	if score, _ := pyObjGet(result, "score"); score != nil {
-		s := ptQMustNum(score)
-		for _, th := range []int64{80, 70, 50, 40} {
-			if pyLT(s, pyI(th)) {
-				ptQFail("a quality checkpoint would be captured")
-			}
-		}
-	}
-	files := map[string]bool{}
-	for _, w := range p.qd.Writes {
-		if w.Path != "" {
-			files[w.Path] = true
-		}
-	}
-	if len(p.qd.Writes) >= int(e.intEnv("TOKEN_OPTIMIZER_EDIT_BATCH_WRITE_THRESHOLD", 4)) ||
-		len(files) >= int(e.intEnv("TOKEN_OPTIMIZER_EDIT_BATCH_FILE_THRESHOLD", 3)) {
-		ptQFail("an edit-batch milestone checkpoint would be captured")
-	}
 }
 
 func ptQListHasInt(l []any, n int64) bool {
