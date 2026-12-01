@@ -51,5 +51,8 @@ tr-probe-out/
 # Local toidx builds; users get release binaries (native/toidx.lock.json)
 native/bin/
 native/toidx/dist/
+# A plain `go build` in native/toidx
+native/toidx/toidx
+native/toidx/toidx.exe
 # Golden fixture record/replay base (native/tests/hook_equivalence.py, TestPostToolGolden)
 native/toidx/testdata/.golden-run/
