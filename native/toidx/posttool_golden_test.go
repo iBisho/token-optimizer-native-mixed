@@ -39,6 +39,7 @@ var (
 	goldenEpochRe    = regexp.MustCompile(`"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+`)
 	goldenAnyEpochRe = regexp.MustCompile(`\b\d{10}\.\d+`)
 	goldenInodeRe    = regexp.MustCompile(`"inode": [0-9]+`)
+	goldenDeviceRe   = regexp.MustCompile(`"device": [0-9]+`)
 	goldenISOSpaceRe = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
 	// context_reset_marker.publish's guard stripe: sha256(marker path)[0] & 15
@@ -340,6 +341,7 @@ func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 // goldenClocks is hook_equivalence's `clocks` mask of a quality cache or a checkpoint.
 func goldenClocks(text string) string {
 	text = goldenInodeRe.ReplaceAllString(text, `"inode": 0`)
+	text = goldenDeviceRe.ReplaceAllString(text, `"device": 0`) // st_dev: a volume serial, per machine
 	text = goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)
 	text = goldenEpochRe.ReplaceAllString(text, `"$1": 0`)
 	// any other repr(time.time()) (_warn_last_epoch, the cache's own stamps): its length varies
