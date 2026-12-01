@@ -138,3 +138,40 @@ jobs:
         env:
           TOIDX_GOLDEN_BASE: ${{ runner.temp }}
         run: cd ../.. && python native/tests/hook_equivalence_prompt.py --check native/toidx/testdata/prompt "$RUNNER_TEMP/prompt-fixtures"
+      # PreToolUse refetch guard (rg_*.go) and Stop / SessionEnd (st_*.go) answered natively: the same three steps each.
+      - name: refetch guard matches run.py
+        if: runner.os == 'Windows'
+        run: cd ../.. && python native/tests/hook_equivalence_guard.py native/toidx/dist/toidx.exe
+      - name: refetch guard golden fixtures, record
+        if: runner.os == 'Windows'
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_guard.py --record "$RUNNER_TEMP/guard-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: guard-fixtures
+          path: ${{ runner.temp }}/guard-fixtures
+      - name: refetch guard golden fixtures are up to date
+        if: runner.os == 'Windows' && hashFiles('native/toidx/testdata/guard/*.json') != ''
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_guard.py --check native/toidx/testdata/guard "$RUNNER_TEMP/guard-fixtures"
+      - name: Stop and SessionEnd match run.py
+        if: runner.os == 'Windows'
+        run: cd ../.. && python native/tests/hook_equivalence_stop.py native/toidx/dist/toidx.exe
+      - name: Stop and SessionEnd golden fixtures, record
+        if: runner.os == 'Windows'
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_stop.py --record "$RUNNER_TEMP/stop-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: stop-fixtures
+          path: ${{ runner.temp }}/stop-fixtures
+      - name: Stop and SessionEnd golden fixtures are up to date
+        if: runner.os == 'Windows' && hashFiles('native/toidx/testdata/stop/*.json') != ''
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_stop.py --check native/toidx/testdata/stop "$RUNNER_TEMP/stop-fixtures"
