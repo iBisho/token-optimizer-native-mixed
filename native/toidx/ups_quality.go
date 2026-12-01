@@ -19,6 +19,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -47,7 +48,7 @@ type upsTick struct {
 func (e *ptQEnv) upsPlanTick(in map[string]any) *upsTick {
 	t := &upsTick{e: e}
 	t.pulse = e.planDaemonPulse(ptInterp, ptPluginRoot)
-	e.selfHealIsNoop(ptPluginRoot)
+	e.upsSelfHealNoop(ptPluginRoot)
 
 	sj, isStr := in["transcript_path"].(string)
 	if !isStr || sj == "" {
@@ -71,6 +72,61 @@ func (e *ptQEnv) upsPlanTick(in map[string]any) *upsTick {
 	t.msgs = e.planTickMessages(t.plan)
 	t.planWarn()
 	return t
+}
+
+// upsSelfHealNoop is userpromptsubmit_runner._quality_cache_self_heal: a
+// plugin install (the plugin cache path, or the plugin registry naming this
+// plugin) does nothing. A script install reads settings.json's
+// UserPromptSubmit hooks and may run setup_quality_bar, which this port does
+// not judge: it hands off whenever settings.json exists (the quality-cache
+// gate's version of the self-heal differs here, so selfHealIsNoop is not used).
+func (e *ptQEnv) upsSelfHealNoop(pluginRoot string) {
+	measurePy := filepath.Join(pluginRoot, "skills", "token-optimizer", "scripts", "measure.py")
+	resolved, err := filepath.EvalSymlinks(measurePy)
+	if err != nil {
+		ptQFail("measure.py path that Path.resolve may spell differently")
+	}
+	if abs, err := filepath.Abs(resolved); err == nil {
+		resolved = abs
+	}
+	if strings.Contains(strings.ReplaceAll(resolved, `\`, "/"), "/plugins/cache/") {
+		return
+	}
+	reg := ptQReadJSON(filepath.Join(e.claudeDir, "plugins", "installed_plugins.json"), false)
+	switch reg.state {
+	case ptQFileOK:
+		d, ok := reg.v.(pyObj)
+		if !ok {
+			return // an AttributeError the runner's try swallows
+		}
+		switch p := ptQGet(d, "plugins", pyObj{}).(type) {
+		case pyObj:
+			for _, kv := range p {
+				if strings.Contains(ptQLower(kv.k), "token-optimizer") {
+					return
+				}
+			}
+		case []any:
+			for _, k := range p {
+				s, ok := k.(string)
+				if !ok {
+					return
+				}
+				if strings.Contains(ptQLower(s), "token-optimizer") {
+					return
+				}
+			}
+		case string:
+			// iterating a str yields single characters: no match
+		default:
+			return
+		}
+	case ptQFileBadUTF8:
+		return // UnicodeDecodeError escapes _is_plugin_installed into the runner's try
+	}
+	if ptQExists(filepath.Join(e.claudeDir, "settings.json")) {
+		ptQFail("script install: setup_quality_bar may rewrite settings.json")
+	}
 }
 
 // planWarn is the `warn and result["measured"] and _maybe_quality_warn(...)`
