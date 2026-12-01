@@ -28,6 +28,19 @@ type ptLease struct {
 	owner          string
 	acquired       bool
 	written        []byte // the metadata tryCreate wrote to owner (nobody else writes it)
+	// deadline is the runner's HookDeadline.remaining when the caller passes
+	// deadline=current_deadline() (the quality lease): expires_wall is then
+	// time.time() + remaining() and acquire waits at most remaining().
+	deadline func() float64
+}
+
+// ptLeaseDeadline is current_deadline(): the runner deadline while it has
+// time left, else None (nil).
+func ptLeaseDeadline(remaining func() float64) func() float64 {
+	if remaining == nil || remaining() <= 0 {
+		return nil
+	}
+	return remaining
 }
 
 func ptTokenHex(n int) string {
@@ -45,6 +58,9 @@ func newPtLease(path string, acquireTimeout float64, cohortThrottle bool) *ptLea
 func (l *ptLease) metadata() []byte {
 	now := ptNow()
 	expires := now + 10.0
+	if l.deadline != nil {
+		expires = ptNow() + l.deadline()
+	}
 	reuse := now
 	if l.acquireTimeout > 0 && l.cohortThrottle {
 		reuse = expires
@@ -263,7 +279,11 @@ func (l *ptLease) acquire() bool {
 	if err := os.MkdirAll(filepath.Dir(l.path), 0o777); err != nil {
 		return false
 	}
-	stop := time.Now().Add(time.Duration(l.acquireTimeout * float64(time.Second)))
+	wait := l.acquireTimeout
+	if l.deadline != nil {
+		wait = min(wait, l.deadline())
+	}
+	stop := time.Now().Add(time.Duration(wait * float64(time.Second)))
 	for {
 		switch l.tryCreate() {
 		case 1:
