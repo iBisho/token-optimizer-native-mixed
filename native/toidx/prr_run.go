@@ -91,6 +91,9 @@ func (j *prrJob) runStore() {
 			prrUpsertCached(s, db, j.filePath, j.cacheText, j.cacheHash)
 		}
 		prrUpsertEntry(db, j.filePath, j.entry, j.epoch)
+		if j.shadow != nil {
+			j.shadow.run(j, s, db)
+		}
 	case prrOpChanged:
 		switch j.cacheOp {
 		case prrCacheAfter:

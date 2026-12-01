@@ -31,7 +31,9 @@ const (
 // prrSummary is the part of StructureMapResult the Read hook logs.
 type prrSummary struct {
 	replacementType string
-	tokens          int64
+	text            string // the replacement text (the digest or the structure map)
+	tokens          int64  // replacement_tokens_est
+	fileTokens      int64  // file_tokens_est the summary was built with
 	fingerprint     string
 	confidence      float64
 	eligible        bool
@@ -154,6 +156,13 @@ func prrRenderDigest(source, filePath string, lineCount int) string {
 	return prrRuneHead(rendered, prrDigestCap-1) + "…"
 }
 
+// prrFingerprint is structure_map._fingerprint.
+func prrFingerprint(path, replacementType, rendered string, lineCount int, sizeBytes int64) string {
+	payload := strings.Join([]string{"structure-map-v1", replacementType, path, strconv.Itoa(lineCount), strconv.FormatInt(sizeBytes, 10), rendered}, "\n")
+	sum := sha256.Sum256([]byte(payload))
+	return hex.EncodeToString(sum[:])
+}
+
 // prrFallback is structure_map._build_fallback_result (never eligible).
 func prrFallback(filePath, source, reason string, confidence float64, sizeBytes int64) *prrSummary {
 	lineCount := strings.Count(source, "\n")
@@ -161,12 +170,11 @@ func prrFallback(filePath, source, reason string, confidence float64, sizeBytes 
 		lineCount++
 	}
 	rendered := prrRenderDigest(source, filePath, lineCount)
-	payload := strings.Join([]string{"structure-map-v1", "digest", filePath, strconv.Itoa(lineCount), strconv.FormatInt(sizeBytes, 10), rendered}, "\n")
-	sum := sha256.Sum256([]byte(payload))
 	return &prrSummary{
 		replacementType: "digest",
+		text:            rendered,
 		tokens:          prrEstimateFallbackTokens(rendered),
-		fingerprint:     hex.EncodeToString(sum[:]),
+		fingerprint:     prrFingerprint(filePath, "digest", rendered, lineCount, sizeBytes),
 		confidence:      max(0.05, min(1.0, confidence)),
 		reason:          reason,
 	}
@@ -244,12 +252,20 @@ func asciiLower(s string) string {
 // prrSummarize is structure_map.summarize_code_source(source, file_path=...,
 // offset=..., limit=..., file_tokens_est=...) for a structure-supported file
 // (is_structure_supported_file true). ok=false: it needs the parser.
-func prrSummarize(filePath, source string, offset, limit, fileTokensEst int64) (*prrSummary, bool) {
+func prrSummarize(filePath, source string, offset, limit, fileTokensEst, sizeBytes int64) (*prrSummary, bool) {
+	s, ok := prrSummarizeRaw(filePath, source, offset, limit, fileTokensEst, sizeBytes)
+	if ok && s.fileTokens == 0 {
+		s.fileTokens = fileTokensEst
+	}
+	return s, ok
+}
+
+func prrSummarizeRaw(filePath, source string, offset, limit, fileTokensEst, sizeBytes int64) (*prrSummary, bool) {
 	suffix, ok := prrSuffix(filePath)
 	if !ok {
 		return nil, false
 	}
-	size := int64(len(source))
+	size := sizeBytes
 	lineCount := strings.Count(source, "\n")
 	if source != "" {
 		lineCount++
@@ -301,7 +317,7 @@ func prrSummarize(filePath, source string, offset, limit, fileTokensEst int64) (
 		case pyStrip(source) == "":
 			return prrFallback(filePath, source, "empty_file", 0.05, size), true
 		}
-		return nil, false // the markdown / json / yaml / toml summarizers
+		return prrSummarizeNonCode(filePath, suffix, source, fileTokensEst, size)
 	}
 	return nil, false
 }

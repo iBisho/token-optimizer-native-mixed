@@ -72,7 +72,13 @@ func TestPreReadPlanDecisions(t *testing.T) {
 	small := filepath.Join(home, "notes.txt")
 	write(t, small, "hello\n")
 	bigPy := filepath.Join(home, "big.py")
-	write(t, bigPy, strings.Repeat("value = 1  # padding padding padding\n", 800))
+	var py strings.Builder
+	for i := 0; i < 800; i++ {
+		py.WriteString("value_" + strconv.Itoa(i) + " = " + strconv.Itoa(i) + "  # padding padding padding\n")
+	}
+	write(t, bigPy, py.String())
+	genPy := filepath.Join(home, "gen.py")
+	write(t, genPy, strings.Repeat("value = 1  # padding padding padding\n", 800))
 	cases := []struct {
 		name    string
 		payload string
@@ -89,6 +95,7 @@ func TestPreReadPlanDecisions(t *testing.T) {
 		{"missing file", prrPayload("s1", "t2", filepath.Join(home, "nope.txt"), ""), false},
 		{"bad session id", prrPayload("bad id", "t2", small, ""), false},
 		{"big python first read (skeleton)", prrPayload("s1", "t3", bigPy, ""), false},
+		{"generated-looking python first read (no skeleton)", prrPayload("s1", "t3b", genPy, ""), true},
 		{"big python ranged first read", prrPayload("s1", "t4", bigPy, `,"offset":10,"limit":20`), true},
 		{"odd offset text", prrPayload("s1", "t5", small, `,"offset":"abc"`), false},
 		{"json array payload", `[1]`, false},
@@ -275,28 +282,118 @@ func TestPreReadGates(t *testing.T) {
 	}
 }
 
+// prrSum is prrSummarize for a source whose size is its own length.
+func prrSum(path, src string, offset, limit, tokens int64) (*prrSummary, bool) {
+	return prrSummarize(path, src, offset, limit, tokens, int64(len(src)))
+}
+
+func TestPreReadNonCodeSummaries(t *testing.T) {
+	check := func(path, src, wantType, wantText string, conf float64) {
+		t.Helper()
+		s, ok := prrSum(path, src, 0, 0, 100)
+		if !ok || !s.eligible || s.reason != "ok" || s.replacementType != wantType || s.text != wantText || s.confidence != conf {
+			t.Errorf("%s: %+v %v\nwant %q", path, s, ok, wantText)
+		}
+	}
+	check(`C:\p\x.md`, "# Title\nintro\n## Section A\n### Sub\n#### Deep\n##### Too deep\n", "outline",
+		"Markdown outline for x.md (7 lines):\nTitle\n  Section A\n    Sub\n      Deep", 0.90)
+	check(`C:\p\x.json`, `{"a": 1, "b": {"c": "x", "d": [1,2]}, "e": [3], "s": "`+strings.Repeat("y", 50)+`", "f": 2.50, "g": null, "h": true}`,
+		"key_tree", "JSON structure for x.json:\na: 1\nb: object(2 keys)\n  c: \"x\"\n  d: array(2)\ne: array(1)\ns: string(50ch)\nf: 2.5\ng: null\nh: true", 0.92)
+	check(`C:\p\x.yaml`, "name: demo\njobs:\n  build:\n    steps:\n      - run: x\nlist:\n  - a: 1\n", "key_tree",
+		"YAML key tree for x.yaml (8 lines):\nname\njobs\n  build\n    steps\nlist\n  a", 0.85)
+	check(`C:\p\x.toml`, "title = \"x\"\n[tool]\nname = \"y\"\n[tool.sub]\n", "section_list",
+		"TOML structure for x.toml (5 lines):\nSections:\n  [tool]\n  [tool.sub]\nTop-level keys:\n  title\n  name", 0.88)
+	for _, c := range []struct{ path, src, reason string }{
+		{`C:\p\x.md`, "just prose\n", "no_headings"},
+		{`C:\p\x.json`, "{not json", "parse_error"},
+		{`C:\p\x.json`, "42", "no_keys"},
+		{`C:\p\x.json`, strings.Repeat(" ", 120*1024) + "{}", "too_large_to_parse"},
+		{`C:\p\x.yml`, "# only a comment\n", "no_keys"},
+		{`C:\p\x.toml`, "# nothing\n", "no_structure"},
+	} {
+		if s, ok := prrSum(c.path, c.src, 0, 0, 100); !ok || s.eligible || s.reason != c.reason || s.replacementType != "digest" {
+			t.Errorf("%s %q: %+v %v, want %s", c.path, c.src, s, ok, c.reason)
+		}
+	}
+	// a JSON document nested deeper than the parser follows goes to Python
+	if _, ok := prrSum(`C:\p\x.json`, strings.Repeat("[", 500)+strings.Repeat("]", 500), 0, 0, 100); ok {
+		t.Error("deeply nested JSON must be handed off")
+	}
+	// many headings: truncated at 20
+	var md strings.Builder
+	for i := 0; i < 30; i++ {
+		md.WriteString("# H" + strconv.Itoa(i) + "\n")
+	}
+	if s, ok := prrSum(`C:\p\x.md`, md.String(), 0, 0, 100); !ok || !strings.HasSuffix(s.text, "H19\n... (truncated at 20 headings)") {
+		t.Errorf("truncated outline: %+v", s)
+	}
+}
+
+func TestPreReadShadowFirstRead(t *testing.T) {
+	snap, home := ptSandbox(t)
+	var md strings.Builder
+	for i := 0; i < 60; i++ {
+		md.WriteString("## Section " + strconv.Itoa(i) + "\n" + strings.Repeat("some prose to fill the section out ", 8) + "\n\n")
+	}
+	file := filepath.Join(home, "guide.md")
+	write(t, file, md.String())
+	real, _ := ptResolveExisting(file)
+	if out, errs, native := prrRun(t, prrPayload("sesss", "ts1", file, "")); !native || out != "" || errs != "" {
+		t.Fatalf("shadow first read: native=%v out=%q err=%q why=%s", native, out, errs, prrWhy)
+	}
+	row := prrStoreRow(t, snap, "sesss", "SELECT value FROM session_meta WHERE key = ?", "shadow_fr:"+real)
+	if row == nil || !strings.HasPrefix(row[0].(string), `{"ts": `) || !strings.Contains(row[0].(string), `"lang": "markdown", "band": "16-64KB", "ratio": 0.`) ||
+		!strings.HasSuffix(row[0].(string), `, "resolved": 0}`) {
+		t.Fatalf("marker: %v", row)
+	}
+	db, err := pyConnect(filepath.Join(snap, "trends.db"), time.Second, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := db.queryRow("SELECT feature, command_pattern, tier, verified, quality_preserved, detail, session_id FROM compression_events")
+	db.close()
+	if err != nil || ev == nil || ev[0] != "first_read_skeleton" || ev[1] != "markdown" || ev[2] != "opportunity" || ev[3] != int64(0) || ev[4] != int64(1) ||
+		!strings.HasPrefix(ev[5].(string), "shadow size_bytes=") || ev[6] != "sesss" {
+		t.Fatalf("compression event: %v %v", ev, err)
+	}
+	pe, err := os.ReadFile(filepath.Join(snap, "diagnostics", "periphery_exposures.jsonl"))
+	if err != nil || !strings.Contains(string(pe), `"arm":"no_map"`) || !strings.Contains(string(pe), `"language":"markdown","band":"16-64KB"`) {
+		t.Fatalf("periphery control row: %q %v", pe, err)
+	}
+	to := prrStoreRow(t, snap, "sesss", "SELECT tool_use_id, tool_name, tool_type, source_file_path, language, archived_from, truncated, index_truncated FROM tool_outputs")
+	if to == nil || !strings.HasPrefix(to[0].(string), "fr_shadow_") || to[1] != "Read" || to[2] != "read" || to[3] != real || to[4] != "markdown" ||
+		to[5] != "first_read_skeleton" || to[6] != nil || to[7] != int64(0) {
+		t.Fatalf("tool_outputs row: %v", to)
+	}
+	// The decision of the read itself is still a plain first read.
+	data, _ := os.ReadFile(filepath.Join(snap, "read-cache", "decisions", "sesss.jsonl"))
+	if !strings.Contains(string(data), `"reason": "first_read"`) {
+		t.Fatalf("decisions: %s", data)
+	}
+}
+
 func TestPreReadSummaryFallbacks(t *testing.T) {
 	small := strings.Repeat("x = 1\n", 10)
-	if s, ok := prrSummarize(`C:\p\a.py`, small, 0, 0, 20); !ok || s.reason != "below_min_tokens" || s.replacementType != "digest" || s.confidence != 0.18 || s.eligible {
+	if s, ok := prrSum(`C:\p\a.py`, small, 0, 0, 20); !ok || s.reason != "below_min_tokens" || s.replacementType != "digest" || s.confidence != 0.18 || s.eligible {
 		t.Errorf("below_min_tokens: %+v %v", s, ok)
 	}
-	if s, ok := prrSummarize(`C:\p\a.py`, small, 5, 0, 2000); !ok || s.reason != "partial_range_not_supported" || s.confidence != 0.12 {
+	if s, ok := prrSum(`C:\p\a.py`, small, 5, 0, 2000); !ok || s.reason != "partial_range_not_supported" || s.confidence != 0.12 {
 		t.Errorf("partial: %+v %v", s, ok)
 	}
-	if s, ok := prrSummarize(`C:\p\a.ts`, " \n\t", 0, 0, 2000); !ok || s.reason != "empty_file" || s.confidence != 0.05 {
+	if s, ok := prrSum(`C:\p\a.ts`, " \n\t", 0, 0, 2000); !ok || s.reason != "empty_file" || s.confidence != 0.05 {
 		t.Errorf("empty: %+v %v", s, ok)
 	}
 	var src strings.Builder
 	for i := 0; i < 200; i++ {
 		src.WriteString("def f" + strconv.Itoa(i) + "():\n    return " + strconv.Itoa(i) + "\n")
 	}
-	if _, ok := prrSummarize(`C:\p\a.py`, src.String(), 0, 0, 2000); ok {
+	if _, ok := prrSum(`C:\p\a.py`, src.String(), 0, 0, 2000); ok {
 		t.Error("a normal python file needs the parser")
 	}
-	if s, ok := prrSummarize(`C:\p\a.py`, strings.Repeat("def f():\n    return 1\n", 200), 0, 0, 2000); !ok || s.reason != "generated_like" || s.confidence != 0.16 {
+	if s, ok := prrSum(`C:\p\a.py`, strings.Repeat("def f():\n    return 1\n", 200), 0, 0, 2000); !ok || s.reason != "generated_like" || s.confidence != 0.16 {
 		t.Errorf("repetitive python reads as generated: %+v %v", s, ok)
 	}
-	if s, ok := prrSummarize(`C:\p\a.js`, "// Code generated by x. DO NOT EDIT.\n"+strings.Repeat("var a = 1;\n", 300), 0, 0, 2000); !ok || s.reason != "generated_like" || s.confidence != 0.18 {
+	if s, ok := prrSum(`C:\p\a.js`, "// Code generated by x. DO NOT EDIT.\n"+strings.Repeat("var a = 1;\n", 300), 0, 0, 2000); !ok || s.reason != "generated_like" || s.confidence != 0.18 {
 		t.Errorf("generated js: %+v %v", s, ok)
 	}
 	// the digest text and its fingerprint

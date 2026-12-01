@@ -38,7 +38,8 @@ func prrDumpState(t *testing.T, home string) pyObj {
 	for i, f := range list {
 		pair := f.([]any)
 		name := pair[0].(string)
-		if !strings.HasSuffix(name, ".jsonl") || !(strings.Contains(name, "read-cache/decisions/") || strings.HasSuffix(name, "diagnostics/structure_funnel.jsonl")) {
+		if !strings.HasSuffix(name, ".jsonl") || !(strings.Contains(name, "read-cache/decisions/") ||
+			strings.HasSuffix(name, "diagnostics/structure_funnel.jsonl") || strings.HasSuffix(name, "diagnostics/periphery_exposures.jsonl")) {
 			continue
 		}
 		data, err := os.ReadFile(filepath.Join(home, filepath.FromSlash(name)))

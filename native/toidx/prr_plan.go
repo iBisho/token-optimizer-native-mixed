@@ -87,6 +87,8 @@ type prrJob struct {
 	cacheText string
 	cacheHash string
 	exitName  string
+	toolUseID string
+	shadow    *prrShadow
 }
 
 func prrNo(reason string) *prrJob {
@@ -808,11 +810,13 @@ func prrPlanFirst(job *prrJob, mode, language string, saveCtx bool, filePath str
 	e := &prrEntry{mtimeNS: st.ModTime().UnixNano(), sizeBytes: st.Size(), ranges: [][2]int64{{offset, limit}}, tokensEst: tokens,
 		readCount: 1, lastAccess: now, lastToolUseID: toolUseID}
 	size := st.Size()
+	var deltaContent, cachedContent *string // delta_content and entry["cached_content"]
 	if delta && offset == 0 && limit == 0 && ptDeltaEligible(filePath) {
 		fc, fst, ok := ptTextRead(filePath)
 		if !ok {
 			return prrNo("read")
 		}
+		deltaContent = &fc
 		size = fst.Size()
 		tokens = ptTokensFromBytes(fst.Size())
 		e.mtimeNS, e.sizeBytes, e.tokensEst = fst.ModTime().UnixNano(), fst.Size(), tokens
@@ -824,6 +828,7 @@ func prrPlanFirst(job *prrJob, mode, language string, saveCtx bool, filePath str
 			if !ok {
 				return prrNo("redact")
 			}
+			cachedContent = &safe
 			e.contentHash = ptSHA256Hex(safe)
 			job.cacheOp, job.cacheText, job.cacheHash = prrCacheFirstDo, safe, ptSHA256Hex(safe)
 		}
@@ -849,7 +854,17 @@ func prrPlanFirst(job *prrJob, mode, language string, saveCtx bool, filePath str
 			return prrNo("structure_support")
 		}
 		if supported {
-			return prrNo("first_read_structure")
+			// entry.get("cached_content") or delta_content, else the file read afresh
+			var content *string
+			switch {
+			case cachedContent != nil && *cachedContent != "":
+				content = cachedContent
+			case deltaContent != nil && *deltaContent != "":
+				content = deltaContent
+			}
+			if !prrPlanShadow(job, content, filePath, language, size, toolUseID) {
+				return nil
+			}
 		}
 	}
 	job.decName, job.decReason = "allow", "first_read"
@@ -977,11 +992,21 @@ func prrPlanRedundant(job *prrJob, e *prrEntry, mode, language string, saveCtx b
 		if !ok {
 			return prrNo("read")
 		}
-		summary, ok = prrSummarize(filePath, content, offset, limit, tokens)
+		summary, ok = prrSummarize(filePath, content, offset, limit, tokens, int64(len(content)))
 		if !ok {
 			return prrNo("structure_parse")
 		}
 		reason = summary.reason
+		if summary.eligible {
+			switch {
+			case summary.confidence < 0.75:
+				reason = "low_confidence"
+			case saveCtx && pyStrLen(summary.text) > prrStrictCap(summary):
+				reason = "hook_context_cap"
+			default:
+				return prrNo("structure_deny") // the deny, its context and its savings row
+			}
+		}
 	}
 	job.fun.structure(false, reason)
 	// codemap_reread.try_outline can serve an outline for a declined summary.
