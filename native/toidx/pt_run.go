@@ -41,34 +41,23 @@ type ptRun struct {
 // redactStatus is the first credential_patterns._custom_state() call of the
 // process (its status file write).
 func (r *ptRun) redactStatus() {
-	r.statusOnce.Do(func() { writeRedactStatusNoConfig(time.Now()) })
+	r.statusOnce.Do(func() { writeRedactStatus(time.Now()) })
 }
 
-// ptRedactStatusSure: writeRedactStatusNoConfig would write (it is certain
-// of Python's path and content), checked before any native run that redacts.
+// ptRedactStatusSure: writeRedactStatus would write (it is certain of
+// Python's path and content, and of the custom pattern state redaction
+// uses), checked before any native run that redacts.
 func ptRedactStatusSure() bool {
-	if customRedactionInPlay() || strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR")) != "" {
-		return false
-	}
-	home := os.Getenv("HOME")
-	if runtime.GOOS == "windows" {
-		home = os.Getenv("USERPROFILE")
-		if strings.ContainsRune(home, '/') {
-			return false
-		}
-	}
-	return home != "" && isAbsClean(home)
+	_, why := rdCustomLoad()
+	return why == ""
 }
 
 // ptRedactStatusWhy names why ptRedactStatusSure said no.
 func ptRedactStatusWhy() string {
-	switch {
-	case customRedactionInPlay():
-		return "custom_redact"
-	case strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR")) != "":
-		return "claude_config_dir"
+	if _, why := rdCustomLoad(); why != "" {
+		return why
 	}
-	return "redact_status"
+	return rdWhyStatus
 }
 
 func isAbsClean(p string) bool {

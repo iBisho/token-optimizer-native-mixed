@@ -388,7 +388,8 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 			files = append(files, file{name, goldenISORe.ReplaceAllString(string(data), "<iso>")})
 		case ext == ".json" && strings.Contains(filepath.Base(rel), "redact-patterns-status"):
 			data, _ := os.ReadFile(p)
-			text := strings.ReplaceAll(string(data), strings.Trim(pyDumps(home, true, false), `"`), "<home>")
+			// Path.read_text folds the CRLF a Windows text-mode write made.
+			text := strings.ReplaceAll(strings.ReplaceAll(string(data), "\r\n", "\n"), strings.Trim(pyDumps(home, true, false), `"`), "<home>")
 			files = append(files, file{name, goldenISORe.ReplaceAllString(text, "<iso>")})
 		case ext != ".db":
 			st, _ := os.Stat(p)

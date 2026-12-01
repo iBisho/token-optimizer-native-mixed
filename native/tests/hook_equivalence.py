@@ -238,7 +238,8 @@ def posttool_payloads():
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
     ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq) + builtin_payloads(one, seq) \
         + tick_payloads(one, seq) \
-        + first_read_marker_payloads(one, seq)
+        + first_read_marker_payloads(one, seq) \
+        + custom_redaction_payloads(one)
 
 
 def first_read_marker_payloads(one, seq):
@@ -295,6 +296,53 @@ def first_read_marker_payloads(one, seq):
         one("edit with a marker, lang not a str", edit, "fast", seed([("shadow_fr", marker(lang=3))])),
         seq("two edits with a marker (counted once)", [edit, edit], "posttool-native",
             seed([("shadow_fr", marker())])),
+    ]
+
+
+def custom_redaction_payloads(one):
+    """Custom redact patterns (credential_patterns._custom_state): a pattern
+    file with cached probe verdicts loads natively and redacts before the
+    built-ins; the same file without a cached probe is Python's (it probes
+    once); the file named by the settings.json env block; a file holding only
+    a built-in's own regex (a duplicate, nothing to probe)."""
+    import hashlib
+    edited = str(SHARED["edited"])
+    mine = {"patterns": [{"regex": "MYCO-[0-9]{8}", "label": "MyCo [id]"},
+                         {"regex": "(?P<keep>tok=)[A-Z]{10,}", "label": "tok"},
+                         {"regex": "secret-[a-z]{6,}", "ignore_case": True}]}
+    cached = {"1": None, "2": None, "3": None}
+    command = "curl https://example.com/api -d MYCO-12345678 -d tok=ABCDEFGHIJKL"
+    read = {"tool_name": "Read", "session_id": "eq-sess", "tool_use_id": "toolu_r", "tool_input": {"file_path": edited},
+            "tool_response": {"type": "text", "file": {
+                "filePath": edited, "content": "id MYCO-12345678 and SECRET-abcdefg\n" + "y = 2\n" * 2000,
+                "numLines": 2001, "startLine": 1, "totalLines": 2001}}}
+
+    def seed(patterns, verdicts=None, settings=False):
+        def setup(home):
+            tdir = home / ".claude" / "token-optimizer"
+            tdir.mkdir(parents=True, exist_ok=True)
+            text = json.dumps(patterns)
+            target = home / "mine.json" if settings else tdir / "redact-patterns.json"
+            target.write_bytes(text.encode("utf-8"))
+            if settings:
+                (home / ".claude" / "settings.json").write_text(
+                    json.dumps({"env": {"TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE": str(target)}}), encoding="utf-8")
+            if verdicts is not None:
+                digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+                (tdir / "redact-probe-cache.json").write_text(json.dumps(
+                    {digest: {"verdicts": verdicts, "complete": True, "probed_at": "2026-01-01T00:00:00+00:00"}}),
+                    encoding="utf-8")
+        return setup
+
+    return [
+        one("custom patterns in a bash command", bash_payload(command, "{\"ok\": true}"), "posttool-native",
+            seed(mine, cached)),
+        one("custom patterns in a large read", read, "posttool-native", seed(mine, cached)),
+        one("custom patterns from the settings env block", bash_payload(command, "{\"ok\": true}"),
+            "posttool-native", seed(mine, cached, settings=True)),
+        one("custom patterns without a cached probe", bash_payload(command, "{\"ok\": true}"), "fast", seed(mine)),
+        one("custom file holding only a built-in regex", bash_payload(command, "{\"ok\": true}"), "posttool-native",
+            seed({"patterns": ["AKIA[0-9A-Z]{16}"]})),
     ]
 
 

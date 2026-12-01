@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -600,13 +601,29 @@ func TestCustomRedactionInPlay(t *testing.T) {
 	if err := os.Remove(settings); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(claude, "token-optimizer", "redact-patterns.json"), []byte(`{"patterns": []}`), 0o644); err != nil {
+	pf := filepath.Join(claude, "token-optimizer", "redact-patterns.json")
+	if err := os.WriteFile(pf, []byte(`{"patterns": []}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if customRedactionInPlay() {
+		t.Error("default pattern file with an empty list loads natively, got true")
+	}
+	if err := os.WriteFile(pf, []byte(`{"patterns": ["MYCO-[0-9]{8}"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if !customRedactionInPlay() {
-		t.Error("default pattern file exists, got false")
+		t.Error("a pattern whose probe verdicts are not cached yet must hand off, got false")
 	}
-	other := t.TempDir()
+	if err := os.WriteFile(pf, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !customRedactionInPlay() {
+		t.Error("a pattern file without a patterns list is a failed load, got false")
+	}
+	other, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	rdIsolateHome(t)
 	if err := os.MkdirAll(filepath.Join(other, "token-optimizer"), 0o755); err != nil {
 		t.Fatal(err)
@@ -616,15 +633,15 @@ func TestCustomRedactionInPlay(t *testing.T) {
 	}
 	t.Setenv("CLAUDE_CONFIG_DIR", other)
 	if !customRedactionInPlay() {
-		t.Error("CLAUDE_CONFIG_DIR pattern file exists, got false")
+		t.Error("CLAUDE_CONFIG_DIR pattern file exists and is broken, got false")
 	}
 }
 
 func TestWriteRedactStatusNoConfig(t *testing.T) {
 	home := rdIsolateHome(t)
 	now := time.Date(2026, 11, 29, 10, 20, 30, 123456789, time.UTC)
-	if !writeRedactStatusNoConfig(now) {
-		t.Fatal("writeRedactStatusNoConfig = false")
+	if !writeRedactStatus(now) {
+		t.Fatal("writeRedactStatus = false")
 	}
 	dir := filepath.Join(home, ".claude", "token-optimizer")
 	got, err := os.ReadFile(filepath.Join(dir, "redact-patterns-status.json"))
@@ -635,6 +652,9 @@ func TestWriteRedactStatusNoConfig(t *testing.T) {
 	want := "{\n  \"source\": \"" + src + "\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n" +
 		"  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n" +
 		"  \"errors\": [],\n  \"updated_at\": \"2026-11-29T10:20:30.123456+00:00\"\n}"
+	if runtime.GOOS == "windows" {
+		want = strings.ReplaceAll(want, "\n", "\r\n") // Path.write_text is text mode
+	}
 	if string(got) != want {
 		t.Errorf("status file\n got %q\nwant %q", got, want)
 	}
@@ -648,8 +668,20 @@ func TestWriteRedactStatusNoConfig(t *testing.T) {
 	if got := rdPyJSONString("\xc3\xa9\xf0\x9f\x98\x80\"\\\n\x01\x7f/"); got != wantJSON {
 		t.Errorf("json.dumps = %s", got)
 	}
-	t.Setenv("CLAUDE_CONFIG_DIR", home)
-	if writeRedactStatusNoConfig(now) {
-		t.Error("CLAUDE_CONFIG_DIR set: want false")
+	// CLAUDE_CONFIG_DIR: the status file goes to <dir>/token-optimizer.
+	cfg, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CLAUDE_CONFIG_DIR", cfg)
+	if !writeRedactStatus(now) {
+		t.Fatal("CLAUDE_CONFIG_DIR set to a plain directory: writeRedactStatus = false")
+	}
+	if _, err := os.Stat(filepath.Join(cfg, "token-optimizer", "redact-patterns-status.json")); err != nil {
+		t.Errorf("status file under CLAUDE_CONFIG_DIR: %v", err)
+	}
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(cfg, "missing"))
+	if writeRedactStatus(now) {
+		t.Error("CLAUDE_CONFIG_DIR naming a missing directory: Python warns on stderr, want false")
 	}
 }

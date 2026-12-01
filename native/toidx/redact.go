@@ -24,14 +24,15 @@ package main
 // U+0130 (str.lower() turns it into two characters, which changes Python's
 // anchor gates and switches _redact_assignments to its regex path), any
 // character pyUnicodeRisky flags (Unicode-version-dependent \w / \b / \d /
-// isalpha classification), or an internal error. It does not consult custom
-// patterns: callers hand off whenever customRedactionInPlay() is true.
+// isalpha classification), a custom pattern state this port cannot load
+// exactly (redact_custom.go: callers also hand off when
+// customRedactionInPlay() is true), or an internal error. Custom patterns it
+// does load run first, on the text between existing placeholders, as in
+// _redact_custom.
 
 import (
 	"fmt"
 	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -303,14 +304,70 @@ func rdSentinelNonce(text string) string {
 	}
 }
 
+var errRdCustomUnsure = fmt.Errorf("custom redaction state not loaded exactly")
+
+// redactCustom is _redact_custom: every custom pattern in turn, each applied to
+// the segments between the placeholders already in the text.
+func (e *rdEngine) redactCustom(rs []rune, pats []rdPattern) ([]rune, error) {
+	for i := range pats {
+		p := &pats[i]
+		if !rdHasPlaceholder(rs) {
+			out, err := rdSubWithPlaceholder(p, rs)
+			if err != nil {
+				return nil, err
+			}
+			rs = out
+			continue
+		}
+		ms, err := pyreFindAllRunes(e.placeholder, rs)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]rune, 0, len(rs)+64)
+		last := 0
+		for _, m := range ms {
+			seg, err := rdSubWithPlaceholder(p, rs[last:m.Index])
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, seg...)
+			out = append(out, rs[m.Index:m.Index+m.Length]...)
+			last = m.Index + m.Length
+		}
+		seg, err := rdSubWithPlaceholder(p, rs[last:])
+		if err != nil {
+			return nil, err
+		}
+		rs = append(out, seg...)
+	}
+	return rs, nil
+}
+
+// rdHasPlaceholder reports whether "[CREDENTIAL REDACTED:" occurs in rs.
+func rdHasPlaceholder(rs []rune) bool {
+	return rdFind(rs, "[CREDENTIAL REDACTED:", 0) >= 0
+}
+
 func (e *rdEngine) redact(text string, command bool) (string, error) {
+	custom, why := rdCustomCached()
+	if why != "" {
+		return "", errRdCustomUnsure
+	}
 	cur := &rdText{s: text}
+	if len(custom.patterns) > 0 {
+		rs, err := e.redactCustom(cur.runes(), custom.patterns)
+		if err != nil {
+			return "", err
+		}
+		cur.set(rs)
+		text = cur.str()
+	}
 	sentinel := "\x00\x01REDACTED" + rdSentinelNonce(text) + "\x00\x01"
 	var placeholders []string
 	var ferr error
 	if strings.Contains(text, "[CREDENTIAL REDACTED:") {
 		rs, err := pyreSubRunes(e.placeholder, cur.runes(), func(m *regexp2.Match) string {
-			ph, err := e.cleanInterior(m.String())
+			ph, err := e.cleanInterior(m.String(), custom.patterns)
 			if err != nil && ferr == nil {
 				ferr = err
 			}
@@ -396,13 +453,20 @@ func rdContainsAny(s string, subs []string) bool {
 	return false
 }
 
-// cleanInterior is redact_credentials._clean_interior.
-func (e *rdEngine) cleanInterior(ph string) (string, error) {
+// cleanInterior is redact_credentials._clean_interior; every pattern runs, the
+// custom ones first (ordered = custom + built-ins).
+func (e *rdEngine) cleanInterior(ph string, custom []rdPattern) (string, error) {
 	interior := ph[len(rdPlaceholderOpen) : len(ph)-1]
 	if rdMayContainCredentials(interior) {
 		rs := []rune(interior)
+		ordered := make([]*rdPattern, 0, len(custom)+len(e.pats))
+		for i := range custom {
+			ordered = append(ordered, &custom[i])
+		}
 		for i := range e.pats {
-			p := &e.pats[i]
+			ordered = append(ordered, &e.pats[i])
+		}
+		for _, p := range ordered {
 			label := p.label
 			out, err := pyreSubRunes(p.re, rs, func(m *regexp2.Match) string {
 				if m.Length == 0 {
@@ -642,158 +706,21 @@ func rdEndsWithQualifier(low []rune) bool {
 
 const rdCustomEnv = "TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE"
 
-// customRedactionInPlay reports whether credential_patterns could load any
-// custom pattern state (a configured file, a broken configuration, or the
-// default redact-patterns.json): TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE in the
-// environment, the settings.json "env" block naming it, or anything at
-// <claude home>/token-optimizer/redact-patterns.json. Conservative: every
-// home Python might resolve is checked, and any doubt answers true.
+// customRedactionInPlay reports whether credential_patterns would load custom
+// pattern state this port cannot reproduce exactly (see redact_custom.go: a
+// failed or rejected load, a file whose probe verdicts are not cached yet, a
+// regex it cannot prove equivalent, ...). Callers hand off when it is true. A
+// configuration it does load (no custom file, an empty list, or patterns that
+// compile exactly) is answered natively and reports false.
 func customRedactionInPlay() bool {
-	if strings.TrimSpace(os.Getenv(rdCustomEnv)) != "" {
-		return true
-	}
-	dirs, sure := rdClaudeHomeCandidates()
-	if !sure {
-		return true
-	}
-	for _, d := range dirs {
-		if rdSettingsMayName(filepath.Join(d, "settings.json")) {
-			return true
-		}
-		if rdPathMayExist(filepath.Join(d, "token-optimizer", "redact-patterns.json")) {
-			return true
-		}
-	}
-	return false
+	_, why := rdCustomLoad()
+	return why == rdWhyCustom
 }
 
-// rdClaudeHomeCandidates lists every directory runtime_env.claude_home()
-// could return (CLAUDE_CONFIG_DIR, then <home>/.claude for each home
-// Path.home() or _safe_home() might pick).
-func rdClaudeHomeCandidates() ([]string, bool) {
-	var homes []string
-	addHome := func(h string) {
-		if h != "" {
-			homes = append(homes, h)
-		}
-	}
-	if runtime.GOOS == "windows" {
-		if v, ok := os.LookupEnv("USERPROFILE"); ok {
-			if v == "" {
-				v = "."
-			}
-			addHome(v)
-		}
-		addHome(os.Getenv("HOMEDRIVE") + os.Getenv("HOMEPATH"))
-		addHome(os.Getenv("HOME"))
-	} else {
-		v, ok := os.LookupEnv("HOME")
-		if !ok {
-			return nil, false // Python would ask pwd; not followed here
-		}
-		if v == "" {
-			v = "/"
-		}
-		addHome(v)
-		addHome(os.Getenv("USERPROFILE"))
-	}
-	addHome(os.Getenv("TEMP"))
-	addHome(os.Getenv("TMP"))
-	if len(homes) == 0 {
-		homes = append(homes, "/tmp")
-	}
-	var dirs []string
-	raw := os.Getenv("CLAUDE_CONFIG_DIR")
-	for _, r := range raw {
-		if r >= 0x1C && r <= 0x1F {
-			return nil, false // Python strips these, Go's TrimSpace does not
-		}
-	}
-	if cfg := strings.TrimSpace(raw); cfg != "" {
-		if strings.HasPrefix(cfg, "~") {
-			rest := cfg[1:]
-			if rest != "" && rest[0] != '/' && rest[0] != '\\' {
-				return nil, false // ~user
-			}
-			for _, h := range homes {
-				dirs = append(dirs, h+rest)
-			}
-		} else {
-			dirs = append(dirs, cfg)
-		}
-	}
-	for _, h := range homes {
-		dirs = append(dirs, filepath.Join(h, ".claude"))
-	}
-	return dirs, true
-}
-
-// rdSettingsMayName: settings_env_value could return a non-empty value for
-// TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE from this file.
-func rdSettingsMayName(p string) bool {
-	st, err := os.Stat(p)
-	if err != nil {
-		return !os.IsNotExist(err)
-	}
-	if !st.Mode().IsRegular() || st.Size() > 1_048_576 {
-		return false // Python reads only a regular file up to 1 MB
-	}
-	data, err := os.ReadFile(p)
-	if err != nil {
-		return true
-	}
-	s := string(data)
-	return strings.Contains(s, rdCustomEnv) || strings.Contains(s, `\u`)
-}
-
+// rdPathMayExist: something (even an unreadable entry) may be at p.
 func rdPathMayExist(p string) bool {
 	_, err := os.Lstat(p)
 	return err == nil || !os.IsNotExist(err)
-}
-
-// writeRedactStatusNoConfig mirrors the one side effect of the first
-// credential_patterns._custom_state() call in a process when no custom
-// pattern file is configured: _persist_custom_status writes
-// <claude home>/token-optimizer/redact-patterns-status.json (source = the
-// default pattern path, active, nothing loaded). It returns false, writing
-// nothing, when it cannot be sure of the exact path and content Python would
-// produce (custom state in play, CLAUDE_CONFIG_DIR set, an unusual home);
-// write errors are swallowed as in Python.
-func writeRedactStatusNoConfig(now time.Time) bool {
-	if customRedactionInPlay() || strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR")) != "" {
-		return false
-	}
-	var home string
-	if runtime.GOOS == "windows" {
-		home = os.Getenv("USERPROFILE")
-		if strings.ContainsRune(home, '/') {
-			return false
-		}
-	} else {
-		home = os.Getenv("HOME")
-	}
-	if home == "" || !filepath.IsAbs(home) || filepath.Clean(home) != home {
-		return false
-	}
-	dir := filepath.Join(home, ".claude", "token-optimizer")
-	src := filepath.Join(dir, "redact-patterns.json")
-	var b strings.Builder
-	b.WriteString("{\n  \"source\": ")
-	b.WriteString(rdPyJSONString(src))
-	b.WriteString(",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n")
-	b.WriteString("  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n")
-	b.WriteString("  \"errors\": [],\n  \"updated_at\": ")
-	b.WriteString(rdPyJSONString(rdPyISOUTC(now)))
-	b.WriteString("\n}")
-	if err := os.MkdirAll(dir, 0o777); err != nil {
-		return true
-	}
-	tmp := filepath.Join(dir, "redact-patterns-status.json.tmp")
-	if err := os.WriteFile(tmp, []byte(b.String()), 0o666); err != nil {
-		return true
-	}
-	_ = os.Rename(tmp, filepath.Join(dir, "redact-patterns-status.json"))
-	return true
 }
 
 // rdPyISOUTC is datetime.now(timezone.utc).isoformat().
