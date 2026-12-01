@@ -207,15 +207,15 @@ decision needs a payload read to EOF that is valid UTF-8 and that
 `encoding/json` accepts as an object (last duplicate key wins, as in
 `json.loads`). Pins: the no-op step needs the runner, `hook_fastpath.py` and
 `hook_io.py` as pinned in `postToolPins`; the native runner needs every
-Python module it mirrors (25 files, `postToolNativePins`, one git blob id per
-module). A change to any of them makes toidx hand off until the port is
+Python module it mirrors (`postToolNativePins`, one git blob id per module,
+the quality-tick modules included). A change to any of them makes toidx hand off until the port is
 checked and the pin updated (`TestPostToolPins` / `TestPostToolNativePins`
 fail meanwhile). `TOKEN_OPTIMIZER_NATIVE_POSTTOOL=0` turns both steps off;
 `TOKEN_OPTIMIZER_NATIVE_POSTTOOL_FULL=0` keeps only the no-op step. Each
 hand-off of a PostToolUse call to Python appends one `HH:MM:SS reason` line
 to `~/.cache/token-optimizer/native-hook/posttool-handoffs-YYYY-MM-DD.log`
 (reason codes in `pt_handoff.go` and its callers, e.g. `quality_due`,
-`pins`, `bash_pipe_in_token`; 30 days kept; best effort, never blocks). If the
+`pins`, `bash_holdout`; 30 days kept; best effort, never blocks). If the
 child cannot be started after stdin was read, toidx exits 75 and the
 launcher's own path then sees an empty payload (a no-op). Known
 differences: timestamps and random ids differ by nature; a file row that

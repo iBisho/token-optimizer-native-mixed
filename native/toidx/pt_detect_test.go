@@ -29,9 +29,54 @@ func TestPtDetectPattern(t *testing.T) {
 			t.Errorf("%q: got %q %v, want %q", cmd, got, ok, want)
 		}
 	}
-	for _, cmd := range []string{"find . -type f |& head -5", "find . -type f|head -5", "find . -name 'a|b'"} {
-		if _, ok := ptDetectPattern(cmd); ok {
-			t.Errorf("%q: the punctuation re-tokenizing must hand off", cmd)
+	// A `|` without spaces or as `|&` is a pipe (shlex punctuation re-tokenizing);
+	// a quoted one stays inside its token.
+	punct := map[string]string{
+		"find . -type f |& head -5": "find", "find . -type f|head -5": "find", `rg "foo|bar" src`: "search_results",
+		"git log -60|head -5": "git_log", "grep 'a\\|b' f | head": "search_results", "find . -name 'a|b'": "find",
+		"ls|head": "ls", `echo "a|b" #c|d`: "",
+	}
+	for cmd, want := range punct {
+		got, ok := ptDetectPattern(cmd)
+		if !ok || got != want {
+			t.Errorf("%q: got %q %v, want %q", cmd, got, ok, want)
+		}
+	}
+}
+
+func TestPtShlexPunct(t *testing.T) {
+	cases := map[string][]string{
+		`rg "foo|bar" src`:     {"rg", "foo|bar", "src"},
+		"ls|head -5":           {"ls", "|", "head", "-5"},
+		"a||b":                 {"a", "||", "b"},
+		"a |& b":               {"a", "|&", "b"},
+		"echo foo#bar baz":     {"echo", "foo"},
+		"echo 'x' | wc":        {"echo", "x", "|", "wc"},
+		"x;y":                  {"x", ";", "y"},
+		"a>b":                  {"a", ">", "b"},
+		`a\ b|c`:               {"a b", "|", "c"},
+		"''":                   {""},
+		"  # just a comment":   nil,
+		`echo "q\"x|y" | cat`:  {"echo", `q"x|y`, "|", "cat"},
+		`cmd "a"'b'|d`:         {"cmd", "ab", "|", "d"},
+		"find . -type f|head ": {"find", ".", "-type", "f", "|", "head"},
+	}
+	for in, want := range cases {
+		got, err := ptShlexPunct(in)
+		if err != nil || len(got) != len(want) {
+			t.Errorf("%q: %q %v, want %q", in, got, err, want)
+			continue
+		}
+		for i := range got {
+			if got[i] != want[i] {
+				t.Errorf("%q: %q, want %q", in, got, want)
+				break
+			}
+		}
+	}
+	for _, bad := range []string{`echo "open`, `echo 'open`, `echo \`} {
+		if _, err := ptShlexPunct(bad); err == nil {
+			t.Errorf("%q: want a ValueError", bad)
 		}
 	}
 }

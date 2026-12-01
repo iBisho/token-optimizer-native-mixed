@@ -76,9 +76,49 @@ func ptDetectPattern(command string) (string, bool) {
 	if err != nil {
 		return "", true
 	}
+	if len(toks) == 0 {
+		return "", true
+	}
+	hasPipe, hasPipeAmp, inToken := false, false, false
+	for _, t := range toks {
+		switch {
+		case t == "|":
+			hasPipe = true
+		case t == "|&":
+			hasPipeAmp = true
+		case strings.Contains(t, "|"):
+			inToken = true
+		}
+	}
+	if hasPipeAmp || (!hasPipe && inToken) {
+		// `|&` is a pipe too, and `f|sed` is one when written without spaces:
+		// re-tokenize with punctuation split off (quoted `|` stays inside its
+		// token).
+		punct, err := ptShlexPunct(command)
+		if err != nil {
+			return "", true // ValueError: None
+		}
+		pipes := false
+		for _, t := range punct {
+			if t == "|" || t == "|&" {
+				pipes = true
+			}
+		}
+		if pipes {
+			for i, t := range punct {
+				if t == "|&" {
+					punct[i] = "|"
+				}
+			}
+			toks = punct
+		}
+	}
 	return ptDetectTokens(toks)
 }
 
+// ptDetectTokens is the rest of _detect_pattern for tokens (a pipeline's
+// stages come here without the re-tokenizing: Python re-quotes a stage with
+// shlex.quote first, so a `|` left inside a token is quoted and never splits).
 func ptDetectTokens(tokens []string) (string, bool) {
 	if len(tokens) == 0 {
 		return "", true
@@ -88,11 +128,9 @@ func ptDetectTokens(tokens []string) (string, bool) {
 		if t == "|" {
 			hasPipe = true
 		}
-	}
-	for _, t := range tokens {
-		if t == "|&" || (!hasPipe && strings.Contains(t, "|")) {
+		if t == "|&" {
 			ptHandOff("bash_pipe_in_token")
-			return "", false // shlex punctuation re-tokenizing: not ported
+			return "", false // a quoted `|&` word in a stage: Python's re-tokenizing reads it as a pipe
 		}
 	}
 	if hasPipe {

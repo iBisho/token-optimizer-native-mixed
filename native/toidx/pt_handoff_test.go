@@ -11,12 +11,10 @@ import (
 
 func TestPtHandOffReasons(t *testing.T) {
 	ptSandbox(t)
-	big := strings.Repeat("src/a.py:1:x = compute(y)\n", 40)
 	cases := []struct {
 		payload, env, want string
 	}{
 		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"ls"},"tool_response":{"stdout":"a"}}`, "TOKEN_OPTIMIZER_HOLDOUT", "bash_holdout"},
-		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"rg \"a|b\" src"},"tool_response":{"stdout":"` + strings.ReplaceAll(big, "\n", `\n`) + `"}}`, "", "bash_pipe_in_token"},
 		{`{"tool_name":"Bash","session_id":"s1","tool_input":{"command":"python measure.py expand x"},"tool_response":{"stdout":"a"}}`, "", "expand_recovery"},
 		{`{"tool_name":"mcp__a__b","session_id":"s1","tool_response":"` + strings.Repeat("y", 5000) + `"}`, "MAX_MCP_OUTPUT_TOKENS", "mcp_cap"},
 		{`{"tool_name":5}`, "", "payload"},
