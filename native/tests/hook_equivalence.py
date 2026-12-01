@@ -276,7 +276,9 @@ def first_read_marker_payloads(one, seq):
         return setup
 
     def marker(**fields):
-        return json.dumps(dict({"ts": 1764577000.123456, "lang": "python", "band": "16-64KB", "ratio": 0.5,
+        # ts is older than FX_REL_WINDOW on purpose: fx_rel_times turns any REAL
+        # literal inside the window into <now-N> (and the replay would rewrite it).
+        return json.dumps(dict({"ts": 1500000000.123456, "lang": "python", "band": "16-64KB", "ratio": 0.5,
                                 "resolved": 0}, **fields))
 
     edit = {"tool_name": "Edit", "session_id": "eq-sess", "tool_use_id": "toolu_fr",
