@@ -100,3 +100,22 @@ jobs:
         with:
           name: toidx-${{ runner.os }}
           path: native/toidx/dist/${{ matrix.out }}
+      # PreToolUse:Read answered natively (prr_*.go): the same three steps as PostToolUse.
+      - name: PreToolUse:Read matches run.py
+        if: runner.os == 'Windows'
+        run: cd ../.. && python native/tests/hook_equivalence_pre_read.py native/toidx/dist/toidx.exe
+      - name: PreToolUse:Read golden fixtures, record
+        if: runner.os == 'Windows'
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_pre_read.py --record "$RUNNER_TEMP/pre-read-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: pre-read-fixtures
+          path: ${{ runner.temp }}/pre-read-fixtures
+      - name: PreToolUse:Read golden fixtures are up to date
+        if: runner.os == 'Windows' && hashFiles('native/toidx/testdata/pre-read/*.json') != ''
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_pre_read.py --check native/toidx/testdata/pre-read "$RUNNER_TEMP/pre-read-fixtures"

@@ -40,14 +40,14 @@ const (
 // prrEntry is a file_reads row as read_cache holds it.
 type prrEntry struct {
 	mtimeNS, sizeBytes, tokensEst, readCount int64
-	ranges                                    [][2]int64
-	contentHash                               any // nil or string
-	lastAccess                                float64
-	fingerprint, replType, structReason       string
-	repeat                                    int64
-	structConf                                float64
-	lastToolUseID                             string
-	deltaDebit                                int64
+	ranges                                   [][2]int64
+	contentHash                              any // nil or string
+	lastAccess                               float64
+	fingerprint, replType, structReason      string
+	repeat                                   int64
+	structConf                               float64
+	lastToolUseID                            string
+	deltaDebit                               int64
 }
 
 // prrCacheOp is what the changed-file branch does with cached_content.
