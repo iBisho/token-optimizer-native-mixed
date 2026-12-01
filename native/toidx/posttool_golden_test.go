@@ -37,6 +37,7 @@ var (
 	goldenTripRe     = regexp.MustCompile(`"_cached_ts": [0-9.eE+-]+`)
 	goldenCapMsRe    = regexp.MustCompile(`"progressive_capture_ms": [0-9]+`)
 	goldenEpochRe    = regexp.MustCompile(`"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+`)
+	goldenAnyEpochRe = regexp.MustCompile(`\b\d{10}\.\d+`)
 	goldenInodeRe    = regexp.MustCompile(`"inode": [0-9]+`)
 	goldenISOSpaceRe = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
@@ -340,7 +341,9 @@ func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 func goldenClocks(text string) string {
 	text = goldenInodeRe.ReplaceAllString(text, `"inode": 0`)
 	text = goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)
-	return goldenEpochRe.ReplaceAllString(text, `"$1": 0`)
+	text = goldenEpochRe.ReplaceAllString(text, `"$1": 0`)
+	// any other repr(time.time()) (_warn_last_epoch, the cache's own stamps): its length varies
+	return goldenAnyEpochRe.ReplaceAllString(text, "0.0")
 }
 
 // goldenDumpState is hook_equivalence.dump_state(home) before path masking.
@@ -685,6 +688,11 @@ func TestPostToolGolden(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			// The quality tick resolves measure.py under the plugin root (self-heal,
+			// daemon pulse); only its path matters, never its contents.
+			if err := os.WriteFile(filepath.Join(plugin, "skills", "token-optimizer", "scripts", "measure.py"), nil, 0o666); err != nil {
+				t.Fatal(err)
+			}
 			roots := []goldenRoot{{"home", home}, {"work", work}, {"plugin", plugin}}
 			if wf, ok := pyObjGet(workDef, "files"); ok {
 				mt, _ := pyObjGet(workDef, "mtime_ns")
@@ -726,6 +734,7 @@ func TestPostToolGolden(t *testing.T) {
 					taken = "posttool-native"
 				default:
 					taken = "fast"
+					t.Logf("call %d handed off: %s", i+1, ptHandOffReason("(no reason noted)"))
 				}
 				last := i == len(payloads.([]any))-1
 				if taken == "fast" {

@@ -1138,7 +1138,9 @@ def dump_state(home):
             # the transcript's st_ino differs per home
             text = re.sub(r'"inode": \d+', '"inode": 0', text)
             text = re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0', text)
-            return re.sub(r'"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+', r'"\1": 0', text)
+            text = re.sub(r'"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+', r'"\1": 0', text)
+            # any other repr(time.time()) (_warn_last_epoch, the cache's own stamps): its length varies
+            return re.sub(r'\b\d{10}\.\d+', "0.0", text)
 
         if p.suffix in (".lease", ".qlease"):
             state["files"].append((name, "<lease>"))  # holds a pid and a deadline
