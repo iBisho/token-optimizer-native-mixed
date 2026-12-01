@@ -237,7 +237,65 @@ def posttool_payloads():
         one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
     ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq) + builtin_payloads(one, seq) \
-        + tick_payloads(one, seq)
+        + tick_payloads(one, seq) \
+        + first_read_marker_payloads(one, seq)
+
+
+def first_read_marker_payloads(one, seq):
+    """Edits of a file with a shadow_fr:/active_fr: first-read marker
+    (read_cache._resolve_first_read_shadow_on_edit): the first_read_edit_followup
+    event, the resolved marker, a corrupt marker cleared, and the markers whose
+    outcome the native path leaves to Python."""
+    import sqlite3
+    edited = SHARED["edited"].resolve()
+
+    def seed(markers, row=False):
+        def setup(home):
+            store = home / "snap" / "session-store"
+            store.mkdir(parents=True, exist_ok=True)
+            conn = sqlite3.connect(store / "eq-sess.db")
+            conn.executescript(
+                "CREATE TABLE file_reads (file_path TEXT PRIMARY KEY, mtime_ns INTEGER NOT NULL,"
+                " size_bytes INTEGER NOT NULL, ranges_seen TEXT NOT NULL DEFAULT '[]',"
+                " tokens_est INTEGER NOT NULL DEFAULT 0, read_count INTEGER NOT NULL DEFAULT 1, content_hash TEXT,"
+                " last_access REAL NOT NULL, last_replacement_fingerprint TEXT DEFAULT '',"
+                " last_replacement_type TEXT DEFAULT '', repeat_replacement_count INTEGER DEFAULT 0,"
+                " last_structure_reason TEXT DEFAULT '', last_structure_confidence REAL DEFAULT 0.0,"
+                " last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0);"
+                "CREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL,"
+                " content_hash TEXT NOT NULL, cached_at REAL NOT NULL);"
+                "CREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);")
+            if row:
+                conn.execute("INSERT INTO file_reads VALUES (?, 1, 10, '[[1, 5]]', 3, 2, 'oldhash', 1.5, 'fp', 'outline',"
+                             " 2, 'reason', 0.7, 'toolu_prev', 40)", (str(edited),))
+            for kind, value in markers:
+                conn.execute("INSERT INTO session_meta VALUES (?, ?)", (f"{kind}:{edited}", value))
+            conn.commit()
+            conn.close()
+        return setup
+
+    def marker(**fields):
+        return json.dumps(dict({"ts": 1764577000.123456, "lang": "python", "band": "16-64KB", "ratio": 0.5,
+                                "resolved": 0}, **fields))
+
+    edit = {"tool_name": "Edit", "session_id": "eq-sess", "tool_use_id": "toolu_fr",
+            "tool_input": {"file_path": str(edited), "old_string": "a", "new_string": "b"},
+            "tool_response": {"filePath": str(edited), "structuredPatch": []}}
+    return [
+        one("edit with a shadow first-read marker", edit, "posttool-native", seed([("shadow_fr", marker())])),
+        one("edit with an active first-read marker", edit, "posttool-native",
+            seed([("active_fr", marker(lang="go", band="64KB+"))])),
+        one("edit with both markers and a read-cache row", edit, "posttool-native",
+            seed([("shadow_fr", marker()), ("active_fr", marker(band=None))], row=True)),
+        one("edit with a marker without lang or band", edit, "posttool-native",
+            seed([("shadow_fr", json.dumps({"ts": 1.5, "resolved": 0}))])),
+        one("edit with a resolved marker", edit, "posttool-native", seed([("shadow_fr", marker(resolved=1))])),
+        one("edit with a corrupt marker", edit, "posttool-native", seed([("shadow_fr", "{broken")])),
+        one("edit with a marker that is not a dict", edit, "posttool-native", seed([("shadow_fr", "[1, 2]")])),
+        one("edit with a marker, lang not a str", edit, "fast", seed([("shadow_fr", marker(lang=3))])),
+        seq("two edits with a marker (counted once)", [edit, edit], "posttool-native",
+            seed([("shadow_fr", marker())])),
+    ]
 
 
 def tick_payloads(one, seq):

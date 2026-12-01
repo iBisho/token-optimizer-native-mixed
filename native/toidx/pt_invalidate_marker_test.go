@@ -37,8 +37,8 @@ func TestPtPlanMarker(t *testing.T) {
 		{"empty band", `{"lang": "python", "band": ""}`, ptMarkerResolve, "python", `{"lang": "python", "band": "", "resolved": 1}`, true},
 		{"no lang", `{"band": "b"}`, ptMarkerResolve, "go|b", `{"band": "b", "resolved": 1}`, true},
 		{"falsy lang", `{"lang": 0, "band": "b"}`, ptMarkerResolve, "go|b", `{"lang": 0, "band": "b", "resolved": 1}`, true},
-		{"unicode", `{"lang": "pyé", "n": [1, 2.0, true, null], "resolved": false}`,
-			ptMarkerResolve, "pyé", `{"lang": "pyé", "n": [1, 2.0, true, null], "resolved": 1}`, true},
+		{"unicode", `{"lang": "py` + "\xc3\xa9" + `", "n": [1, 2.0, true, null], "resolved": false}`,
+			ptMarkerResolve, "py\xc3\xa9", `{"lang": "py` + `\` + `u00e9", "n": [1, 2.0, true, null], "resolved": 1}`, true}, // ensure_ascii escapes the value
 		{"duplicate keys", `{"lang": "a", "resolved": 0, "lang": "b"}`, ptMarkerResolve, "b", `{"lang": "b", "resolved": 1}`, true},
 		{"truthy non-str lang", `{"lang": 3}`, ptMarkerNothing, "", "", false},
 		{"truthy non-str band", `{"lang": "x", "band": ["a"]}`, ptMarkerNothing, "", "", false},
