@@ -119,7 +119,7 @@ func (j *prrJob) runStore(stdout io.Writer) {
 		if j.shadow != nil {
 			j.shadow.run(j, s, db)
 		}
-	case prrOpChanged:
+	case prrOpChanged, prrOpDelta:
 		switch j.cacheOp {
 		case prrCacheAfter:
 			j.entry.contentHash = j.cacheHash
@@ -151,6 +151,10 @@ func (j *prrJob) runStore(stdout io.Writer) {
 		j.fun.eventWritten = j.savings.write(j.snap)
 	case prrOpBlock:
 		j.savings.write(j.snap)
+		_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
+	case prrOpDelta:
+		j.savings.write(j.snap)
+		ptLogCompressionEvent(j.snap, *j.comp)
 		_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
 	}
 }

@@ -38,6 +38,7 @@ const (
 	prrOpNonblocking                // unchanged re-read Python lets through
 	prrOpStructureDeny              // unchanged re-read answered with its structure map
 	prrOpBlock                      // unchanged re-read blocked (mode=block)
+	prrOpDelta                      // changed file answered with its diff
 )
 
 // prrEntry is a file_reads row as read_cache holds it.
@@ -93,6 +94,7 @@ type prrJob struct {
 	toolUseID string
 	shadow    *prrShadow
 	savings   *prrSavings // the measured removal this deny logs
+	comp      *ptCompressionEvent
 }
 
 // prrDenyJSON is _emit_pretool_response("deny", reason, context).
@@ -932,15 +934,22 @@ func prrPlanChanged(job *prrJob, view *prrView, e *prrEntry, mode, language stri
 			return prrNo("redact")
 		}
 		if newHash := ptSHA256Hex(safe); newHash != oldHash {
-			if safe == fc && !strings.Contains(oldContent, "[CREDENTIAL REDACTED:") {
-				return prrNo("delta") // compute_delta and maybe the deny
-			}
 			if len(safe) <= ptMaxContentCacheBytes {
 				job.cacheOp, job.cacheText, job.cacheHash = prrCacheAfter, safe, newHash
-				cacheAfter = true
 			} else {
 				job.cacheOp = prrCacheClear
-				cacheAfter = true
+			}
+			cacheAfter = true
+			// A redacted snapshot cannot safely describe a raw file change.
+			if safe == fc && !strings.Contains(oldContent, "[CREDENTIAL REDACTED:") {
+				name := prrBaseName(filePath)
+				if d := prrComputeDelta(oldContent, safe, name); d != nil {
+					oldTokens, deltaTokens := ptEstimateTokens(fc), ptEstimateTokens(d.text)
+					// a diff no smaller than the file would cost more than a full re-read
+					if deltaTokens < oldTokens && len(d.text) < len(fc) {
+						return prrPlanDeltaServe(job, e, d, mode, language, saveCtx, filePath, offset, limit, cur, newHash, name, oldTokens, deltaTokens, now)
+					}
+				}
 			}
 		}
 	}
@@ -1002,6 +1011,41 @@ func prrPlanChanged(job *prrJob, view *prrView, e *prrEntry, mode, language stri
 	job.entry = e
 	job.decName, job.decReason = "allow", reason
 	job.decision = prrDecisionExtra(mode, language, false, reason, offset, limit, nil, e.tokensEst, 0, 0, nil, 0, saveCtx, nil)
+	return job
+}
+
+// prrPlanDeltaServe is delta_serve.serve_delta: the changed file is answered
+// with its compact diff; the row keeps its ranges and token estimate and is
+// marked delta_served so the next read reaches the host.
+func prrPlanDeltaServe(job *prrJob, e *prrEntry, d *prrDeltaResult, mode, language string, saveCtx bool, filePath string, offset, limit int64,
+	cur os.FileInfo, newHash, name string, oldTokens, deltaTokens int64, now float64) *prrJob {
+	if !ptCompressionLogSure() {
+		return prrNo("redact")
+	}
+	net := max(0, oldTokens-deltaTokens)
+	e.mtimeNS, e.sizeBytes = cur.ModTime().UnixNano(), cur.Size()
+	e.contentHash = newHash
+	e.deltaDebit = net
+	e.readCount++
+	e.lastAccess = now
+	e.resetReplacement()
+	e.replType = "delta_served"
+	detail := "+" + strconv.Itoa(d.added) + "/-" + strconv.Itoa(d.removed)
+	sv, ok := prrPlanSavings("delta_read", net, job.sid, name+":"+detail)
+	if !ok {
+		return nil
+	}
+	job.op = prrOpDelta
+	job.entry = e
+	job.savings = sv
+	job.comp = &ptCompressionEvent{feature: "delta_read", sessionID: job.sid, commandPattern: "Read:" + name, tier: "measured",
+		verified: true, qualityPreserved: true, detail: detail, originalTokens: oldTokens, compressedTokens: deltaTokens}
+	job.decName, job.decReason = "block", "delta_read_"+strconv.FormatInt(e.readCount, 10)
+	job.decision = prrDecisionExtra(mode, language, true, "delta_diff", offset, limit, "delta", oldTokens, deltaTokens, net,
+		newHash[:16], 0, saveCtx, nil)
+	job.decision = pyObjSet(job.decision, "actual_substitution", true)
+	job.stdoutJSON = prrDenyJSON(name+" was edited; showing diff (+"+strconv.Itoa(d.added)+"/-"+strconv.Itoa(d.removed)+
+		" lines) instead of full re-read. If the host refuses Edit because no full Read succeeded, read the file once more.", d.text)
 	return job
 }
 

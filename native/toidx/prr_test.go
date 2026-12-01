@@ -184,26 +184,114 @@ func TestPreReadChangedFile(t *testing.T) {
 	if _, _, native := prrRun(t, prrPayload("sessc", "a", file, "")); !native {
 		t.Fatalf("first read: %s", prrWhy)
 	}
-	// An edit outside Claude changes the file: Python would serve a delta, so the call is handed off.
-	write(t, file, "new content\n")
+	// A touch without a change: the hash matches, the row refreshes.
 	later := time.Now().Add(time.Hour)
 	_ = os.Chtimes(file, later, later)
-	if _, _, native := prrRun(t, prrPayload("sessc", "b", file, "")); native || prrWhy != "delta" {
-		t.Fatalf("changed file: native=%v why=%q", native, prrWhy)
-	}
-	// A touch without a change: the hash matches, the row refreshes.
-	write(t, file, "old\n")
-	_ = os.Chtimes(file, later.Add(time.Hour), later.Add(time.Hour))
-	if _, _, native := prrRun(t, prrPayload("sessc", "c", file, "")); !native {
+	if _, _, native := prrRun(t, prrPayload("sessc", "b", file, "")); !native {
 		t.Fatalf("touched file: %s", prrWhy)
 	}
-	row := prrStoreRow(t, snap, "sessc", "SELECT read_count, ranges_seen, mtime_ns FROM file_reads WHERE file_path = ?", real)
-	if row[0] != int64(2) || row[1] != "[[0, 0]]" || row[2] != later.Add(time.Hour).UnixNano() {
+	row := prrStoreRow(t, snap, "sessc", "SELECT read_count, ranges_seen, mtime_ns, content_hash FROM file_reads WHERE file_path = ?", real)
+	if row[0] != int64(2) || row[1] != "[[0, 0]]" || row[2] != later.UnixNano() || row[3] != ptSHA256Hex("old\n") {
 		t.Fatalf("touched row: %v", row)
+	}
+	// A changed file whose diff is no smaller than the file is let through (no delta); the cache follows.
+	write(t, file, "new content\n")
+	_ = os.Chtimes(file, later.Add(time.Hour), later.Add(time.Hour))
+	if out, _, native := prrRun(t, prrPayload("sessc", "c", file, "")); !native || out != "" {
+		t.Fatalf("changed file: native=%v out=%q why=%q", native, out, prrWhy)
+	}
+	row = prrStoreRow(t, snap, "sessc", "SELECT read_count, mtime_ns, content_hash, last_replacement_type FROM file_reads WHERE file_path = ?", real)
+	if row[0] != int64(3) || row[1] != later.Add(time.Hour).UnixNano() || row[2] != ptSHA256Hex("new content\n") || row[3] != "" {
+		t.Fatalf("changed row: %v", row)
+	}
+	if c := prrStoreRow(t, snap, "sessc", "SELECT content FROM cached_content WHERE file_path = ?", real); c == nil || c[0] != "new content\n" {
+		t.Fatalf("cached content: %v", c)
 	}
 	data, _ := os.ReadFile(filepath.Join(snap, "read-cache", "decisions", "sessc.jsonl"))
 	if !strings.Contains(string(data), `"reason": "file_modified"`) {
 		t.Fatalf("decisions: %s", data)
+	}
+}
+
+func TestPreReadDelta(t *testing.T) {
+	snap, home := ptSandbox(t)
+	rate := prrPricingSandbox(t, "opus")
+	file := filepath.Join(home, "data.txt")
+	var lines []string
+	for i := 1; i <= 50; i++ {
+		lines = append(lines, "line "+strconv.Itoa(i)+" of the file with some text")
+	}
+	write(t, file, strings.Join(lines, "\n")+"\n")
+	real, _ := ptResolveExisting(file)
+	if _, _, native := prrRun(t, prrPayload("sessx", "x1", file, "")); !native {
+		t.Fatalf("first read: %s", prrWhy)
+	}
+	lines[24] = "line 25 changed"
+	write(t, file, strings.Join(lines, "\n")+"\n")
+	later := time.Now().Add(time.Hour)
+	_ = os.Chtimes(file, later, later)
+	out, _, native := prrRun(t, prrPayload("sessx", "x2", file, ""))
+	wantCtx := "data.txt: 2 lines changed (+1/-1)\\n--- a/data.txt\\n+++ b/data.txt\\n@@ -24,3 +24,3 @@\\n line 24 of the file with some text\\n-line 25 of the file with some text\\n+line 25 changed\\n line 26 of the file with some text\\n"
+	want := `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "data.txt was edited; showing diff (+1/-1 lines) instead of full re-read. If the host refuses Edit because no full Read succeeded, read the file once more.", "additionalContext": "` + wantCtx + `"}}` + "\n"
+	if !native || out != want {
+		t.Fatalf("delta: native=%v why=%q\n got %q\nwant %q", native, prrWhy, out, want)
+	}
+	row := prrStoreRow(t, snap, "sessx", "SELECT read_count, ranges_seen, last_replacement_type, delta_debit_tokens, mtime_ns, content_hash, repeat_replacement_count FROM file_reads WHERE file_path = ?", real)
+	newText := strings.Join(lines, "\n") + "\n"
+	if row[0] != int64(2) || row[1] != "[[0, 0]]" || row[2] != "delta_served" || row[3].(int64) <= 0 || row[4] != later.UnixNano() || row[5] != ptSHA256Hex(newText) || row[6] != int64(0) {
+		t.Fatalf("delta row: %v", row)
+	}
+	if c := prrStoreRow(t, snap, "sessx", "SELECT content FROM cached_content WHERE file_path = ?", real); c == nil || c[0] != newText {
+		t.Fatalf("cached content after the delta: %v", c)
+	}
+	rows := prrSavingsRows(t, snap)
+	debit := row[3].(int64)
+	if len(rows) != 1 || rows[0][0] != "delta_read" || rows[0][1] != debit || rows[0][4] != "data.txt:+1/-1" || rows[0][2] != float64(debit)*rate/1_000_000 {
+		t.Fatalf("savings rows: %v", rows)
+	}
+	db, err := pyConnect(filepath.Join(snap, "trends.db"), time.Second, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := db.queryRow("SELECT feature, command_pattern, tier, verified, quality_preserved, detail, original_tokens FROM compression_events")
+	db.close()
+	if err != nil || ev == nil || ev[0] != "delta_read" || ev[1] != "Read:data.txt" || ev[2] != "measured" || ev[3] != int64(1) || ev[4] != int64(1) || ev[5] != "+1/-1" {
+		t.Fatalf("compression event: %v %v", ev, err)
+	}
+	data, _ := os.ReadFile(filepath.Join(snap, "read-cache", "decisions", "sessx.jsonl"))
+	if !strings.Contains(string(data), `"reason": "delta_read_2"`) || !strings.Contains(string(data), `"replacement_type": "delta"`) ||
+		!strings.Contains(string(data), `"reason_code": "delta_diff"`) {
+		t.Fatalf("decisions: %s", data)
+	}
+	// The read that follows a delta reaches the host; it reverses the credit, which Python books.
+	if _, _, native := prrRun(t, prrPayload("sessx", "x3", file, "")); native || prrWhy != "delta_debit" {
+		t.Fatalf("read after a delta: native=%v why=%q", native, prrWhy)
+	}
+}
+
+func TestPreReadUnifiedDiff(t *testing.T) {
+	split := func(s string) []string { return prrSplitKeepEnds(s) }
+	// difflib.unified_diff(["a\n","b\n","c\n","d\n"], ["a\n","c\n","d\n","e\n"], n=1)
+	got := strings.Join(prrUnifiedDiff(split("a\nb\nc\nd\n"), split("a\nc\nd\ne\n"), "a/x", "b/x", 1), "")
+	// the two-line equal run is not longer than twice the context, so it is one hunk
+	want := "--- a/x\n+++ b/x\n@@ -1,4 +1,4 @@\n a\n-b\n c\n d\n+e\n"
+	if got != want {
+		t.Errorf("diff:\n got %q\nwant %q", got, want)
+	}
+	// a long equal run splits the hunks
+	got = strings.Join(prrUnifiedDiff(split("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n"), split("X\n2\n3\n4\n5\n6\n7\n8\n9\nY\n"), "a/x", "b/x", 1), "")
+	want = "--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n-1\n+X\n 2\n@@ -9,2 +9,2 @@\n 9\n-10\n+Y\n"
+	if got != want {
+		t.Errorf("two hunks:\n got %q\nwant %q", got, want)
+	}
+	if got := prrUnifiedDiff(split("same\n"), split("same\n"), "a/x", "b/x", 1); len(got) != 0 {
+		t.Errorf("identical: %q", got)
+	}
+	if got := strings.Join(prrUnifiedDiff(split(""), split("x\ny"), "a/x", "b/x", 1), ""); got != "--- a/x\n+++ b/x\n@@ -0,0 +1,2 @@\n+x\n+y" {
+		t.Errorf("from empty: %q", got)
+	}
+	if got := prrSplitKeepEnds("a\r\nb\rc\x0bd e"); strings.Join(got, "|") != "a\r\n|b\r|c\x0b|d |e" {
+		t.Errorf("splitlines: %q", got)
 	}
 }
 

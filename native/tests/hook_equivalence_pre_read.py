@@ -61,6 +61,7 @@ def pre_work(base):
         "tiny.md": b"# Title\n\nbody text\n\n## Next\n\nmore\n",
         "notes.md": ("# Notes\n\n" + "a line of body text that fills the file out\n" * 40 + "\n## Part two\n\nmore\n").encode("utf-8"),
         "keys.secret": b"x" * 3300,
+        "delta.txt": "".join(f"line {i} of the file with some text\n" for i in range(1, 51)).encode("utf-8"),
         "plain.md": b"no headings here, only prose\n",
         "data.json": b'{"name": "demo", "items": [1, 2, 3], "nested": {"a": 1, "b": "two"}}\n',
         "broken.json": b"{not json at all\n",
@@ -227,8 +228,19 @@ def pre_payloads():
     one("row of an older file version with the same cached content", read_payload(notes, "toolu_pr_2"), native,
         seed_store(notes, mtime=1, size=3, content_hash=sha("first line\nsecond line\n"),
                    cached=("first line\nsecond line\n", sha("first line\nsecond line\n"))))
-    one("row of an older file version with other cached content (delta)", read_payload(notes, "toolu_pr_2"), "fast",
+    one("row of an older file version, a diff as big as the file (no delta)", read_payload(notes, "toolu_pr_2"), native,
         seed_store(notes, mtime=1, size=3, content_hash="oldhash", cached=("old text\n", "oldhash")))
+    # a 50-line file edited outside Claude: the compact diff is served (priced, so a model is needed)
+    old = "".join(f"line {i} of the file with some text\n" if i != 25 else "line 25 before the edit\n"
+                  for i in range(1, 51))
+    delta_row = seed_store(PRE["delta.txt"], mtime=1, size=3, content_hash=sha(old), cached=(old, sha(old)))
+    one("file edited outside Claude (delta)", read_payload(PRE["delta.txt"], "toolu_pr_2"), native, delta_row,
+        env=model)
+    one("file edited outside Claude (delta), then the reread the host needs",
+        [read_payload(PRE["delta.txt"], "toolu_pr_2"), read_payload(PRE["delta.txt"], "toolu_pr_3")], "fast", delta_row,
+        env=model)
+    one("file edited outside Claude (delta), no model known", read_payload(PRE["delta.txt"], "toolu_pr_2"), "fast",
+        delta_row, env=slow)
     one("read after a delta", read_payload(notes, "toolu_pr_2"), native,
         seed_store(notes, last_type="delta_served"))
     one("read after a reset epoch", read_payload(notes, "toolu_pr_2"), native, seed_store(notes, epoch="4"))
