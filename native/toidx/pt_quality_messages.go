@@ -249,10 +249,11 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 	tel := e.absoluteContextTokens(p.qd, p.sessionID)
 	fx := &ptQTickEffects{}
 	// _maybe_fresh_session_nudge, then (only without it) _maybe_nudge.
-	nudgeMsg, remedyFired := "", false
+	nudgeMsg, freshMsg, remedyFired := "", "", false
 	if measured && e.featureEnabled("quality_nudges") {
-		e.freshSessionNudge(&result, p, tel, fx) // hands off where it would fire
-		if nudgeMsg = e.compactNudge(&result, p, tel, fx); nudgeMsg != "" {
+		if freshMsg = e.freshSessionNudge(&result, p, tel, fx); freshMsg != "" {
+			remedyFired = true // it takes precedence: _maybe_nudge does not run
+		} else if nudgeMsg = e.compactNudge(&result, p, tel, fx); nudgeMsg != "" {
 			msgs = append(msgs, nudgeMsg)
 			remedyFired = true
 		}
@@ -269,7 +270,10 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 			msgs = append(msgs, advisoryMsg)
 		}
 	}
-	out := ptQTickMessages{result: result, secondWrite: len(msgs) > 0, events: fx.events, markers: fx.markers}
+	// The cache is written again when any message came out, or when only the
+	// fresh nudge fired (its once-per-session flag must survive).
+	out := ptQTickMessages{result: result, secondWrite: len(msgs) > 0 || freshMsg != "", events: fx.events, markers: fx.markers}
+	emitMsgs := true
 	if len(msgs) > 0 {
 		stem := ptQStemOf(p.filepath)
 		for _, r := range stem {
@@ -289,37 +293,50 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 		}
 		if pressure != "normal" {
 			out.stderr = "[Token Optimizer] Suppressed quality_system_messages (context pressure: " + pressure + ")\n"
-		} else {
-			// record_emitted: a row per compact nudge / advisory that was shown.
-			// It resolves the session model and runs _init_trends_db even
-			// when no row follows (loop and fill warnings only).
-			var kinds []string
-			if nudgeMsg != "" {
-				kinds = append(kinds, "compact_tip")
-			}
-			if advisoryMsg != "" {
-				kinds = append(kinds, "context_size")
-			}
-			if _, ok := e.resolveSessionModelTier12(p.sessionID); !ok {
-				if path, ok := e.trendsDB(); ok && ptQExists(path) && !e.trendsReady() {
-					ptQFail("record_emitted would run _init_trends_db on an unmigrated trends.db")
-				}
-			}
-			if len(kinds) > 0 {
-				if !e.trendsReady() {
-					ptQFail("nudge_followthrough.record would run _init_trends_db on an unmigrated trends.db")
-				}
-				model := e.resolveSessionModel(p.sessionID)
-				var tokens any
-				if tel != nil {
-					tokens = tel.tokens
-				}
-				for _, kind := range kinds {
-					out.nudges = append(out.nudges, ptQNudgeRow{kind: kind, tokens: tokens, model: model, path: p.filepath})
-				}
-			}
-			out.stdout = pyDumps(pyObj{{"systemMessage", strings.Join(msgs, "\n\n")}}, true, false) + "\n"
+			emitMsgs = false
 		}
+	}
+	// The fresh-session nudge bypasses the pressure suppression and goes last.
+	emitted := []string{}
+	if emitMsgs {
+		emitted = append(emitted, msgs...)
+	}
+	if freshMsg != "" {
+		emitted = append(emitted, freshMsg)
+	}
+	if len(emitted) > 0 {
+		// record_emitted: a row per fresh / compact nudge / advisory that was
+		// shown. It resolves the session model and runs _init_trends_db even
+		// when no row follows (loop and fill warnings only).
+		var kinds []string
+		if freshMsg != "" {
+			kinds = append(kinds, "fresh_session")
+		}
+		if nudgeMsg != "" && emitMsgs {
+			kinds = append(kinds, "compact_tip")
+		}
+		if advisoryMsg != "" && emitMsgs {
+			kinds = append(kinds, "context_size")
+		}
+		if _, ok := e.resolveSessionModelTier12(p.sessionID); !ok {
+			if path, ok := e.trendsDB(); ok && ptQExists(path) && !e.trendsReady() {
+				ptQFail("record_emitted would run _init_trends_db on an unmigrated trends.db")
+			}
+		}
+		if len(kinds) > 0 {
+			if !e.trendsReady() {
+				ptQFail("nudge_followthrough.record would run _init_trends_db on an unmigrated trends.db")
+			}
+			model := e.resolveSessionModel(p.sessionID)
+			var tokens any
+			if tel != nil {
+				tokens = tel.tokens
+			}
+			for _, kind := range kinds {
+				out.nudges = append(out.nudges, ptQNudgeRow{kind: kind, tokens: tokens, model: model, path: p.filepath})
+			}
+		}
+		out.stdout = pyDumps(pyObj{{"systemMessage", strings.Join(emitted, "\n\n")}}, true, false) + "\n"
 	}
 	// _write_quality_cache(second write) only happens with messages: without
 	// it the file still holds the first write's result.

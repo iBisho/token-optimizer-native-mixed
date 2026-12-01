@@ -272,28 +272,38 @@ func (e *ptQEnv) contextSizeAdvisory(result *pyObj, p *ptQCachePlan, tel *ptQAbs
 	return "[Token Optimizer] " + strconv.FormatInt(tokens/1000, 10) + "K tokens in use. Checkpoint saved recently; consider compacting at the end of this step."
 }
 
-// freshSessionNudge is _maybe_fresh_session_nudge for the cases Go can judge:
-// it never returns a message (a nudge that would fire needs the pricing
-// tables: hand-off).
-func (e *ptQEnv) freshSessionNudge(result *pyObj, p *ptQCachePlan, tel *ptQAbsTokens, fx *ptQTickEffects) {
+// freshSessionNudge is _maybe_fresh_session_nudge (the feature is enabled and
+// the result measured): the systemMessage, or "". The message needs the
+// bundled rate card and the session store (pt_quality_fresh.go), which hand
+// the tick off when they cannot be read the way Python reads them.
+func (e *ptQEnv) freshSessionNudge(result *pyObj, p *ptQCachePlan, tel *ptQAbsTokens, fx *ptQTickEffects) string {
 	score := ptQGet(*result, "score", nil)
 	if score == nil || ptQTruthy(ptQGet(*result, "_fresh_nudge_fired", nil)) || ptQGet(*result, "_nudge_previous_score", nil) == nil {
-		return
+		return ""
 	}
 	quality := e.intEnv("TOKEN_OPTIMIZER_FRESH_NUDGE_QUALITY", 70)
 	minFill := e.intEnv("TOKEN_OPTIMIZER_FRESH_NUDGE_MIN_FILL", 45)
 	fill := ptQMustNum(ptQGet(*result, "fill_pct", int64(0)))
 	if !(pyLT(ptQMustNum(score), pyI(quality)) && pyGE(fill, pyI(minFill))) {
-		return
+		return ""
 	}
 	if tel == nil || tel.tokens < ptQSizeNudgeMinTokens {
-		return
+		return ""
 	}
 	if e.ranOnce("fresh-nudge", p.sessionID, &fx.markers) {
 		*result = pyObjSet(*result, "_fresh_nudge_fired", true)
-		return
+		return ""
 	}
-	ptQFail("the fresh-session nudge would fire (its savings estimate needs the pricing tables)")
+	window := ptQGet(*result, "fill_denominator", nil)
+	if !ptQTruthy(window) {
+		window = ptQGet(*result, "model_context_window", nil)
+	}
+	fillPct := ptQGet(*result, "fill_pct", int64(0))
+	saved := e.freshSavingsEstimate(fillPct, window)
+	*result = pyObjSet(*result, "_fresh_nudge_fired", true)
+	fx.events = append(fx.events, e.planCompressionEvent(ptQCompressionEvent{feature: "fresh_session_nudge", sessionID: p.sessionID,
+		detail: "score=" + ptQStr(score) + " fill_pct=" + ptQStr(fillPct) + " est_saved=" + strconv.FormatInt(saved, 10)}))
+	return e.freshNudgeMessage(*result, score, saved, p.sessionID)
 }
 
 // compactNudge is _maybe_nudge(result, cache_path, qd): the message or "".
