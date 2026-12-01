@@ -98,6 +98,13 @@ def run(cmd, env, out, stdin=b"payload", errs=None):
 SHARED = {}  # files both paths of a scenario point at (set by posttool_checks)
 
 
+def expand_home(stdin, home):
+    """A payload names the scenario's home as <home:json> (the JSON-escaped
+    path, for use inside a string): each run has its own home, so the path is
+    filled in when the payload is sent."""
+    return stdin.replace(b"<home:json>", json.dumps(str(home))[1:-1].encode("utf-8"))
+
+
 def js(obj, ascii_only=True):
     return json.dumps(obj, ensure_ascii=ascii_only).encode("utf-8")
 
@@ -229,7 +236,89 @@ def posttool_payloads():
                                  "tool_response": "Ошибка: файл не найден, 错误：失败 ✓"}, "posttool-native"),
         one("duplicate keys", b'{"tool_name": "WebFetch", "tool_name": "Glob", "session_id": "eq-sess",'
                               b' "tool_response": {"filenames": []}}', "posttool-native"),
-    ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq) + builtin_payloads(one, seq)
+    ] + archive_payloads(one, seq) + refresh_payloads(one) + bash_gate_payloads(one, seq) + builtin_payloads(one, seq) \
+        + tick_payloads(one, seq)
+
+
+def tick_payloads(one, seq):
+    """Due quality ticks: quality_cache_gate's expired path inside the runner
+    (the throttle marker and the quality cache are 5 minutes old). A small Bash
+    call carries the payload, so the runner's other handlers run beside it.
+    The transcript lives in the scenario's own home (<home:json>), under the
+    session-log root a checkpoint is confined to."""
+    sid = "eq-tick"
+    scripts = SHARED["scripts"]
+
+    def at(stem=sid):
+        return f"<home:json>/.claude/projects/proj/{stem}.jsonl"
+
+    def call(stem=sid, command="ls", stdout="a\nb\n", **extra):
+        return bash_payload(command, stdout, sid=sid, transcript_path=at(stem), **extra)
+
+    def setup(lines, cache=None, age=300, trends=False, stem=sid, transcript=True):
+        def go(home):
+            proj = home / ".claude" / "projects" / "proj"
+            proj.mkdir(parents=True, exist_ok=True)
+            if transcript:
+                (proj / f"{stem}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in lines), encoding="utf-8")
+            qdir = home / ".claude" / "token-optimizer"
+            qdir.mkdir(parents=True, exist_ok=True)
+            cache_file = qdir / f"quality-cache-{stem}.json"
+            cache_file.write_text(json.dumps(cache if cache is not None else {"score": 90}), encoding="utf-8")
+            marker = qdir / f".quality-cache-throttle-{stem}"
+            marker.write_text("")
+            stamp = time.time() - age
+            for f in (cache_file, marker):
+                os.utime(f, (stamp, stamp))
+            if trends:
+                env = {k: v for k, v in os.environ.items() if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON"))}
+                env.update(TOKEN_OPTIMIZER_SNAPSHOT_DIR=str(home / "snap"), USERPROFILE=str(home), HOME=str(home))
+                subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import measure;"
+                                " measure._init_trends_db().close()", str(scripts)],
+                               env=env, check=True, capture_output=True, timeout=120)
+        return go
+
+    def usage(inp, cache_read=0, out=200):
+        return {"input_tokens": inp, "cache_read_input_tokens": cache_read, "cache_creation_input_tokens": 0,
+                "output_tokens": out}
+
+    def user(text, t):
+        return {"type": "user", "timestamp": f"2026-11-30T10:{t // 60:02d}:{t % 60:02d}.000Z",
+                "message": {"content": text}}
+
+    def assistant(text, t, tokens, **extra):
+        return {"type": "assistant", "timestamp": f"2026-11-30T10:{t // 60:02d}:{t % 60:02d}.500Z",
+                "message": {"model": "claude-opus-5-5", "content": [{"type": "text", "text": text}] + extra.pop("blocks", []),
+                            "usage": tokens}, **extra}
+
+    short = [user("run the build", 0), assistant("Running it now.", 5, usage(1200, 8000, 50))]
+    heavy = [user("port the parser", 0), assistant("We decided to use Go because it is faster.", 5, usage(150000, 60000)),
+             user("now run the tests please", 30), assistant("Running the tests.", 40, usage(152000, 62000))]
+    retries = [user("run the build", 0)]
+    for i in range(1, 4):
+        retries.append(assistant("", i, usage(1000 + i, 5000), blocks=[{"type": "tool_use", "id": f"b{i}", "name": "Bash",
+                                                                       "input": {"command": f"make {i}"}}]))
+        retries.append({"type": "user", "timestamp": f"2026-11-30T10:00:0{i}.800Z",
+                        "message": {"content": [{"type": "tool_result", "tool_use_id": f"b{i}",
+                                                 "content": "error: boom", "is_error": True}]}})
+    grep_30k = "".join("src/module_{:04d}.py:42:    value = compute_something(arg_a, arg_b)\n".format(i) for i in range(460))
+    return [
+        one("quality tick, short session", call(), "posttool-native", setup(short)),
+        one("quality tick, an old cache that holds only a score", call(), "posttool-native",
+            setup(short, cache={"score": 55, "last_measured_score": 55})),
+        one("quality tick, transcript missing", call(stem="eq-gone"), "posttool-native", setup(short, stem="eq-gone",
+                                                                                           transcript=False)),
+        one("quality tick, 20 percent fill takes a progressive checkpoint", call(), "posttool-native", setup(heavy)),
+        one("quality tick, retry loop warns", call(), "posttool-native", setup(retries, trends=True)),
+        one("quality tick, loop warning merged with a Bash compression",
+            call(command="grep -rn compute_something src", stdout=grep_30k), "posttool-native",
+            setup(retries, trends=True)),
+        seq("quality tick twice (the second is throttled)", [call(), call()], "posttool-native", setup(short)),
+        one("quality tick, progressive checkpoints off", call(), "posttool-native", setup(heavy),
+            env={"TOKEN_OPTIMIZER_PROGRESSIVE_CHECKPOINTS": "0"}),
+        one("quality tick, feature switch off", call(), "posttool-native", setup(retries, trends=True),
+            env={"TOKEN_OPTIMIZER_LOOP_DETECTION": "0"}),
+    ]
 
 
 def builtin_grep_content():
@@ -907,8 +996,27 @@ def dump_state(home):
         # context_reset_marker.publish stripes its guard by sha256(marker path)[0] & 15:
         # the marker path holds the home dir, so the stripe differs per home
         name = re.sub(r"(\.context-reset-guard-)[0-9a-f]$", r"\1<n>", name)
-        if p.suffix == ".lease":
+        # checkpoint files: <sid>-<YYYYmmdd-HHMMSS>-u<16 random hex>[-trigger].md/.json
+        name = re.sub(r"\d{8}-\d{6}-u[0-9a-f]{16}", "<ts>-u<id>", name)
+
+        def at_home(text):
+            return text.replace(json.dumps(str(home))[1:-1], "<home>").replace(str(home), "<home>")
+
+        if p.suffix in (".lease", ".qlease"):
             state["files"].append((name, "<lease>"))  # holds a pid and a deadline
+        elif p.name == "cohort_tripwire.json":
+            # `_cached_ts` is repr(time.time()): its length varies run to run
+            text = re.sub(r'"_cached_ts": [0-9.eE+-]+', '"_cached_ts": 0', p.read_bytes().decode("utf-8"))
+            state["files"].append((name, len(text.encode("utf-8"))))
+        elif "token-optimizer/checkpoints/" in rel and p.suffix in (".md", ".json"):
+            # checkpoints byte for byte (CRLF folded) with the clocks and the home masked
+            text = iso.sub("<iso>", at_home(p.read_bytes().decode("utf-8").replace("\r\n", "\n")))
+            state["files"].append((name, re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0', text)))
+        elif p.name.startswith("quality-cache-") and p.suffix == ".json":
+            # its size, with the elapsed milliseconds of a progressive capture and the home masked
+            text = re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0',
+                          at_home(p.read_bytes().decode("utf-8")))
+            state["files"].append((name, len(text.encode("utf-8"))))
         elif "tool-archive/" in rel and p.suffix in (".json", ".jsonl"):
             # archived results and manifests byte for byte (newlines included)
             state["files"].append((name, iso.sub("<iso>", p.read_bytes().decode("utf-8"))))
@@ -1012,7 +1120,7 @@ def shared_work(base):
     for p in work.iterdir():
         os.utime(p, ns=(WORK_MTIME_NS, WORK_MTIME_NS))
     SHARED.update(edited=work / "edited.py", missing=work / "missing.py", big=work / "big.py", transcript=transcript,
-                  compacted=compacted)
+                  compacted=compacted, scripts=base / "plugin" / "skills" / "token-optimizer" / "scripts")
     return work
 
 
@@ -1244,8 +1352,8 @@ def record_fixtures(outdir):
             pre = fx_snapshot(home, roots, time.time())
             codes, outs, notices = [], [], []
             for stdin in stdins:
-                proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), POSTTOOL], input=stdin,
-                                      capture_output=True, env=env, timeout=120)
+                proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), POSTTOOL],
+                                      input=expand_home(stdin, home), capture_output=True, env=env, timeout=120)
                 codes.append(proc.returncode)
                 outs.append(fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
                 notices += budget_notices(proc.stderr)
@@ -1274,7 +1382,7 @@ def record_fixtures(outdir):
             slug += "-x"
         slugs.add(slug)
         fixture = {"name": name, "golden_base": 2, "expected_path": expected, "env": extra or {},
-                   "payloads": [fx_bytes(s, roots) for s in stdins], "pre": pre,
+                   "payloads": [fx_bytes(expand_home(s, home), roots) for s in stdins], "pre": pre,
                    "codes": codes, "stdouts": outs, "state": state}
         text = json.dumps(fixture, indent=1, ensure_ascii=False)
         # Recorded on Windows with paths, CRLF text files or backslashes: the
@@ -1419,7 +1527,7 @@ def posttool_checks(toidx, base, root, clean, out, trace):
             for stdin in payloads:
                 if trace.exists():
                     trace.unlink()
-                code, stdout, _seen = run(cmd, env, out, stdin, errs)
+                code, stdout, _seen = run(cmd, env, out, expand_home(stdin, home), errs)
                 codes.append(code)
                 outs.append(mask(stdout, home))
                 taken = trace.read_text().strip() if trace.exists() else "?"

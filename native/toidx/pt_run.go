@@ -35,6 +35,7 @@ type ptRun struct {
 	statusOnce sync.Once
 	stdout     io.Writer
 	stderr     io.Writer
+	dl         *ptDeadline // the runner's deadline (leases wait at most its remaining time)
 }
 
 // redactStatus is the first credential_patterns._custom_state() call of the
@@ -199,9 +200,12 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 			needSnap, needStatus = true, true
 		}
 	}
+	var tick *ptQTickRun
 	if !ptQualityIdle(in, now) {
-		ptHandOff("quality_due")
-		return nil
+		if tick = ptPlanQualityTick(in, now); tick == nil {
+			ptHandOff("quality_due")
+			return nil
+		}
 	}
 	if needSnap {
 		snap, ok := ptSnapshotDir()
@@ -227,7 +231,11 @@ func ptPlanPostTool(in map[string]any, now time.Time) *ptPlanned {
 	if has("Edit", "Write", "MultiEdit", "NotebookEdit") {
 		p.handlers = append(p.handlers, ptHandler{"read_cache --invalidate", ptEntryBudgetFor(ptEntryBudget), func(r *ptRun) string { inval.run(r); return "" }})
 	}
-	p.handlers = append(p.handlers, ptHandler{"quality-cache --throttle-only", ptEntryBudgetFor(ptQualityBudget), func(*ptRun) string { return "" }})
+	quality := func(*ptRun) string { return "" }
+	if tick != nil {
+		quality = tick.run
+	}
+	p.handlers = append(p.handlers, ptHandler{"quality-cache --throttle-only", ptEntryBudgetFor(ptQualityBudget), quality})
 	return p
 }
 
@@ -282,6 +290,7 @@ func ptReportBudget(w io.Writer, name string, seconds float64, skipped bool) {
 func (p *ptPlanned) execute(stdout, stderr io.Writer) {
 	r := &ptRun{snap: p.snap, stdout: stdout, stderr: stderr}
 	dl := startPtDeadline(ptRunnerTotal, stderr)
+	r.dl = dl
 	defer dl.cancel()
 	if p.failure {
 		budget := min(ptRunnerTotal, dl.remaining())
@@ -324,16 +333,69 @@ func (p *ptPlanned) execute(stdout, stderr io.Writer) {
 			outs = append(outs, out)
 		}
 	}
-	ptEmit(stdout, outs)
+	ptEmit(stdout, stderr, outs)
 }
 
-// ptEmit is _emit_post_tool_use_stdout for the native handlers, of which at
-// most one prints (a single JSON document, written verbatim).
-func ptEmit(w io.Writer, parts []string) {
+// ptEmit is _emit_post_tool_use_stdout: every handler's stdout as at most one
+// host-valid JSON document. One JSON object alone is written verbatim; several
+// merge (later keys win, hookSpecificOutput objects combine and come last);
+// plain text next to JSON goes to stderr.
+func ptEmit(w, stderr io.Writer, parts []string) {
+	var texts []string
 	for _, p := range parts {
 		if pyStrip(p) != "" {
-			_, _ = io.WriteString(w, p)
+			texts = append(texts, p)
 		}
+	}
+	if len(texts) == 0 {
+		return
+	}
+	type payload struct {
+		text string
+		obj  pyObj
+	}
+	var payloads []payload
+	var plain []string
+	for _, text := range texts {
+		stripped := pyStrip(text)
+		if strings.HasPrefix(stripped, "{") || strings.HasPrefix(stripped, "[") {
+			v, err := pyJSONLoads(stripped)
+			if obj, isObj := v.(pyObj); err == nil && isObj {
+				payloads = append(payloads, payload{text, obj})
+				continue
+			}
+		}
+		plain = append(plain, text)
+	}
+	if len(payloads) == 0 {
+		for _, t := range plain {
+			_, _ = io.WriteString(w, t)
+		}
+		return
+	}
+	if len(payloads) == 1 && len(plain) == 0 {
+		_, _ = io.WriteString(w, payloads[0].text)
+		return
+	}
+	merged := pyObj{}
+	hookSpecific := pyObj{}
+	for _, pl := range payloads {
+		for _, kv := range pl.obj {
+			if hs, isObj := kv.v.(pyObj); kv.k == "hookSpecificOutput" && isObj {
+				for _, h := range hs {
+					hookSpecific = pyObjSet(hookSpecific, h.k, h.v)
+				}
+			} else {
+				merged = pyObjSet(merged, kv.k, kv.v)
+			}
+		}
+	}
+	if len(hookSpecific) > 0 {
+		merged = pyObjSet(merged, "hookSpecificOutput", hookSpecific)
+	}
+	_, _ = io.WriteString(w, pyDumps(merged, true, false))
+	for _, t := range plain {
+		_, _ = io.WriteString(stderr, t)
 	}
 }
 

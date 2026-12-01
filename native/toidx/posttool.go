@@ -101,6 +101,7 @@ func runPostTool(interp string, plan hookPlan) int {
 	// The whole runner in Go (pt_run.go) when every handler the payload needs
 	// is ported and every ported Python module is the version it mirrors.
 	ptPluginRoot = plan.root
+	ptInterp = interp
 	now := time.Now()
 	switch {
 	case !in.eof:
@@ -430,6 +431,24 @@ var postToolNativePins = []struct{ rel, blob string }{
 	{"skills/token-optimizer/scripts/archive_verify.py", "f952e749b82ddbbf475ebfee8cb6bc94f739cc7a"},
 	{"skills/token-optimizer/scripts/_measure/mcp_archive_tripwire.py", "ca7792cfa0ca112ad4de14756d42ce8e1dc2243b"},
 	{"skills/token-optimizer/scripts/compact_markers.py", "1af56a569ea002ac1cd3c360a51965e7a54f4488"},
+	// The due quality tick (pt_quality_*.go).
+	{"skills/token-optimizer/scripts/_measure/audit.py", "da44e652744ba8d3b767bf92b92b6c0723fef12c"},
+	{"skills/token-optimizer/scripts/_measure/cache_policy.py", "8a9f62e77d7926d92e6c6e93388673714bde341c"},
+	{"skills/token-optimizer/scripts/_measure/checkpoint_direction.py", "82b04e92cb6b8c7c69f3e3cf20d9728c2c44c6ea"},
+	{"skills/token-optimizer/scripts/_measure/checkpoint_retention.py", "fab8d112085046eb36de12f86b5d369f1e0a03e3"},
+	{"skills/token-optimizer/scripts/_measure/config_cache.py", "643bcd75ff028338c5523b7b2023e3aa6c035550"},
+	{"skills/token-optimizer/scripts/_measure/continuity.py", "85749485f5c1c0a72988b2843f84d2a25fdc45e7"},
+	{"skills/token-optimizer/scripts/_measure/daemon.py", "983e0616c8536799921205b68e3820ef6ccd48e4"},
+	{"skills/token-optimizer/scripts/_measure/lifecycle.py", "df1c57617dcde9f5234f49108fd72a1671bb4ce0"},
+	{"skills/token-optimizer/scripts/_measure/pricing.py", "f672487a33fa4f9d54217407bcc1b6451b9cc27d"},
+	{"skills/token-optimizer/scripts/_measure/quality_archive.py", "0da207f6c46fb5ee0c9c5f1eb835cfc76032bfa5"},
+	{"skills/token-optimizer/scripts/_measure/quality_checkpoint.py", "4c0bf95d72f9cffc623b110ec5e6c36b6dca1b21"},
+	{"skills/token-optimizer/scripts/_measure/quality_continuity.py", "52122fdfb76102741d03ab7557faf78af634d154"},
+	{"skills/token-optimizer/scripts/_measure/runtime.py", "6b592a3d483d3263e453d6fb812ad93cb4f80ee3"},
+	{"skills/token-optimizer/scripts/_measure/transcript_stream.py", "7082cac5d8fec116c116fda20125e28d0a805d02"},
+	{"skills/token-optimizer/scripts/_measure/trends.py", "186095c238ec09f500d571460fdb399eabe5e0d0"},
+	{"skills/token-optimizer/scripts/checkpoint_state.py", "16a48210be147db95a76a10b58126f1cb809e15a"},
+	{"skills/token-optimizer/scripts/context_pressure.py", "b1f2ed263a485440c2d6997b2a54a460c0f6566f"},
 }
 
 // postToolPinsMatch: the plugin under root runs the Python the no-op port

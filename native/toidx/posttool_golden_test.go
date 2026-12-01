@@ -33,6 +33,9 @@ var (
 	goldenMeasureRe  = regexp.MustCompile(`python3? (?:"[^"]*measure\.py"|'[^']*measure\.py'|[^\s"']*measure\.py)`)
 	goldenISORe      = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9](\.[0-9]+)?([+-][0-9][0-9]:[0-9][0-9])?`)
 	goldenID32Re     = regexp.MustCompile(`[0-9a-f]{32}`)
+	goldenCkNameRe   = regexp.MustCompile(`[0-9]{8}-[0-9]{6}-u[0-9a-f]{16}`)
+	goldenTripRe     = regexp.MustCompile(`"_cached_ts": [0-9.eE+-]+`)
+	goldenCapMsRe    = regexp.MustCompile(`"progressive_capture_ms": [0-9]+`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
 	// context_reset_marker.publish's guard stripe: sha256(marker path)[0] & 15
 	goldenGuardRe = regexp.MustCompile(`(\.context-reset-guard-)[0-9a-f]$`)
@@ -348,10 +351,27 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 		}
 		name := goldenFallbackRe.ReplaceAllString(goldenID32Re.ReplaceAllString(rel, "<id>"), "fallback-<id>")
 		name = goldenGuardRe.ReplaceAllString(name, "${1}<n>")
+		name = goldenCkNameRe.ReplaceAllString(name, "<ts>-u<id>")
 		ext := filepath.Ext(rel)
+		homeText := func(s string) string {
+			s = strings.ReplaceAll(s, strings.Trim(pyDumps(home, true, false), `"`), "<home>")
+			return strings.ReplaceAll(s, home, "<home>")
+		}
 		switch {
-		case ext == ".lease":
+		case ext == ".lease" || ext == ".qlease":
 			files = append(files, file{name, "<lease>"})
+		case filepath.Base(rel) == "cohort_tripwire.json":
+			data, _ := os.ReadFile(p)
+			files = append(files, file{name, json.Number(strconv.Itoa(len(goldenTripRe.ReplaceAllString(string(data), `"_cached_ts": 0`))))})
+		case strings.Contains(rel, "token-optimizer/checkpoints/") && (ext == ".md" || ext == ".json"):
+			data, _ := os.ReadFile(p)
+			text := strings.ReplaceAll(string(data), "\r\n", "\n")
+			text = goldenISORe.ReplaceAllString(homeText(text), "<iso>")
+			files = append(files, file{name, goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)})
+		case strings.HasPrefix(filepath.Base(rel), "quality-cache-") && ext == ".json":
+			data, _ := os.ReadFile(p)
+			text := goldenCapMsRe.ReplaceAllString(homeText(string(data)), `"progressive_capture_ms": 0`)
+			files = append(files, file{name, json.Number(strconv.Itoa(len(text)))})
 		case filepath.Base(rel) == "context_reset_at":
 			files = append(files, file{name, "<ts>"}) // repr(time.time()), variable length
 		case strings.Contains(rel, "tool-archive/") && (ext == ".json" || ext == ".jsonl"):
