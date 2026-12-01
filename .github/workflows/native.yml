@@ -119,3 +119,22 @@ jobs:
         env:
           TOIDX_GOLDEN_BASE: ${{ runner.temp }}
         run: cd ../.. && python native/tests/hook_equivalence_pre_read.py --check native/toidx/testdata/pre-read "$RUNNER_TEMP/pre-read-fixtures"
+      # UserPromptSubmit answered natively (ups_*.go): the same three steps.
+      - name: UserPromptSubmit matches run.py
+        if: runner.os == 'Windows'
+        run: cd ../.. && python native/tests/hook_equivalence_prompt.py native/toidx/dist/toidx.exe
+      - name: UserPromptSubmit golden fixtures, record
+        if: runner.os == 'Windows'
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_prompt.py --record "$RUNNER_TEMP/prompt-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: prompt-fixtures
+          path: ${{ runner.temp }}/prompt-fixtures
+      - name: UserPromptSubmit golden fixtures are up to date
+        if: runner.os == 'Windows' && hashFiles('native/toidx/testdata/prompt/*.json') != ''
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_prompt.py --check native/toidx/testdata/prompt "$RUNNER_TEMP/prompt-fixtures"
