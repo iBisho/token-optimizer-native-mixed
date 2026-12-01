@@ -242,10 +242,19 @@ func (e *ptQEnv) planQualityCacheRaw(transcriptPath any) (*ptQCachePlan, bool) {
 		}
 		return nil, false // a throttle-only tick never bootstraps the cache
 	}
-	now := e.now
-	if now.Sub(cst.ModTime()).Seconds() < ptQThrottleSeconds {
+	if e.now.Sub(cst.ModTime()).Seconds() < ptQThrottleSeconds {
 		return nil, false
 	}
+	return e.planQualityCacheBody(sj, cachePath), true
+}
+
+// planQualityCacheBody is the recompute of quality_cache once its gate has let
+// the call through (the transcript sj exists and cachePath is its cache file):
+// the result it would write. The PostToolUse tick gates on the cache's age
+// alone (planQualityCacheRaw); UserPromptSubmit gates on age OR a newer
+// transcript and calls this directly.
+func (e *ptQEnv) planQualityCacheBody(sj, cachePath string) *ptQCachePlan {
+	now := e.now
 	prev := ptQReadQualityCache(cachePath)
 	cp, _ := pyObjGet(prev, "_quality_checkpoint")
 	var checkpoint any
@@ -346,7 +355,7 @@ func (e *ptQEnv) planQualityCacheRaw(transcriptPath any) (*ptQCachePlan, bool) {
 	}
 	return &ptQCachePlan{cachePath: cachePath, markerPath: e.throttleMarkerFor(cachePath),
 		leasePath: strings.TrimSuffix(cachePath, filepath.Ext(cachePath)) + ".qlease", filepath: sj,
-		sessionID: sessionID, prev: prev, qd: qd, result: result}, true
+		sessionID: sessionID, prev: prev, qd: qd, result: result}
 }
 
 // ptQPyObjDel is d.pop(key, None).
