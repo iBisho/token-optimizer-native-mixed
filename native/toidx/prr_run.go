@@ -135,6 +135,10 @@ func (j *prrJob) runStore(stdout io.Writer) {
 		case prrCacheReread:
 			prrUpsertCached(s, db, j.filePath, j.cacheText, j.cacheHash)
 		}
+		if j.debitEv != nil {
+			j.debitSav.write(j.snap)
+			ptLogCompressionEvent(j.snap, *j.debitEv)
+		}
 		prrUpsertEntry(db, j.filePath, j.entry, j.epoch)
 	case prrOpNonblocking:
 		prrUpsertEntry(db, j.filePath, j.entry, j.epoch)

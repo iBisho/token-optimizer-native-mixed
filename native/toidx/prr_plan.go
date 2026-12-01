@@ -95,6 +95,8 @@ type prrJob struct {
 	shadow    *prrShadow
 	savings   *prrSavings // the measured removal this deny logs
 	comp      *ptCompressionEvent
+	debitSav  *prrSavings // the reversal of a delta credit (emit_reread_debit)
+	debitEv   *ptCompressionEvent
 }
 
 // prrDenyJSON is _emit_pretool_response("deny", reason, context).
@@ -1005,7 +1007,20 @@ func prrPlanChanged(job *prrJob, view *prrView, e *prrEntry, mode, language stri
 		}
 	}
 	if reason == "post_delta_reread" && whole && e.deltaDebit > 0 {
-		return prrNo("delta_debit") // emit_reread_debit logs two rows
+		// emit_reread_debit: the host paid the full read the delta was meant to avoid
+		if !ptCompressionLogSure() {
+			return prrNo("redact")
+		}
+		name := prrBaseName(filePath)
+		debit := e.deltaDebit
+		e.deltaDebit = 0
+		sv, ok := prrPlanSavings("delta_read_reread", debit, job.sid, name+": full reread after delta")
+		if !ok {
+			return nil
+		}
+		job.debitSav = sv
+		job.debitEv = &ptCompressionEvent{feature: "delta_read_reread", sessionID: job.sid, commandPattern: "Read:" + name, tier: "measured",
+			verified: true, qualityPreserved: true, detail: "full reread after delta", compressedTokens: debit}
 	}
 	e.resetReplacement()
 	job.entry = e

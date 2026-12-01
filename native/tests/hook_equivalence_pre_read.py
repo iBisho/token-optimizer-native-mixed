@@ -87,7 +87,7 @@ def read_payload(path, tool_id="toolu_pr_1", sid=SID, top=None, **tool_input):
 
 
 def seed_store(path, read_count=1, ranges="[[0, 0]]", last_type="", content_hash=None, cached=None, mtime=None,
-               size=None, tool_id="toolu_prev", epoch=None, sid=SID, tokens=7):
+               size=None, tool_id="toolu_prev", epoch=None, sid=SID, tokens=7, delta_debit=0):
     """A session store that already holds a file_reads row for path."""
     import sqlite3
 
@@ -107,10 +107,10 @@ def seed_store(path, read_count=1, ranges="[[0, 0]]", last_type="", content_hash
             " content_hash TEXT NOT NULL, cached_at REAL NOT NULL);"
             "CREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);")
         st = os.stat(path)
-        conn.execute("INSERT INTO file_reads VALUES (?, ?, ?, ?, ?, ?, ?, 1.5, '', ?, 0, '', 0.0, ?, 0)",
+        conn.execute("INSERT INTO file_reads VALUES (?, ?, ?, ?, ?, ?, ?, 1.5, '', ?, 0, '', 0.0, ?, ?)",
                      (str(Path(path).resolve()), st.st_mtime_ns if mtime is None else mtime,
                       st.st_size if size is None else size, ranges, tokens, read_count, content_hash, last_type,
-                      tool_id))
+                      tool_id, delta_debit))
         if cached is not None:
             conn.execute("INSERT INTO cached_content VALUES (?, ?, ?, 1.5)",
                          (str(Path(path).resolve()), cached[0], cached[1]))
@@ -237,8 +237,10 @@ def pre_payloads():
     one("file edited outside Claude (delta)", read_payload(PRE["delta.txt"], "toolu_pr_2"), native, delta_row,
         env=model)
     one("file edited outside Claude (delta), then the reread the host needs",
-        [read_payload(PRE["delta.txt"], "toolu_pr_2"), read_payload(PRE["delta.txt"], "toolu_pr_3")], "fast", delta_row,
+        [read_payload(PRE["delta.txt"], "toolu_pr_2"), read_payload(PRE["delta.txt"], "toolu_pr_3")], native, delta_row,
         env=model)
+    one("read after a delta with a credit to reverse", read_payload(PRE["delta.txt"], "toolu_pr_2"), native,
+        seed_store(PRE["delta.txt"], last_type="delta_served", delta_debit=40), env=model)
     one("file edited outside Claude (delta), no model known", read_payload(PRE["delta.txt"], "toolu_pr_2"), "fast",
         delta_row, env=slow)
     one("read after a delta", read_payload(notes, "toolu_pr_2"), native,

@@ -263,9 +263,30 @@ func TestPreReadDelta(t *testing.T) {
 		!strings.Contains(string(data), `"reason_code": "delta_diff"`) {
 		t.Fatalf("decisions: %s", data)
 	}
-	// The read that follows a delta reaches the host; it reverses the credit, which Python books.
-	if _, _, native := prrRun(t, prrPayload("sessx", "x3", file, "")); native || prrWhy != "delta_debit" {
-		t.Fatalf("read after a delta: native=%v why=%q", native, prrWhy)
+	// The read that follows a delta reaches the host and reverses the credit.
+	if out, _, native := prrRun(t, prrPayload("sessx", "x3", file, "")); !native || out != "" {
+		t.Fatalf("read after a delta: native=%v out=%q why=%q", native, out, prrWhy)
+	}
+	rows = prrSavingsRows(t, snap)
+	if len(rows) != 2 || rows[1][0] != "delta_read_reread" || rows[1][1] != debit || rows[1][4] != "data.txt: full reread after delta" {
+		t.Fatalf("savings rows after the reread: %v", rows)
+	}
+	row = prrStoreRow(t, snap, "sessx", "SELECT read_count, last_replacement_type, delta_debit_tokens FROM file_reads WHERE file_path = ?", real)
+	if row[0] != int64(3) || row[1] != "" || row[2] != int64(0) {
+		t.Fatalf("row after the reread: %v", row)
+	}
+	db, err = pyConnect(filepath.Join(snap, "trends.db"), time.Second, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err = db.queryRow("SELECT feature, original_tokens, compressed_tokens, tier, detail FROM compression_events WHERE feature = 'delta_read_reread'")
+	db.close()
+	if err != nil || ev == nil || ev[1] != int64(0) || ev[2] != debit || ev[3] != "measured" || ev[4] != "full reread after delta" {
+		t.Fatalf("debit event: %v %v", ev, err)
+	}
+	data, _ = os.ReadFile(filepath.Join(snap, "read-cache", "decisions", "sessx.jsonl"))
+	if !strings.Contains(string(data), `"reason": "post_delta_reread"`) {
+		t.Fatalf("decisions: %s", data)
 	}
 }
 
