@@ -783,6 +783,9 @@ func runHook(args []string) int {
 		if postToolEligible(args[1], args[2:]) {
 			return runPostTool(interp, plan) // posttool.go
 		}
+		if run := nativeHookFor(args[1], args[2:]); run != nil {
+			return run(interp, plan, args[2:]) // rg_handoff.go: guard, codemap, stop
+		}
 		if _, err := spawnWait(interp, plan.args, plan.env, 120); err != nil {
 			return hookNotHandled // never started: the launcher's path takes over
 		}
