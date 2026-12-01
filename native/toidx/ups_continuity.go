@@ -135,7 +135,8 @@ func upsResumeRequested(text string) bool {
 
 type upsContJob struct {
 	hint       string
-	markerPath string // the once-per-(prior session, form) marker the run claims
+	markerPath string    // the once-per-(prior session, form) marker the run claims
+	serve      *upsServe // record_hint_serve of the files the block named
 }
 
 type upsCand struct {
@@ -321,7 +322,7 @@ func (e *ptQEnv) upsPlanContinuity(in map[string]any) *upsContJob {
 		job.hint = "[Token Optimizer] Prior session rel " + strconv.FormatFloat(top.score, 'f', 2, 64) + topic + ". Load if relevant."
 		return job
 	}
-	job.hint = e.upsFullHint(top, ranked, text, cwd, sidSafe)
+	job.hint, job.serve = e.upsFullHint(top, ranked, text, cwd, sidSafe)
 	return job
 }
 
@@ -607,7 +608,7 @@ func upsKeepItem(item any, keep map[string]bool) bool {
 
 // ---- the full block ---------------------------------------------------------------------------
 
-func (e *ptQEnv) upsFullHint(top *upsCand, ranked []*upsCand, text, cwd, sidSafe string) string {
+func (e *ptQEnv) upsFullHint(top *upsCand, ranked []*upsCand, text, cwd, sidSafe string) (string, *upsServe) {
 	sidecar := top.sidecar
 	path := top.cp.path
 	var quality, activeTask any
@@ -814,10 +815,15 @@ func (e *ptQEnv) upsFullHint(top *upsCand, ranked []*upsCand, text, cwd, sidSafe
 		}
 	}
 	lines = append(lines, "Use only if it matches the current request. If used, tell the user (mention topic/date).")
+	var serve *upsServe
 	if sidSafe != "" && len(hinted) > 0 {
-		ptQFail("record_hint_serve: the hint's files go to the session store")
+		snap, ok := ptSnapshotDir()
+		if !ok {
+			ptQFail("snapshot dir this port cannot resolve")
+		}
+		serve = upsPlanServe(snap, sidSafe, hinted)
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(lines, "\n"), serve
 }
 
 // upsFmtAny is the f-string rendering of a JSON scalar.
@@ -985,6 +991,7 @@ func (j *upsContJob) run(r *ptRun) string {
 	if j.markerPath != "" && !upsClaimMarker(j.markerPath) {
 		return "" // another prompt claimed it first
 	}
+	j.serve.run(r.snap)
 	hint := pyStrip(j.hint)
 	if hint == "" {
 		return ""

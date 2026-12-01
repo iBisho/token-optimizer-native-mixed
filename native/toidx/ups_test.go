@@ -325,6 +325,46 @@ func TestUPSNativeCheckpointHint(t *testing.T) {
 	}
 }
 
+func TestUPSNativeHintServe(t *testing.T) {
+	b := newUPSBox(t)
+	sid := "99999999-aaaa-bbbb-cccc-dddddddddddd"
+	tp := filepath.Join(b.claude, "projects", "proj", sid+".jsonl")
+	if err := os.WriteFile(tp, []byte(`{"type": "user", "timestamp": "2026-11-30T10:00:00.000Z", "message": {"content": "hi"}}`+"\n"), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(b.cacheDir, "quality-cache-"+sid+".json"), []byte(`{"score": 90}`), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-time.Hour)
+	_ = os.Chtimes(tp, old, old)
+	cwd := filepath.Join(b.home, "work", "scheduler")
+	if err := os.MkdirAll(cwd, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	edited := filepath.Join(cwd, "sched.go")
+	b.checkpoint(t, "11111111-2222-3333-4444-555555555555-20261201-120000-u0123456789abcdef-stop.md",
+		"keepwarm scheduler native binary\n",
+		`{"active_task": "Port the keepwarm scheduler", "modified_files": [{"path": `+pyDumps(edited, true, false)+`}]}`, 10*time.Minute)
+	payload := `{"prompt": "keepwarm scheduler native binary", "session_id": "` + sid + `", "cwd": ` + pyDumps(cwd, true, false) +
+		`, "transcript_path": ` + pyDumps(tp, true, false) + `}`
+	var out, errb bytes.Buffer
+	if !upsNativeTo([]byte(payload), time.Now(), &out, &errb) {
+		t.Fatalf("handed off: %s", upsHandOffReason("?"))
+	}
+	if !strings.Contains(out.String(), `- Files: '`) && !strings.Contains(out.String(), "- Files: ") {
+		t.Errorf("no Files line in %q", out.String())
+	}
+	db, ok := pyConnectRO(filepath.Join(b.snap, "session-store", sid+".db"), time.Second)
+	if !ok {
+		t.Fatal("no session store")
+	}
+	defer db.close()
+	rows, err := db.query("SELECT file_path, credited FROM hint_serves")
+	if err != nil || len(rows) != 1 || rows[0][0] != edited || rows[0][1] != int64(0) {
+		t.Errorf("hint_serves rows %v (err %v), want %s", rows, err, edited)
+	}
+}
+
 func TestUPSOptedOut(t *testing.T) {
 	b := newUPSBox(t)
 	if err := os.WriteFile(filepath.Join(b.cacheDir, "config.json"), []byte(`{"enterprise_consent_shown": false, "v5_welcome_shown": false}`), 0o666); err != nil {
