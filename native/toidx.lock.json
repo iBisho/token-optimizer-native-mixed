@@ -1,8 +1,8 @@
 {
   "assets": {
-    "toidx-windows-amd64.exe": "0bdaa108961171ba7becafb523860cb7abd90376c94c4a3e6d930986b453f34b",
-    "toidx-windows-arm64.exe": "8fabf5a757fd8f529a12dc26571935ee80ed50d85cd14835930463ce66b3ce85"
+    "toidx-windows-amd64.exe": "6fed56bc28234067ae8fc5124ec3deac17d83a73c8bf71e23f4069a2d032389c",
+    "toidx-windows-arm64.exe": "faff06db718a51a6c3ee20c9f3476a3a1759624ee5e72e3e5d01b68aa05021cb"
   },
-  "source": "e2e518aa4eb3b1ddf65a8924abef5f56fb7c1b94e83ae71f3ec0f457da14fe20",
-  "tag": "toidx-e2e518aa4eb3"
+  "source": "777b8214dfc8c0c9f5a64a34b8e19b26744e12408e005a0b87be17b6a6058d18",
+  "tag": "toidx-777b8214dfc8"
 }
