@@ -1330,6 +1330,9 @@ def fx_bytes(data, roots):
 # A REAL literal in a dump (iterdump writes e.g. 1.796017987139225245e+09).
 FX_REAL_RE = re.compile(r"(?<![\w.'\"])-?\d+\.\d+(?:[eE][+-]?\d+)?(?![\w.])")
 FX_REL_WINDOW = 400 * 86400  # setup clocks: up to 400 days back, 1 day ahead
+# A wall-clock datetime a setup wrote as text (token_optimizer_meta's backfill stamps come from
+# _init_trends_db): it differs every recording, and nothing reads its value.
+FX_WALL_RE = re.compile(r"(INSERT INTO \"token_optimizer_meta\" VALUES\('[^']*',')\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(')")
 
 
 def fx_rel_times(sql, now):
@@ -1363,7 +1366,8 @@ def fx_snapshot(home, roots, now):
             conn = sqlite3.connect(p)
             try:
                 entry.update(kind="db", journal_mode=conn.execute("PRAGMA journal_mode").fetchone()[0],
-                             sql=fx_rel_times(fx_mask("\n".join(conn.iterdump()), roots), now))
+                             sql=FX_WALL_RE.sub(r"\g<1>2000-01-01 00:00:00\g<2>",
+                                                fx_rel_times(fx_mask("\n".join(conn.iterdump()), roots), now)))
             finally:
                 conn.close()
         else:
