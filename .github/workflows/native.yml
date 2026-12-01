@@ -157,6 +157,9 @@ jobs:
         env:
           TOIDX_GOLDEN_BASE: ${{ runner.temp }}
         run: cd ../.. && python native/tests/hook_equivalence_guard.py --check native/toidx/testdata/guard "$RUNNER_TEMP/guard-fixtures"
+      - name: SubagentStart code-map hint matches run.py
+        if: runner.os == 'Windows'
+        run: cd ../.. && python native/tests/hook_equivalence_codemap.py native/toidx/dist/toidx.exe
       - name: Stop and SessionEnd match run.py
         if: runner.os == 'Windows'
         run: cd ../.. && python native/tests/hook_equivalence_stop.py native/toidx/dist/toidx.exe
