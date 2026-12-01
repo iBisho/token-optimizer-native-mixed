@@ -248,6 +248,14 @@ func startPtDeadline(total float64, stderr io.Writer) *ptDeadline {
 	return d
 }
 
+// ptRunnerTotal is the runner's total budget (_RUNNER_TOTAL_BUDGET). Tests
+// raise it (pt_deadline_test.go): on a slow machine the fair share left for
+// a later handler drops under 0.1 s and the handler is skipped, as Python's
+// runner would skip it there too, which is right in production but makes an
+// in-process replay of a recorded (unhurried) Python run differ (golden
+// "bash-npx-jest": context_intel skipped, so no spool, no spool_receipts).
+var ptRunnerTotal = ptRunnerBudget
+
 // ptDeadlineExit ends the process when the runner deadline fires. Tests
 // replace it (pt_deadline_test.go): a slow CI machine must not be able to
 // exit the test binary from inside a native run.
@@ -273,10 +281,10 @@ func ptReportBudget(w io.Writer, name string, seconds float64, skipped bool) {
 // row is never due).
 func (p *ptPlanned) execute(stdout, stderr io.Writer) {
 	r := &ptRun{snap: p.snap, stdout: stdout, stderr: stderr}
-	dl := startPtDeadline(ptRunnerBudget, stderr)
+	dl := startPtDeadline(ptRunnerTotal, stderr)
 	defer dl.cancel()
 	if p.failure {
-		budget := min(ptRunnerBudget, dl.remaining())
+		budget := min(ptRunnerTotal, dl.remaining())
 		if budget < ptMinHandlerS {
 			budget = 0
 		}

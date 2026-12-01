@@ -13,6 +13,8 @@ var ptDeadlineFired atomic.Int64
 
 func init() {
 	ptDeadlineExit = func() { ptDeadlineFired.Add(1) }
+	// No fair-share handler skips on a slow test machine (see ptRunnerTotal).
+	ptRunnerTotal = 600
 }
 
 func TestPtDeadlineExitIsInertInTests(t *testing.T) {
