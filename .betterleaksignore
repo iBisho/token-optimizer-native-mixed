@@ -1,0 +1,7 @@
+# False positives: git blob ids (public SHA-1 of repo files) of the Python
+# modules the Go port mirrors, flagged as generic-api-key because the
+# neighbouring file name is credential_patterns.py.
+13855bc157e689acfc171e808f654cd98a543a60:native/toidx/ups_pins.go:generic-api-key:21
+13855bc157e689acfc171e808f654cd98a543a60:native/toidx/ups_pins.go:generic-api-key:22
+cb0cf0c8cad36ae9f7c07eccb5b251901f09dea1:native/toidx/prr_hook.go:generic-api-key:59
+cb0cf0c8cad36ae9f7c07eccb5b251901f09dea1:native/toidx/prr_hook.go:generic-api-key:60
