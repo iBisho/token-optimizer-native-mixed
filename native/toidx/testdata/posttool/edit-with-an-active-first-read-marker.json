@@ -1,0 +1,245 @@
+{
+ "name": "edit with an active first-read marker",
+ "golden_base": 2,
+ "expected_path": "posttool-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": \"Edit\", \"session_id\": \"eq-sess\", \"tool_use_id\": \"toolu_fr\", \"tool_input\": {\"file_path\": \"<work:json>\\\\edited.py\", \"old_string\": \"a\", \"new_string\": \"b\"}, \"tool_response\": {\"filePath\": \"<work:json>\\\\edited.py\", \"structuredPatch\": []}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/session-store",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/session-store/eq-sess.db",
+   "age": 0,
+   "kind": "db",
+   "journal_mode": "delete",
+   "sql": "BEGIN TRANSACTION;\nCREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL, content_hash TEXT NOT NULL, cached_at REAL NOT NULL);\nCREATE TABLE file_reads (file_path TEXT PRIMARY KEY, mtime_ns INTEGER NOT NULL, size_bytes INTEGER NOT NULL, ranges_seen TEXT NOT NULL DEFAULT '[]', tokens_est INTEGER NOT NULL DEFAULT 0, read_count INTEGER NOT NULL DEFAULT 1, content_hash TEXT, last_access REAL NOT NULL, last_replacement_fingerprint TEXT DEFAULT '', last_replacement_type TEXT DEFAULT '', repeat_replacement_count INTEGER DEFAULT 0, last_structure_reason TEXT DEFAULT '', last_structure_confidence REAL DEFAULT 0.0, last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0);\nCREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\nINSERT INTO \"session_meta\" VALUES('active_fr:<work>\\edited.py','{\"ts\": 1500000000.123456, \"lang\": \"go\", \"band\": \"64KB+\", \"ratio\": 0.5, \"resolved\": 0}');\nCOMMIT;"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-sess.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL, content_hash TEXT NOT NULL, cached_at REAL NOT NULL)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (file_path TEXT PRIMARY KEY, mtime_ns INTEGER NOT NULL, size_bytes INTEGER NOT NULL, ranges_seen TEXT NOT NULL DEFAULT '[]', tokens_est INTEGER NOT NULL DEFAULT 0, read_count INTEGER NOT NULL DEFAULT 1, content_hash TEXT, last_access REAL NOT NULL, last_replacement_fingerprint TEXT DEFAULT '', last_replacement_type TEXT DEFAULT '', repeat_replacement_count INTEGER DEFAULT 0, last_structure_reason TEXT DEFAULT '', last_structure_confidence REAL DEFAULT 0.0, last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [
+      [
+       1,
+       "Edit",
+       "edit",
+       0,
+       "<ts>"
+      ]
+     ],
+     "cached_content": [],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "current_mode",
+       "general"
+      ],
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "checkpoint_edit:<sha256:work/edited.py>",
+       "1"
+      ],
+      [
+       "active_fr:<work>\\edited.py",
+       "{\"ts\": 1500000000.123456, \"lang\": \"go\", \"band\": \"64KB+\", \"ratio\": 0.5, \"resolved\": 1}"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": []
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-sess",
+       null,
+       "first_read_edit_followup",
+       "go|64KB+",
+       0,
+       0,
+       0.0,
+       0,
+       1,
+       "active first-read skeleton followed by edit",
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}
