@@ -86,8 +86,38 @@ func ptRecoveryScriptsDir(module string) (string, bool) {
 	return filepath.Dir(real), true
 }
 
+// ptMayBeHint: a printed hint is `<interpreter> <measure.py path> `, and every
+// form of that path starts with a drive letter (or a UNC prefix), possibly
+// after one quote. Anything else cannot match, so the plugin files are not
+// looked up for it.
+func ptMayBeHint(command string) bool {
+	if runtime.GOOS != "windows" {
+		return true // POSIX paths start with a slash: not filtered here
+	}
+	text := pyStrip(command)
+	for _, interp := range []string{"python3", "python", "py"} {
+		rest, ok := strings.CutPrefix(text, interp+" ")
+		if !ok {
+			continue
+		}
+		if strings.HasPrefix(rest, "'") || strings.HasPrefix(rest, `"`) {
+			rest = rest[1:]
+		}
+		if len(rest) >= 2 && rest[1] == ':' && (rest[0] >= 'a' && rest[0] <= 'z' || rest[0] >= 'A' && rest[0] <= 'Z') {
+			return true
+		}
+		if len(rest) >= 2 && (rest[0] == '\\' || rest[0] == '/') && (rest[1] == '\\' || rest[1] == '/') {
+			return true
+		}
+	}
+	return false
+}
+
 // ptIsPrintedHint is _is_printed_hint.
 func ptIsPrintedHint(command string) (hint, sure bool) {
+	if !ptMayBeHint(command) {
+		return false, true
+	}
 	dir, ok := ptRecoveryScriptsDir("refetch_fingerprint.py")
 	if !ok {
 		return false, false
@@ -213,7 +243,7 @@ func ptIsExpandCommand(command string) (isExpand, sure bool) {
 	if pyStrLen(command) > 16_384 {
 		return false, true
 	}
-	if strings.Contains(command, "expand ") {
+	if strings.Contains(command, "expand ") { // a hint's `expand ` is literal text
 		hint, ok := ptIsPrintedHint(command)
 		if !ok {
 			return false, false

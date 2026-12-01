@@ -1,7 +1,7 @@
 {
  "name": "bash expand recovery",
  "golden_base": 2,
- "expected_path": "fast",
+ "expected_path": "posttool-native",
  "env": {},
  "payloads": [
   {

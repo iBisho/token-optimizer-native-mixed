@@ -3,8 +3,8 @@ package main
 // pt_archive.go: archive_result.archive_result(quiet=True) for results it
 // does not archive (posttool-spec.md section 4): recovery outputs, media,
 // empty results and results under 4096 characters. Larger results go to
-// pt_archive_big.go. Still handed to Python: Bash/PowerShell commands that
-// mention "expand" (recovery_output may claim them) and MCP results while
+// pt_archive_big.go. Recovery commands (`measure.py expand`) are judged in
+// pt_recovery.go. Still handed to Python: MCP results while
 // MAX_MCP_OUTPUT_TOKENS is set (a savings row may be due).
 
 import (
@@ -31,8 +31,9 @@ func ptIsRecoveryTool(name string) bool {
 	return name == "headroom_retrieve" || name == "caveman_retrieve"
 }
 
-// ptRecovery: (is recovery output, sure). A shell command that could be this
-// installation's `measure.py expand` is not judged here.
+// ptRecovery: (is recovery output, sure), recovery_output.is_recovery_output.
+// A shell command is this installation's `measure.py expand` when
+// ptIsExpandCommand says so; what it cannot judge hands off.
 func ptRecovery(tool string, in map[string]any) (bool, bool) {
 	if ptIsRecoveryTool(tool) {
 		return true, true
@@ -48,11 +49,12 @@ func ptRecovery(tool string, in map[string]any) (bool, bool) {
 	if !ok {
 		return false, true
 	}
-	if strings.Contains(cmd, "expand") {
+	isExpand, sure := ptIsExpandCommand(cmd) // pt_recovery.go
+	if !sure {
 		ptHandOff("expand_recovery")
 		return false, false
 	}
-	return false, true
+	return isExpand, true
 }
 
 var ptMediaTypes = map[string]bool{"image": true, "document": true, "audio": true, "video": true}

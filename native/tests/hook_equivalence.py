@@ -174,7 +174,7 @@ def posttool_payloads():
         seq("bash identical streak", [bash_payload("git status", "clean\n")] * 3, "posttool-native"),
         seq("bash identical streak, no updatedToolOutput", [bash_payload("git status", "clean\n")] * 3,
             "posttool-native", env={"TOKEN_OPTIMIZER_NO_UPDATED_TOOL_OUTPUT": "1"}),
-        one("bash expand recovery", bash_payload("python measure.py expand abc", "x"), "fast"),
+        one("bash expand recovery", bash_payload("python measure.py expand abc", "x"), "posttool-native"),
         one("bash holdout", bash_payload("ls", "a\n"), "fast", env={"TOKEN_OPTIMIZER_HOLDOUT": "1"}),
         # PowerShell, Grep, Glob, Read, MCP
         one("powershell small", dict(bash_payload("Get-ChildItem", "a.txt\n"), tool_name="PowerShell"),
@@ -987,7 +987,31 @@ def archive_payloads(one, seq):
                                       [{"number": i, "title": f"Issue {i}", "state": "open", "labels": ["bug"],
                                         "body": "Steps to reproduce: " * 10} for i in range(120)])}]},
             "posttool-native"),
-    ] + mcp_payloads(one, seq)
+    ] + mcp_payloads(one, seq) + pipe_expand_payloads(one)
+
+
+def pipe_expand_payloads(one):
+    """Slices C and F: a `|` inside a quoted token (shlex punctuation
+    re-tokenizing in _detect_pattern) and commands that mention `expand` but
+    are not this installation's `measure.py expand` (recovery_output)."""
+    hit = "src/module_{:04d}.py:42:    value = compute_something(arg_a, arg_b)\n"
+    hits = "".join(hit.format(i) for i in range(460))
+    return [
+        one("bash rg with a quoted alternation", bash_payload('rg -n "compute|value" src', hits), "posttool-native"),
+        one("bash grep with an escaped alternation", bash_payload("grep -rn 'compute_something\\|arg_a' src", hits),
+            "posttool-native"),
+        one("bash grep piped to head, no spaces", bash_payload("grep -rn compute src|head -400", hits),
+            "posttool-native"),
+        one("bash grep stderr pipe", bash_payload("grep -rn compute src |& head -400", hits), "posttool-native"),
+        one("bash grep for the word expand", bash_payload("grep -rn expand src", hits), "posttool-native"),
+        one("bash expand with a Git Bash style path", bash_payload("python /c/x/measure.py expand abc", hits),
+            "posttool-native"),
+        one("bash expand with a split word", bash_payload("python measure.py e'xpand' abc", hits), "posttool-native"),
+        one("bash expand with an unknown path", bash_payload("python C:/nope/measure.py expand abc --lines 5", hits),
+            "posttool-native"),
+        one("powershell expand, relative script", dict(bash_payload("python measure.py expand abc", hits),
+                                                      tool_name="PowerShell"), "posttool-native"),
+    ]
 
 
 def mcp_payloads(one, seq):
