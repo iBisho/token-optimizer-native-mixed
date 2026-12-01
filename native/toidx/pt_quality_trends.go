@@ -392,7 +392,7 @@ func (e *ptQEnv) runCompressionEvent(p *ptQPlannedEvent) {
 		"compressed_tokens, compression_ratio, quality_preserved, verified, detail, model, tier, origin) "+
 		"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 		ptPyNowISO(time.Now()), p.sessionID, p.sessionUUID, p.feature, nil, p.original, p.compressed, p.ratio,
-		int64(0), p.verified, p.detail, p.model, p.tier, "local")
+		int64(1), p.verified, p.detail, p.model, p.tier, "local") // quality_preserved: the facade's default is True
 	if err != nil {
 		_ = db.rollback()
 		return

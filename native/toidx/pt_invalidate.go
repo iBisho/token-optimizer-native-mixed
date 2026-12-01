@@ -3,9 +3,10 @@ package main
 // pt_invalidate.go: read_cache.handle_invalidate for an edit to a file this
 // session has no read-cache row and no first-read marker for (the common
 // case): the edit fingerprint goes through the spool and nothing else is
-// written. A file with a row (the refresh path) or a marker, a missing file
-// or a path this port cannot resolve exactly goes to Python
-// (posttool-spec.md section 5).
+// written. A first-read marker is resolved here when its outcome is exactly
+// reproducible (pt_invalidate_marker.go). A file with a row whose refresh is
+// not planned, a marker this port cannot judge, a missing file or a path it
+// cannot resolve exactly goes to Python (posttool-spec.md section 5).
 
 import (
 	"os"
@@ -16,6 +17,7 @@ type ptInvalidateJob struct {
 	sid      string
 	filePath string
 	refresh  *ptRefreshJob // nil: no row expected and no refresh plan
+	markers  []ptMarkerJob // first-read markers this edit resolves, in Python's order
 }
 
 // ptInvalidatePlan: job=nil with ok=true means the handler returns at once.
@@ -86,13 +88,29 @@ func ptInvalidatePlan(in map[string]any, snap string) (*ptInvalidateJob, bool) {
 			}
 			job.refresh = rj
 		}
-		for _, kind := range []string{"shadow_fr:", "active_fr:"} {
-			row, err := db.queryRow("SELECT value FROM session_meta WHERE key = ?", kind+red)
-			if err != nil || (row != nil && ptColTruthy(row[0])) {
-				if err == nil {
-					ptHandOff("edit_first_read_marker")
-				}
+		// A first-read marker is resolved natively (pt_invalidate_marker.go) when
+		// its Python outcome is exactly reproducible, else the edit goes to Python.
+		language := func() (string, bool) { return ptStructureLanguage(filePath) }
+		for _, mk := range ptMarkerKinds {
+			key := mk.kind + ":" + red
+			row, err := db.queryRow("SELECT value FROM session_meta WHERE key = ?", key)
+			if err != nil {
 				return nil, false
+			}
+			if row == nil {
+				continue
+			}
+			out, ok := ptPlanMarker(row[0], language)
+			if !ok || (out.action == ptMarkerResolve && !ptCompressionLogSure()) {
+				ptHandOff("edit_first_read_marker")
+				return nil, false
+			}
+			if out.action != ptMarkerNothing {
+				if _, ok := redactCredentials(sid, false); !ok {
+					ptHandOff("edit_first_read_marker")
+					return nil, false
+				}
+				job.markers = append(job.markers, ptMarkerJob{key: key, tier: mk.tier, detail: mk.detail})
 			}
 		}
 	} else if isFileFollow(dbPath) {
@@ -119,13 +137,14 @@ func (j *ptInvalidateJob) run(r *ptRun) {
 		epoch = &n
 	}
 	_ = s.enqueue(pyObj{{"kind", "file_edit"}, {"fingerprint", ptSHA256Hex(j.filePath)}})
-	// _resolve_first_read_shadow_on_edit: two redactions of the path and two
-	// marker reads, both empty (checked by the plan).
+	// _resolve_first_read_shadow_on_edit: two redactions of the path, then the
+	// shadow and the active marker (pt_invalidate_marker.go).
 	r.redactStatus()
 	db, err := s.connect()
 	if err != nil {
 		return
 	}
+	j.resolveMarkers(r, s, db)
 	purge := func() {
 		_, _ = db.exec("DELETE FROM file_reads WHERE file_path = ?", j.filePath)
 		_ = db.commit()

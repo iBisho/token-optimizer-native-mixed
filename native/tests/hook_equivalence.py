@@ -985,7 +985,8 @@ def dump_state(home):
     import re
     import sqlite3
     iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
-    ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
+    iso_space = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
+    ts_cols ={"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
     state = {"files": [], "db": {}}
     _settle(home)
     for p in sorted(home.rglob("*")):
@@ -1004,6 +1005,8 @@ def dump_state(home):
             return text.replace(json.dumps(str(home))[1:-1], "<home>").replace(str(home), "<home>")
 
         def clocks(text):
+            # the transcript's st_ino differs per home
+            text = re.sub(r'"inode": \d+', '"inode": 0', text)
             text = re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0', text)
             return re.sub(r'"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+', r'"\1": 0', text)
 
@@ -1065,7 +1068,8 @@ def dump_state(home):
                         if col in ts_cols and v is not None:
                             v = "<ts>"
                         elif isinstance(v, str):
-                            v = iso.sub("<iso>", v)
+                            # also `YYYY-MM-DD HH:MM:SS`: a trends.db seeded by a subprocess in each home's setup
+                            v = iso_space.sub("<iso>", iso.sub("<iso>", v))
                         vals.append(v)
                     rows.append(tuple(vals))
                 out["rows"][name] = rows

@@ -37,6 +37,8 @@ var (
 	goldenTripRe     = regexp.MustCompile(`"_cached_ts": [0-9.eE+-]+`)
 	goldenCapMsRe    = regexp.MustCompile(`"progressive_capture_ms": [0-9]+`)
 	goldenEpochRe    = regexp.MustCompile(`"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+`)
+	goldenInodeRe    = regexp.MustCompile(`"inode": [0-9]+`)
+	goldenISOSpaceRe = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
 	// context_reset_marker.publish's guard stripe: sha256(marker path)[0] & 15
 	goldenGuardRe = regexp.MustCompile(`(\.context-reset-guard-)[0-9a-f]$`)
@@ -336,6 +338,7 @@ func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 
 // goldenClocks is hook_equivalence's `clocks` mask of a quality cache or a checkpoint.
 func goldenClocks(text string) string {
+	text = goldenInodeRe.ReplaceAllString(text, `"inode": 0`)
 	text = goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)
 	return goldenEpochRe.ReplaceAllString(text, `"$1": 0`)
 }
@@ -466,7 +469,7 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 						if tsCols[col] {
 							vals[i] = "<ts>"
 						} else {
-							vals[i] = goldenISORe.ReplaceAllString(x, "<iso>")
+							vals[i] = goldenISOSpaceRe.ReplaceAllString(goldenISORe.ReplaceAllString(x, "<iso>"), "<iso>")
 						}
 					case int64:
 						if tsCols[col] {

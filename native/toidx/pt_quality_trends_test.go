@@ -75,7 +75,7 @@ func TestPtQualityTrendsReadyAndLog(t *testing.T) {
 		t.Fatalf("row %v %v", row, err)
 	}
 	want := []any{"2b3c9f1e-1111-4222-8333-444455556666", "2b3c9f1e-1111-4222-8333-444455556666", "loop_detection", nil,
-		int64(607), int64(5), 0.9918, int64(0), int64(0), "type=retry_churn confidence=0.75", "opus", "estimated", "local"}
+		int64(607), int64(5), 0.9918, int64(1), int64(0), "type=retry_churn confidence=0.75", "opus", "estimated", "local"}
 	for i := range want {
 		if row[i] != want[i] {
 			t.Errorf("col %d = %#v, want %#v", i, row[i], want[i])
