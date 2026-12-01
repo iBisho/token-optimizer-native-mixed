@@ -70,6 +70,7 @@ type ptQCheckpoint struct {
 	filename string
 	created  time.Time // naive local wall time, as a UTC-zoned value
 	trigger  string
+	mtime    time.Time // the file's modification time (created.timestamp() is its epoch)
 }
 
 // ptQLocalNaive is datetime.fromtimestamp(t) (naive local time) as a UTC value
@@ -131,7 +132,7 @@ func (e *ptQEnv) listCheckpoints() []ptQCheckpoint {
 				trigger = g
 			}
 		}
-		out = append(out, ptQCheckpoint{path, name, e.localNaive(st.ModTime()), trigger})
+		out = append(out, ptQCheckpoint{path, name, e.localNaive(st.ModTime()), trigger, st.ModTime()})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].created.After(out[j].created) })
 	return out

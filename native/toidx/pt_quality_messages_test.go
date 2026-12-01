@@ -75,15 +75,6 @@ func TestPtQualityMessagesHandOffs(t *testing.T) {
 	tr := ptQWriteLines(t, ptQSimpleLines)
 	ptQSeedCache(t, e, tr, `{"score": 90}`, 300*time.Second)
 	plan, _, _ := e.planQualityCache(tr)
-	big := *plan
-	big.qd = &ptQualityData{}
-	*big.qd = *plan.qd
-	n := pyI(400_000)
-	w := int64(1_000_000)
-	big.qd.ContextTokens, big.qd.ModelContextWindow = &n, &w
-	if _, ok := ptQTry(func() ptQTickMessages { return e.planTickMessages(&big) }); ok {
-		t.Error(">= 300K live tokens must hand off (size-based nudges, advisory shadow)")
-	}
 	// A score under 80 takes a quality checkpoint; this transcript is outside
 	// the session-log root (a forged hook input), so compact_capture returns
 	// None and the tick ends there without handing off.

@@ -37,10 +37,16 @@ type ptQTickMessages struct {
 	stderr      string             // context_pressure.log_suppression
 	events      []*ptQPlannedEvent // trends compression events to insert
 	checkpoints func()             // the progressive / quality / milestone checkpoints, run after the print
+	markers     []ptQMarkerOp      // once-per-session markers to claim / write
+	nudges      []ptQNudgeRow      // nudge_events rows (record_emitted)
 }
 
-// ptQAbsTokens is _absolute_context_tokens's {"tokens": n} (nil = None).
-type ptQAbsTokens struct{ tokens int64 }
+// ptQAbsTokens is _absolute_context_tokens's {"tokens", "window", "source"} (nil = None).
+type ptQAbsTokens struct {
+	tokens int64
+	window *int64 // nil: None
+	source string
+}
 
 // absoluteContextTokens is _absolute_context_tokens(quality_data, session_id).
 func (e *ptQEnv) absoluteContextTokens(qd *ptQualityData, sessionID string) *ptQAbsTokens {
@@ -82,7 +88,8 @@ func (e *ptQEnv) absoluteContextTokens(qd *ptQualityData, sessionID string) *ptQ
 					hasW = true
 				}
 				if hasW && pyGT(w, pyI(0)) && pyLE(tokens, pyMulN(w, pyFl(1.02))) {
-					return &ptQAbsTokens{ptQIntTrunc(tokens)}
+					win := ptQIntTrunc(w)
+					return &ptQAbsTokens{ptQIntTrunc(tokens), &win, "host-live"}
 				}
 				return nil
 			}
@@ -93,7 +100,7 @@ func (e *ptQEnv) absoluteContextTokens(qd *ptQualityData, sessionID string) *ptQ
 transcript:
 	if qd.ContextTokens != nil && window != nil && pyGT(*qd.ContextTokens, pyI(0)) {
 		if pyLE(*qd.ContextTokens, pyMulN(pyI(*window), pyFl(1.02))) {
-			return &ptQAbsTokens{ptQIntTrunc(*qd.ContextTokens)}
+			return &ptQAbsTokens{ptQIntTrunc(*qd.ContextTokens), window, "transcript"}
 		}
 		return nil
 	}
@@ -240,30 +247,29 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 	}
 	measured := ptQGet(result, "measured", nil) == true
 	tel := e.absoluteContextTokens(p.qd, p.sessionID)
-	if measured && tel != nil && tel.tokens >= ptQSizeNudgeMinTokens {
-		ptQFail("a size-based nudge or advisory may fire (>= 300K live tokens)")
-	}
+	fx := &ptQTickEffects{}
+	// _maybe_fresh_session_nudge, then (only without it) _maybe_nudge.
+	nudgeMsg, remedyFired := "", false
 	if measured && e.featureEnabled("quality_nudges") {
-		// The fresh-session nudge needs >= 300K tokens to fire, so it
-		// returns None here without touching result; _maybe_nudge runs.
-		e.nudgeBookkeeping(&result)
+		e.freshSessionNudge(&result, p, tel, fx) // hands off where it would fire
+		if nudgeMsg = e.compactNudge(&result, p, tel, fx); nudgeMsg != "" {
+			msgs = append(msgs, nudgeMsg)
+			remedyFired = true
+		}
 	}
-	var events []*ptQPlannedEvent
 	if e.featureEnabled("loop_detection") {
 		if msg, ev := e.loopWarning(&result, p); msg != "" {
 			msgs = append(msgs, msg)
-			events = append(events, ev)
+			fx.events = append(fx.events, ev)
 		}
 	}
-	if measured && e.featureEnabled("context_size_advisory") && tel != nil &&
-		!ptQTruthy(ptQGet(result, "_context_advisory_fired", nil)) {
-		// The shadow log returns under 300K; the threshold is still read.
-		raw := e.intEnv("TOKEN_OPTIMIZER_CONTEXT_ADVISORY_TOKENS", 350_000)
-		if raw < 300_000 || raw > 400_000 {
-			ptQFail("advisory threshold clamped (Python warns on stderr)")
+	advisoryMsg := ""
+	if measured && e.featureEnabled("context_size_advisory") {
+		if advisoryMsg = e.contextSizeAdvisory(&result, p, tel, remedyFired, fx); advisoryMsg != "" {
+			msgs = append(msgs, advisoryMsg)
 		}
 	}
-	out := ptQTickMessages{result: result, secondWrite: len(msgs) > 0, events: events}
+	out := ptQTickMessages{result: result, secondWrite: len(msgs) > 0, events: fx.events, markers: fx.markers}
 	if len(msgs) > 0 {
 		stem := ptQStemOf(p.filepath)
 		for _, r := range stem {
@@ -284,12 +290,32 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 		if pressure != "normal" {
 			out.stderr = "[Token Optimizer] Suppressed quality_system_messages (context pressure: " + pressure + ")\n"
 		} else {
-			// record_emitted resolves the session model (no records: only
-			// its side effects matter, i.e. a trends.db _init_trends_db
-			// would still migrate).
+			// record_emitted: a row per compact nudge / advisory that was shown.
+			// It resolves the session model and runs _init_trends_db even
+			// when no row follows (loop and fill warnings only).
+			var kinds []string
+			if nudgeMsg != "" {
+				kinds = append(kinds, "compact_tip")
+			}
+			if advisoryMsg != "" {
+				kinds = append(kinds, "context_size")
+			}
 			if _, ok := e.resolveSessionModelTier12(p.sessionID); !ok {
 				if path, ok := e.trendsDB(); ok && ptQExists(path) && !e.trendsReady() {
 					ptQFail("record_emitted would run _init_trends_db on an unmigrated trends.db")
+				}
+			}
+			if len(kinds) > 0 {
+				if !e.trendsReady() {
+					ptQFail("nudge_followthrough.record would run _init_trends_db on an unmigrated trends.db")
+				}
+				model := e.resolveSessionModel(p.sessionID)
+				var tokens any
+				if tel != nil {
+					tokens = tel.tokens
+				}
+				for _, kind := range kinds {
+					out.nudges = append(out.nudges, ptQNudgeRow{kind: kind, tokens: tokens, model: model, path: p.filepath})
 				}
 			}
 			out.stdout = pyDumps(pyObj{{"systemMessage", strings.Join(msgs, "\n\n")}}, true, false) + "\n"
@@ -304,30 +330,6 @@ func (e *ptQEnv) planTickMessages(p *ptQCachePlan) ptQTickMessages {
 	e.tickCheckpoints(p, result, written, true)
 	out.checkpoints = func() { e.tickCheckpoints(p, result, written, false) }
 	return out
-}
-
-// nudgeBookkeeping is _maybe_nudge for a tick where it cannot fire (the
-// firing path needs >= 300K tokens, handed off before this is reached): the
-// _nudge_previous_score update.
-func (e *ptQEnv) nudgeBookkeeping(result *pyObj) {
-	score, has := pyObjGet(*result, "score")
-	if !has || score == nil {
-		return
-	}
-	prev := ptQGet(*result, "_nudge_previous_score", nil)
-	if prev != nil {
-		// The comparisons Python makes on the way (a TypeError there
-		// crashes the tick): count >= cap, now - last < cooldown, drop.
-		count := ptQMustNum(ptQGet(*result, "_nudge_count", int64(0)))
-		if pyLT(count, pyI(ptQNudgeSessionCap)) {
-			last := ptQMustNum(ptQGet(*result, "_nudge_last_epoch", int64(0)))
-			now := pyFl(float64(e.now.UnixNano()) / 1e9)
-			if !pyLT(pySubN(now, last), pyI(ptQNudgeCooldownS)) {
-				pySubN(ptQMustNum(prev), ptQMustNum(score))
-			}
-		}
-	}
-	*result = pyObjSet(*result, "_nudge_previous_score", score)
 }
 
 // loopWarning is _maybe_loop_warning (feature already enabled).

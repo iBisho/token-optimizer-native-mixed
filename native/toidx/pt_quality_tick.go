@@ -148,6 +148,9 @@ func (t *ptQTickRun) runQualityCache(r *ptRun, remaining func() float64) string 
 	if !ptQWriteQualityCache(e.cacheDir, p.cachePath, p.markerPath, p.result) {
 		return ""
 	}
+	for _, m := range t.msgs.markers {
+		m.run()
+	}
 	if len(t.msgs.events) > 0 {
 		r.redactStatus() // _log_compression_event's first redaction writes the status file
 	}
@@ -157,6 +160,7 @@ func (t *ptQTickRun) runQualityCache(r *ptRun, remaining func() float64) string 
 	if t.msgs.secondWrite {
 		ptQWriteQualityCache(e.cacheDir, p.cachePath, p.markerPath, t.msgs.result)
 	}
+	e.recordNudges(p.sessionID, t.msgs.nudges)
 	if t.msgs.stderr != "" {
 		_, _ = io.WriteString(r.stderr, t.msgs.stderr)
 	}

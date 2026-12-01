@@ -983,6 +983,7 @@ def dump_state(home):
     """Every SQLite table and every file under home, with what differs by
     nature masked: wall-clock values, random ids, the home path."""
     import re
+    import sqlite3
     iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
     ts_cols = {"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
     state = {"files": [], "db": {}}
@@ -1002,6 +1003,10 @@ def dump_state(home):
         def at_home(text):
             return text.replace(json.dumps(str(home))[1:-1], "<home>").replace(str(home), "<home>")
 
+        def clocks(text):
+            text = re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0', text)
+            return re.sub(r'"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+', r'"\1": 0', text)
+
         if p.suffix in (".lease", ".qlease"):
             state["files"].append((name, "<lease>"))  # holds a pid and a deadline
         elif p.name == "cohort_tripwire.json":
@@ -1011,12 +1016,11 @@ def dump_state(home):
         elif "token-optimizer/checkpoints/" in rel and p.suffix in (".md", ".json"):
             # checkpoints byte for byte (CRLF folded) with the clocks and the home masked
             text = iso.sub("<iso>", at_home(p.read_bytes().decode("utf-8").replace("\r\n", "\n")))
-            state["files"].append((name, re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0', text)))
+            state["files"].append((name, clocks(text)))
         elif p.name.startswith("quality-cache-") and p.suffix == ".json":
-            # its size, with the elapsed milliseconds of a progressive capture and the home masked
-            text = re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0',
-                          at_home(p.read_bytes().decode("utf-8")))
-            state["files"].append((name, len(text.encode("utf-8"))))
+            # its size, with the elapsed milliseconds of a progressive capture, the epochs
+            # of a nudge (repr(time.time()) varies in length) and the home masked
+            state["files"].append((name, len(clocks(at_home(p.read_bytes().decode("utf-8"))).encode("utf-8"))))
         elif "tool-archive/" in rel and p.suffix in (".json", ".jsonl"):
             # archived results and manifests byte for byte (newlines included)
             state["files"].append((name, iso.sub("<iso>", p.read_bytes().decode("utf-8"))))
@@ -1041,7 +1045,10 @@ def dump_state(home):
                     continue
                 if name == "sqlite_sequence":
                     continue  # derived from the ids, and shifted by the skipped-for-budget rows below
-                cur = conn.execute(f'SELECT * FROM "{name}" ORDER BY rowid')
+                try:
+                    cur = conn.execute(f'SELECT * FROM "{name}" ORDER BY rowid')
+                except sqlite3.OperationalError:  # WITHOUT ROWID: primary-key order
+                    cur = conn.execute(f'SELECT * FROM "{name}"')
                 cols = [d[0] for d in cur.description]
                 rows = []
                 for row in cur.fetchall():
@@ -1452,6 +1459,13 @@ def show_state_diff(a, b):
             only_a = [f for f in x if f not in y]
             only_b = [f for f in y if f not in x]
             show("files (only on that side)", only_a, only_b)
+            by_b = {f[0]: f[1] for f in only_b}
+            for name, va in ((f[0], f[1]) for f in only_a):
+                vb = by_b.get(name)
+                if isinstance(va, str) and isinstance(vb, str):
+                    at = next((k for k in range(min(len(va), len(vb))) if va[k] != vb[k]), min(len(va), len(vb)))
+                    print(f"   first difference in {name} at char {at}:\n     run.py={va[max(0, at - 200):at + 300]!r}"
+                          f"\n     toidx ={vb[max(0, at - 200):at + 300]!r}")
             if not only_a and not only_b:
                 show("files (order or duplicates)", x, y)
         elif key == "db" and isinstance(x, dict) and isinstance(y, dict):

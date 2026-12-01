@@ -36,6 +36,7 @@ var (
 	goldenCkNameRe   = regexp.MustCompile(`[0-9]{8}-[0-9]{6}-u[0-9a-f]{16}`)
 	goldenTripRe     = regexp.MustCompile(`"_cached_ts": [0-9.eE+-]+`)
 	goldenCapMsRe    = regexp.MustCompile(`"progressive_capture_ms": [0-9]+`)
+	goldenEpochRe    = regexp.MustCompile(`"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
 	// context_reset_marker.publish's guard stripe: sha256(marker path)[0] & 15
 	goldenGuardRe = regexp.MustCompile(`(\.context-reset-guard-)[0-9a-f]$`)
@@ -333,6 +334,12 @@ func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 	}
 }
 
+// goldenClocks is hook_equivalence's `clocks` mask of a quality cache or a checkpoint.
+func goldenClocks(text string) string {
+	text = goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)
+	return goldenEpochRe.ReplaceAllString(text, `"$1": 0`)
+}
+
 // goldenDumpState is hook_equivalence.dump_state(home) before path masking.
 func goldenDumpState(t *testing.T, home string) pyObj {
 	type file struct {
@@ -367,11 +374,10 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 			data, _ := os.ReadFile(p)
 			text := strings.ReplaceAll(string(data), "\r\n", "\n")
 			text = goldenISORe.ReplaceAllString(homeText(text), "<iso>")
-			files = append(files, file{name, goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)})
+			files = append(files, file{name, goldenClocks(text)})
 		case strings.HasPrefix(filepath.Base(rel), "quality-cache-") && ext == ".json":
 			data, _ := os.ReadFile(p)
-			text := goldenCapMsRe.ReplaceAllString(homeText(string(data)), `"progressive_capture_ms": 0`)
-			files = append(files, file{name, json.Number(strconv.Itoa(len(text)))})
+			files = append(files, file{name, json.Number(strconv.Itoa(len(goldenClocks(homeText(string(data))))))})
 		case filepath.Base(rel) == "context_reset_at":
 			files = append(files, file{name, "<ts>"}) // repr(time.time()), variable length
 		case strings.Contains(rel, "tool-archive/") && (ext == ".json" || ext == ".jsonl"):
@@ -430,8 +436,10 @@ func goldenDumpState(t *testing.T, home string) pyObj {
 				t.Fatal(err)
 			}
 			data, err := db.query(`SELECT * FROM "` + name + `" ORDER BY rowid`)
-			if err != nil {
-				t.Fatal(err)
+			if err != nil { // WITHOUT ROWID: primary-key order
+				if data, err = db.query(`SELECT * FROM "` + name + `"`); err != nil {
+					t.Fatal(err)
+				}
 			}
 			var out []any
 			for _, r := range data {
