@@ -79,11 +79,13 @@ func ptRecoveryScriptsDir(module string) (string, bool) {
 	if ptPluginRoot == "" {
 		return "", false
 	}
-	real, ok := ptResolveExisting(filepath.Join(ptPluginRoot, "skills", "token-optimizer", "scripts", module))
-	if !ok {
-		return "", false
+	scripts := filepath.Join(ptPluginRoot, "skills", "token-optimizer", "scripts")
+	if real, ok := ptResolveExisting(filepath.Join(scripts, module)); ok {
+		return filepath.Dir(real), true
 	}
-	return filepath.Dir(real), true
+	// A plugin tree without that module (the replay sandbox holds only some
+	// files): the directory itself, as ptExpandCommand resolves it.
+	return ptResolveExisting(scripts)
 }
 
 // ptMayBeHint: a printed hint is `<interpreter> <measure.py path> `, and every
@@ -213,20 +215,22 @@ func ptIsMeasureScript(p string) (same, sure bool) {
 		}
 		parts = append(parts, part)
 	}
+	rebuilt := string(rs[:2]) + `\` + strings.Join(parts, `\`)
+	real, ok := ptResolveExisting(rebuilt)
+	if !ok {
+		if _, err := os.Lstat(rebuilt); errors.Is(err, fs.ErrNotExist) {
+			// resolve() keeps a path that does not exist, and an installation's
+			// measure.py always exists: no need to look at the plugin files.
+			return false, true
+		}
+		return false, false
+	}
 	dir, ok := ptRecoveryScriptsDir("recovery_output.py")
 	if !ok {
 		return false, false
 	}
 	expected := filepath.Join(dir, "measure.py")
 	if _, err := os.Lstat(expected); err != nil {
-		return false, false
-	}
-	rebuilt := string(rs[:2]) + `\` + strings.Join(parts, `\`)
-	real, ok := ptResolveExisting(rebuilt)
-	if !ok {
-		if _, err := os.Lstat(rebuilt); errors.Is(err, fs.ErrNotExist) {
-			return false, true // resolve() keeps a path that does not exist
-		}
 		return false, false
 	}
 	if real == expected {

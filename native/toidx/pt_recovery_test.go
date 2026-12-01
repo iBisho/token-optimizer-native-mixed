@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -123,6 +124,21 @@ func TestPtRecoveryShellTools(t *testing.T) {
 	if _, sure := ptRecovery("Bash", map[string]any{"tool_input": map[string]any{"command": "python C:/x/measure.py expand x"}}); sure {
 		t.Error("no plugin root must hand off")
 	}
+	// A plugin tree that holds only measure.py (the golden replay sandbox)
+	// still judges a path that does not exist, and a hint is not that path.
+	sandbox := t.TempDir()
+	scripts := filepath.Join(sandbox, "skills", "token-optimizer", "scripts")
+	if err := os.MkdirAll(scripts, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(scripts, "measure.py"), "")
+	ptPluginRoot = sandbox
+	for _, cmd := range []string{"py C:/nope/measure.py expand abc --lines 5", "py /c/x/measure.py expand abc"} {
+		if rec, sure := ptRecovery("Bash", map[string]any{"tool_input": map[string]any{"command": cmd}}); rec || !sure {
+			t.Errorf("%s: rec=%v sure=%v", cmd, rec, sure)
+		}
+	}
+	ptPluginRoot = ""
 	if rec, sure := ptRecovery("Bash", map[string]any{"tool_input": map[string]any{"command": "python measure.py expand x"}}); rec || !sure {
 		t.Errorf("relative script: rec=%v sure=%v", rec, sure)
 	}
