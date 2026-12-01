@@ -379,7 +379,7 @@ func ptQItemText(item any) string {
 	return s
 }
 
-// ptQDictItemsText is [f"- {c.get('text', '')}" for c in items if
+// ptQDictItemsText is [f"- {c.get('text', ”)}" for c in items if
 // isinstance(c, dict) and c.get("text")] (no heading).
 func ptQDictItemsText(items any) []string {
 	l, isList := items.([]any)

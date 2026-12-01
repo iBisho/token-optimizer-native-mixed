@@ -28,8 +28,10 @@ var (
 // ptQCRLF is the text-mode newline translation of a Windows write.
 func ptQCRLF(s string) string { return strings.ReplaceAll(s, "\n", "\r\n") }
 
-func (e *ptQEnv) checkpointDir() string      { return filepath.Join(e.cacheDir, "checkpoints") }
-func (e *ptQEnv) checkpointEventLog() string { return filepath.Join(e.cacheDir, "checkpoint-events.jsonl") }
+func (e *ptQEnv) checkpointDir() string { return filepath.Join(e.cacheDir, "checkpoints") }
+func (e *ptQEnv) checkpointEventLog() string {
+	return filepath.Join(e.cacheDir, "checkpoint-events.jsonl")
+}
 
 // ptQRandHex is os.urandom(n).hex().
 func ptQRandHex(n int) string {
