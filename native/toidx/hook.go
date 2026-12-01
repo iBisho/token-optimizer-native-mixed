@@ -786,6 +786,9 @@ func runHook(args []string) int {
 		if prrEligible(args[1], args[2:]) {
 			return runPreRead(interp, plan) // prr_hook.go: PreToolUse:Read
 		}
+		if upsEligible(args[1], args[2:]) {
+			return runUserPrompt(interp, plan) // ups_run.go: UserPromptSubmit
+		}
 		if run := nativeHookFor(args[1], args[2:]); run != nil {
 			return run(interp, plan, args[2:]) // rg_handoff.go: guard, codemap, stop
 		}
