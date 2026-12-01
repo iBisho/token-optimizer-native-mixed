@@ -1054,10 +1054,13 @@ def pipe_expand_payloads(one):
             "posttool-native"),
         one("bash grep stderr pipe", bash_payload("grep -rn compute src |& head -400", hits), "posttool-native"),
         one("bash grep for the word expand", bash_payload("grep -rn expand src", hits), "posttool-native"),
-        one("bash expand with a Git Bash style path", bash_payload("python /c/x/measure.py expand abc", hits),
+        # `py` (an interpreter name recovery_output accepts) keeps these commands out of
+        # MEASURE_RE, which would rewrite `python ...measure.py` to <measure> in the
+        # fixture and change the thrash guard's command hash on replay.
+        one("bash expand with a Git Bash style path", bash_payload("py /c/x/measure.py expand abc", hits),
             "posttool-native"),
-        one("bash expand with a split word", bash_payload("python measure.py e'xpand' abc", hits), "posttool-native"),
-        one("bash expand with an unknown path", bash_payload("python C:/nope/measure.py expand abc --lines 5", hits),
+        one("bash expand with a split word", bash_payload("py measure.py e'xpand' abc", hits), "posttool-native"),
+        one("bash expand with an unknown path", bash_payload("py C:/nope/measure.py expand abc --lines 5", hits),
             "posttool-native"),
         one("powershell expand, relative script", dict(bash_payload("python measure.py expand abc", hits),
                                                       tool_name="PowerShell"), "posttool-native"),
@@ -1116,7 +1119,7 @@ def dump_state(home):
     nature masked: wall-clock values, random ids, the home path."""
     import re
     import sqlite3
-    iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d)?")
+    iso = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:?\d\d)?")
     iso_space = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
     ts_cols ={"timestamp", "last_ts", "served_at", "cached_at", "last_access", "created"}
     state = {"files": [], "db": {}}
