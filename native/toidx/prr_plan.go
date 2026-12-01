@@ -22,19 +22,22 @@ import (
 type prrKind int
 
 const (
-	prrNoop     prrKind = iota // nothing to do (the funnel row, when there is a fun)
-	prrSuppress                // critical context pressure: one stderr line
-	prrBinary                  // a binary extension: maybe an ingestion warning
-	prrStoreRun                // the read-cache ledger flow
+	prrNoop         prrKind = iota // nothing to do (the funnel row, when there is a fun)
+	prrSuppress                    // critical context pressure: one stderr line
+	prrBinary                      // a binary extension: maybe an ingestion warning
+	prrContextBlock                // .contextignore: a deny with a savings row, no store
+	prrStoreRun                    // the read-cache ledger flow
 )
 
 type prrOp int
 
 const (
-	prrOpFirst       prrOp = iota // first read of the file
-	prrOpDuplicate                // same tool_use_id twice
-	prrOpChanged                  // changed file or an uncovered range
-	prrOpNonblocking              // unchanged re-read Python lets through
+	prrOpFirst         prrOp = iota // first read of the file
+	prrOpDuplicate                  // same tool_use_id twice
+	prrOpChanged                    // changed file or an uncovered range
+	prrOpNonblocking                // unchanged re-read Python lets through
+	prrOpStructureDeny              // unchanged re-read answered with its structure map
+	prrOpBlock                      // unchanged re-read blocked (mode=block)
 )
 
 // prrEntry is a file_reads row as read_cache holds it.
@@ -89,6 +92,16 @@ type prrJob struct {
 	exitName  string
 	toolUseID string
 	shadow    *prrShadow
+	savings   *prrSavings // the measured removal this deny logs
+}
+
+// prrDenyJSON is _emit_pretool_response("deny", reason, context).
+func prrDenyJSON(reason, context string) string {
+	out := pyObj{{"hookEventName", "PreToolUse"}, {"permissionDecision", "deny"}, {"permissionDecisionReason", reason}}
+	if context != "" {
+		out = append(out, pyKV{"additionalContext", context})
+	}
+	return pyDumps(pyObj{{"hookSpecificOutput", out}}, true, false)
 }
 
 func prrNo(reason string) *prrJob {
@@ -660,13 +673,29 @@ func prrPlan(data []byte) *prrJob {
 	}
 	saveCtx := prrHookContextSaved()
 
+	job.filePath, job.sessionID = filePath, sid
 	if hit, ok := prrContextIgnored(filePath); !ok {
 		return prrNo("contextignore")
 	} else if hit {
-		return prrNo("contextignore_hit") // the deny and its savings row
+		// A fully denied read: the file's tokens are saved (0 when it cannot be stat'ed).
+		job.kind = prrContextBlock
+		job.fun.exit("contextignore")
+		var tokens int64
+		if st, err := os.Stat(filePath); err == nil {
+			tokens = ptTokensFromBytes(st.Size())
+		}
+		name := prrBaseName(filePath)
+		sv, ok := prrPlanSavings("contextignore_block", tokens, sid, name)
+		if !ok {
+			return nil
+		}
+		job.savings = sv
+		job.decName, job.decReason = "block", "contextignore"
+		job.decision = prrDecisionExtra(mode, language, false, "contextignore", offset, limit, nil, tokens, 0, tokens, nil, 0, saveCtx, nil)
+		job.stdoutJSON = prrDenyJSON("Blocked by .contextignore: "+name, "")
+		return job
 	}
 
-	job.filePath, job.sessionID = filePath, sid
 	if prrBinaryExts[ext] {
 		job.kind = prrBinary
 		job.fun.exit("binary")
@@ -983,6 +1012,7 @@ func prrPlanRedundant(job *prrJob, e *prrEntry, mode, language string, saveCtx b
 	tokens := e.tokensEst
 	var summary *prrSummary
 	reason := "unsupported_language"
+	eligible := false
 	supported, ok := prrStructureSupported(filePath)
 	if !ok {
 		return prrNo("structure_support")
@@ -1004,26 +1034,21 @@ func prrPlanRedundant(job *prrJob, e *prrEntry, mode, language string, saveCtx b
 			case saveCtx && pyStrLen(summary.text) > prrStrictCap(summary):
 				reason = "hook_context_cap"
 			default:
-				return prrNo("structure_deny") // the deny, its context and its savings row
+				eligible = true // _summarize_redundant_read says "ok"
 			}
 		}
 	}
-	job.fun.structure(false, reason)
+	job.fun.structure(eligible, reason)
+	name := prrBaseName(filePath)
+	readReason := "redundant_read_" + strconv.FormatInt(e.readCount, 10)
 	// codemap_reread.try_outline can serve an outline for a declined summary.
-	switch reason {
-	case "structure_over_cap", "low_confidence", "fallback_digest", "low_signal_structure", "hook_context_cap", "generated_like":
-		if mode == "soft_block" && offset == 0 && limit == 0 && tokens >= 1500 {
-			return prrNo("codemap_outline")
+	if !eligible {
+		switch reason {
+		case "structure_over_cap", "low_confidence", "fallback_digest", "low_signal_structure", "hook_context_cap", "generated_like":
+			if mode == "soft_block" && offset == 0 && limit == 0 && tokens >= 1500 {
+				return prrNo("codemap_outline")
+			}
 		}
-	}
-	if mode == "block" {
-		return prrNo("mode_block") // the deny and its savings row
-	}
-	job.fun.exit("nonblocking")
-	job.op = prrOpNonblocking
-	decision := "allow"
-	if mode == "warn" {
-		decision = "warn"
 	}
 	conf := 0.0
 	var replType, fp any
@@ -1031,10 +1056,88 @@ func prrPlanRedundant(job *prrJob, e *prrEntry, mode, language string, saveCtx b
 	if summary != nil {
 		conf, replType, fp, replTokens = summary.confidence, summary.replacementType, summary.fingerprint, summary.tokens
 	}
-	e.structReason, e.structConf = reason, conf
+	switch {
+	case mode == "shadow" || mode == "warn" || (mode == "soft_block" && !eligible):
+		job.fun.exit("nonblocking")
+		job.op = prrOpNonblocking
+		decision := "allow"
+		if mode == "warn" {
+			decision = "warn"
+		}
+		e.structReason, e.structConf = reason, conf
+		job.entry = e
+		job.decName, job.decReason = decision, readReason
+		job.decision = prrDecisionExtra(mode, language, eligible, reason, offset, limit, replType, tokens, replTokens,
+			max(0, tokens-replTokens), fp, 0, saveCtx, &conf)
+		return job
+	case eligible:
+		return prrPlanStructureDeny(job, e, summary, mode, language, saveCtx, filePath, offset, limit, tokens, name, readReason)
+	}
+	// mode == "block", no structure map: the whole re-read is blocked (the escape
+	// hatch counts denials in memory only, so it never lets a read through here)
+	job.op = prrOpBlock
 	job.entry = e
-	job.decName, job.decReason = decision, "redundant_read_"+strconv.FormatInt(e.readCount, 10)
-	job.decision = prrDecisionExtra(mode, language, false, reason, offset, limit, replType, tokens, replTokens,
-		max(0, tokens-replTokens), fp, 0, saveCtx, &conf)
+	netSaved := max(0, tokens-10)
+	sv, ok := prrPlanSavings("redundant_block", netSaved, job.sid, name+":"+readReason)
+	if !ok {
+		return nil
+	}
+	job.savings = sv
+	job.decName, job.decReason = "block", readReason
+	job.decision = prrDecisionExtra(mode, language, false, reason, offset, limit, nil, tokens, 10, netSaved, nil, 0, saveCtx, &conf)
+	job.stdoutJSON = prrDenyJSON(name+" is unchanged and already in context; redundant reread blocked. You can still Edit this file or Read a specific range.", "")
+	return job
+}
+
+// prrPlanStructureDeny is the eligible-structure branch: the re-read is denied
+// and answered with the structure map (a short reason alone from the second time).
+func prrPlanStructureDeny(job *prrJob, e *prrEntry, summary *prrSummary, mode, language string, saveCtx bool, filePath string,
+	offset, limit, tokens int64, name, readReason string) *prrJob {
+	// the structure-map beta telemetry logs one more row: not ported
+	if _, set := os.LookupEnv("TOKEN_OPTIMIZER_STRUCTURE_MAP"); set {
+		return prrNo("structure_beta")
+	}
+	beta, ok := ptV5Flag("v5_structure_map_beta", "TOKEN_OPTIMIZER_STRUCTURE_MAP", false)
+	if !ok || beta {
+		return prrNo("structure_beta")
+	}
+	job.fun.exit("structure_eligible")
+	repeat := int64(1)
+	if summary.fingerprint == e.fingerprint {
+		repeat = e.repeat + 1
+	}
+	e.fingerprint, e.replType, e.repeat, e.structReason, e.structConf = summary.fingerprint, summary.replacementType, repeat, "ok", summary.confidence
+	var context string
+	replTokens := int64(10)
+	reason := name + " is unchanged and already in context; using " + summary.replacementType + " view."
+	if repeat == 1 {
+		replTokens = summary.tokens
+		context = "[Token Optimizer] " + name + " is unchanged (already read this session).\n" +
+			"Using " + summary.replacementType + " view (~" + prrThousands(max(0, tokens-summary.tokens)) + " tokens saved).\n" +
+			"You can still Edit this file directly, or Read a specific range (offset/limit) for full content.\n\n" + summary.text
+		limitChars := 2600
+		if saveCtx {
+			limitChars = 1000
+		}
+		if pyStrLen(context) > limitChars {
+			context, replTokens = "", 10
+		}
+	} else {
+		reason = "[Token Optimizer] " + name + " is unchanged, already in context, and was already summarized in this session. You can still Edit this file or Read a specific range."
+	}
+	netSaved := max(0, tokens-replTokens)
+	sv, ok := prrPlanSavings("structure_map", netSaved, job.sid, name+":"+summary.replacementType+":repeat="+strconv.FormatInt(repeat, 10))
+	if !ok {
+		return nil
+	}
+	job.op = prrOpStructureDeny
+	job.entry = e
+	job.savings = sv
+	job.decName, job.decReason = "block", readReason
+	conf := summary.confidence
+	job.decision = prrDecisionExtra(mode, language, true, "structure_map_repeat_"+strconv.FormatInt(repeat, 10), offset, limit,
+		summary.replacementType, tokens, replTokens, netSaved, summary.fingerprint, repeat, saveCtx, &conf)
+	job.decision = pyObjSet(job.decision, "actual_substitution", true)
+	job.stdoutJSON = prrDenyJSON(reason, context)
 	return job
 }

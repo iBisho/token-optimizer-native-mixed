@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -271,14 +272,148 @@ func TestPreReadGates(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(snap, "session-store", "sessg3.db")); err == nil {
 		t.Error("config opt-out opened a store")
 	}
-	// mode=block hands an unchanged re-read to Python (the deny and its savings row)
+	// mode=block: an unchanged re-read is blocked; the savings row needs the
+	// session's model, so without one (no transcript, no CLAUDE_MODEL) it is Python's
 	os.Remove(filepath.Join(snap, "config.json"))
 	t.Setenv("TOKEN_OPTIMIZER_READ_CACHE_MODE", "block")
 	if _, _, native := prrRun(t, prrPayload("sessg4", "g5", file, "")); !native {
 		t.Fatal("first read in block mode must be native")
 	}
-	if _, _, native := prrRun(t, prrPayload("sessg4", "g6", file, "")); native || prrWhy != "mode_block" {
-		t.Fatalf("block re-read: native=%v why=%q", native, prrWhy)
+	// a file of 2 tokens saves nothing: no savings row, so no model is needed
+	out, _, native = prrRun(t, prrPayload("sessg4", "g6", file, ""))
+	if !native || !strings.Contains(out, `"permissionDecision": "deny"`) {
+		t.Fatalf("tiny block re-read: native=%v out=%q why=%q", native, out, prrWhy)
+	}
+	bigger := filepath.Join(home, "bigger.txt")
+	write(t, bigger, strings.Repeat("z", 6600))
+	if _, _, native := prrRun(t, prrPayload("sessg5", "g7", bigger, "")); !native {
+		t.Fatal("first read in block mode must be native")
+	}
+	if _, _, native := prrRun(t, prrPayload("sessg5", "g8", bigger, "")); native || prrWhy != "savings_model" {
+		t.Fatalf("block re-read without a model: native=%v why=%q", native, prrWhy)
+	}
+}
+
+// prrPricingSandbox lets the savings rows price: the plugin root of the repo
+// and a model for the session.
+func prrPricingSandbox(t *testing.T, model string) float64 {
+	t.Helper()
+	root, _ := filepath.Abs(filepath.Join("..", ".."))
+	old := ptPluginRoot
+	ptPluginRoot = root
+	t.Cleanup(func() { ptPluginRoot = old })
+	t.Setenv("CLAUDE_MODEL", model)
+	t.Setenv("ANTHROPIC_MODEL", "")
+	t.Setenv("TOKEN_OPTIMIZER_PRICES_FILE", "")
+	t.Setenv("TOKEN_OPTIMIZER_PRICING_AS_OF", "")
+	t.Setenv("TOKEN_OPTIMIZER_BUNDLED_PRICES", "")
+	doc, ok := loadJSONObject(filepath.Join(root, "skills", "token-optimizer", "pricing", "prices.json"), 2<<20)
+	if !ok {
+		t.Fatal("prices.json")
+	}
+	card := doc["anthropic"].(map[string]any)[model].(map[string]any)
+	return pyFloatOf(card["input"].(json.Number))
+}
+
+func prrSavingsRows(t *testing.T, snap string) [][]any {
+	t.Helper()
+	db, ok := pyConnectRO(filepath.Join(snap, "trends.db"), time.Second)
+	if !ok {
+		return nil
+	}
+	defer db.close()
+	rows, err := db.query("SELECT event_type, tokens_saved, cost_saved_usd, session_id, detail, model, unjoinable, origin FROM savings_events ORDER BY id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rows
+}
+
+func TestPreReadStructureDeny(t *testing.T) {
+	snap, home := ptSandbox(t)
+	rate := prrPricingSandbox(t, "opus")
+	file := filepath.Join(home, "tiny.md")
+	write(t, file, "# Title\n\n"+strings.Repeat("body text line\n", 60)+"\n## Next\n\nmore\n")
+	if _, _, native := prrRun(t, prrPayload("sessd", "d1", file, "")); !native {
+		t.Fatalf("first read: %s", prrWhy)
+	}
+	out, errs, native := prrRun(t, prrPayload("sessd", "d2", file, ""))
+	if !native || errs != "" {
+		t.Fatalf("re-read: native=%v err=%q why=%s", native, errs, prrWhy)
+	}
+	wantHead := `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "tiny.md is unchanged and already in context; using outline view.", "additionalContext": "[Token Optimizer] tiny.md is unchanged (already read this session).\nUsing outline view (~`
+	if !strings.HasPrefix(out, wantHead) || !strings.Contains(out, `tokens saved).\nYou can still Edit this file directly, or Read a specific range (offset/limit) for full content.\n\nMarkdown outline for tiny.md (67 lines):\nTitle\n  Next"}}`) {
+		t.Fatalf("deny output: %q", out)
+	}
+	rows := prrSavingsRows(t, snap)
+	if len(rows) != 1 || rows[0][0] != "structure_map" || rows[0][3] != "sessd" || rows[0][4] != "tiny.md:outline:repeat=1" || rows[0][5] != "opus" ||
+		rows[0][6] != int64(1) /* a short opaque id cannot be joined */ || rows[0][7] != "local" || rows[0][2] != float64(rows[0][1].(int64))*rate/1_000_000 {
+		t.Fatalf("savings rows: %v", rows)
+	}
+	real, _ := ptResolveExisting(file)
+	row := prrStoreRow(t, snap, "sessd", "SELECT read_count, last_replacement_type, repeat_replacement_count, last_structure_reason, last_structure_confidence FROM file_reads WHERE file_path = ?", real)
+	if row[0] != int64(2) || row[1] != "outline" || row[2] != int64(1) || row[3] != "ok" || row[4] != 0.9 {
+		t.Fatalf("ledger row: %v", row)
+	}
+	// the same map twice: a short reason, no context, 10 tokens
+	out, _, native = prrRun(t, prrPayload("sessd", "d3", file, ""))
+	if !native || !strings.Contains(out, `"permissionDecisionReason": "[Token Optimizer] tiny.md is unchanged, already in context, and was already summarized in this session. You can still Edit this file or Read a specific range."}}`) ||
+		strings.Contains(out, "additionalContext") {
+		t.Fatalf("second deny: native=%v %q", native, out)
+	}
+	if rows = prrSavingsRows(t, snap); len(rows) != 2 || rows[1][4] != "tiny.md:outline:repeat=2" {
+		t.Fatalf("savings rows after the second deny: %v", rows)
+	}
+	data, _ := os.ReadFile(filepath.Join(snap, "read-cache", "decisions", "sessd.jsonl"))
+	if !strings.Contains(string(data), `"reason_code": "structure_map_repeat_1"`) || !strings.Contains(string(data), `"actual_substitution": true`) ||
+		!strings.Contains(string(data), `"reason_code": "structure_map_repeat_2"`) {
+		t.Fatalf("decisions: %s", data)
+	}
+	fd, _ := os.ReadFile(filepath.Join(snap, "diagnostics", "structure_funnel.jsonl"))
+	if !strings.Contains(string(fd), `"exit_reason":"structure_eligible","mode":"soft_block","output_emitted":true,"event_written":true`) {
+		t.Fatalf("funnel: %s", fd)
+	}
+	// without a priced model the same re-read is Python's
+	t.Setenv("CLAUDE_MODEL", "")
+	if _, _, native = prrRun(t, prrPayload("sessd", "d4", file, "")); native || prrWhy != "savings_model" {
+		t.Fatalf("no model: native=%v why=%q", native, prrWhy)
+	}
+}
+
+func TestPreReadContextIgnoreAndBlock(t *testing.T) {
+	snap, home := ptSandbox(t)
+	prrPricingSandbox(t, "sonnet")
+	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(home, ".claude", ".contextignore"), "# comment\n*.secret\n")
+	secret := filepath.Join(home, "keys.secret")
+	write(t, secret, strings.Repeat("x", 3300))
+	out, _, native := prrRun(t, prrPayload("sessi", "i1", secret, ""))
+	if !native || out != `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Blocked by .contextignore: keys.secret"}}`+"\n" {
+		t.Fatalf("contextignore: native=%v out=%q why=%s", native, out, prrWhy)
+	}
+	rows := prrSavingsRows(t, snap)
+	if len(rows) != 1 || rows[0][0] != "contextignore_block" || rows[0][1] != int64(1000) || rows[0][4] != "keys.secret" || rows[0][5] != "sonnet" {
+		t.Fatalf("contextignore savings: %v", rows)
+	}
+	if _, err := os.Stat(filepath.Join(snap, "session-store", "sessi.db")); err == nil {
+		t.Error("a contextignore deny must not open the store")
+	}
+	// mode=block: the second read of an unsupported file is blocked
+	t.Setenv("TOKEN_OPTIMIZER_READ_CACHE_MODE", "block")
+	plain := filepath.Join(home, "plain.txt")
+	write(t, plain, strings.Repeat("y", 6600))
+	if _, _, native := prrRun(t, prrPayload("sessb", "b1", plain, "")); !native {
+		t.Fatalf("first read: %s", prrWhy)
+	}
+	out, _, native = prrRun(t, prrPayload("sessb", "b2", plain, ""))
+	if !native || out != `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "plain.txt is unchanged and already in context; redundant reread blocked. You can still Edit this file or Read a specific range."}}`+"\n" {
+		t.Fatalf("block: native=%v out=%q why=%s", native, out, prrWhy)
+	}
+	rows = prrSavingsRows(t, snap)
+	if len(rows) != 2 || rows[1][0] != "redundant_block" || rows[1][1] != int64(1990) || rows[1][4] != "plain.txt:redundant_read_2" {
+		t.Fatalf("block savings: %v", rows)
 	}
 }
 

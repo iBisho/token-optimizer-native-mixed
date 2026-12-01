@@ -19,6 +19,7 @@ The helpers (payload masking, state dump, golden base) come from hook_equivalenc
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,13 @@ DECISION_TS = re.compile(r'"ts": [0-9.eE+-]+')
 FUNNEL_TS = re.compile(r'"timestamp":[0-9.eE+-]+')
 
 
+def pre_root(base):
+    """hook_equivalence.build_root plus the bundled price table the savings rows are priced from."""
+    root = he.build_root(base)
+    shutil.copytree(he.REPO / "skills" / "token-optimizer" / "pricing", root / "skills" / "token-optimizer" / "pricing")
+    return root
+
+
 def pre_work(base):
     """The shared work dir of hook_equivalence plus the files the Read scenarios use."""
     work = he.shared_work(base)
@@ -51,6 +59,8 @@ def pre_work(base):
         "guide.md": "".join(f"## Section {i}\n" + "some prose to fill the section out " * 8 + "\n\n"
                             for i in range(60)).encode("utf-8"),
         "tiny.md": b"# Title\n\nbody text\n\n## Next\n\nmore\n",
+        "notes.md": ("# Notes\n\n" + "a line of body text that fills the file out\n" * 40 + "\n## Part two\n\nmore\n").encode("utf-8"),
+        "keys.secret": b"x" * 3300,
         "plain.md": b"no headings here, only prose\n",
         "data.json": b'{"name": "demo", "items": [1, 2, 3], "nested": {"a": 1, "b": "two"}}\n',
         "broken.json": b"{not json at all\n",
@@ -118,6 +128,14 @@ def seed_pressure(fill, sid=SID):
     return setup
 
 
+def seed_contextignore(pattern):
+    def setup(home):
+        d = home / ".claude"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / ".contextignore").write_text(pattern + "\n", encoding="utf-8")
+    return setup
+
+
 def sha(text):
     import hashlib
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -148,10 +166,29 @@ def pre_payloads():
     one("first read of a 20k markdown file (shadow measurement)", read_payload(PRE["guide.md"]), native)
     one("first read of a 25k json file (shadow measurement)", read_payload(PRE["big.json"]), native)
     one("first read of a small markdown file", read_payload(PRE["tiny.md"]), native)
-    one("re-read of a markdown file with headings (outline)",
-        [read_payload(PRE["tiny.md"]), read_payload(PRE["tiny.md"], "toolu_pr_2")], "fast")
-    one("re-read of a json file (key tree)",
-        [read_payload(PRE["data.json"]), read_payload(PRE["data.json"], "toolu_pr_2")], "fast")
+    # the deny of an eligible structure map: the savings row needs the session's model
+    # (importing measure.py for the price costs more than the hook's 0.75 s on a cold runner)
+    slow = {"TOKEN_OPTIMIZER_HOOK_BUDGET_MS": "30000"}
+    model = dict(slow, CLAUDE_MODEL="opus")
+    one("re-read of a small markdown file (outline saves nothing)",
+        [read_payload(PRE["tiny.md"]), read_payload(PRE["tiny.md"], "toolu_pr_2")], native)
+    one("re-read of a markdown file (outline deny)",
+        [read_payload(PRE["notes.md"]), read_payload(PRE["notes.md"], "toolu_pr_2")], native, env=model)
+    one("re-read of a markdown file three times (outline, then the short reason)",
+        [read_payload(PRE["notes.md"]), read_payload(PRE["notes.md"], "toolu_pr_2"), read_payload(PRE["notes.md"], "toolu_pr_3")],
+        native, env=model)
+    one("re-read of a markdown file, no model known", [read_payload(PRE["notes.md"]), read_payload(PRE["notes.md"], "toolu_pr_2")],
+        "fast", env=slow)
+    one("re-read of a json file (key tree saves nothing)",
+        [read_payload(PRE["data.json"]), read_payload(PRE["data.json"], "toolu_pr_2")], native)
+    one("re-read of a markdown file in warn mode (eligible, let through)",
+        [read_payload(PRE["notes.md"]), read_payload(PRE["notes.md"], "toolu_pr_2")], native,
+        env={"TOKEN_OPTIMIZER_READ_CACHE_MODE": "warn"})
+    one("read of a .contextignore'd file", read_payload(PRE["keys.secret"]), native, seed_contextignore("*.secret"), env=model)
+    one("read of a .contextignore'd file, no model known", read_payload(PRE["keys.secret"]), "fast",
+        seed_contextignore("*.secret"), env=slow)
+    one("re-read in block mode of a go file", [read_payload(PRE["blob.go"]), read_payload(PRE["blob.go"], "toolu_pr_2")],
+        native, env=dict(model, TOKEN_OPTIMIZER_READ_CACHE_MODE="block"))
     one("re-read of a markdown file without headings",
         [read_payload(PRE["plain.md"]), read_payload(PRE["plain.md"], "toolu_pr_2")], native)
     one("re-read of a broken json file", [read_payload(PRE["broken.json"]), read_payload(PRE["broken.json"], "toolu_pr_2")],
@@ -179,8 +216,8 @@ def pre_payloads():
         env={"TOKEN_OPTIMIZER_READ_CACHE_MODE": "warn"})
     one("re-read in shadow mode", [read_payload(notes), read_payload(notes, "toolu_pr_2")], native,
         env={"TOKEN_OPTIMIZER_READ_CACHE_MODE": "shadow"})
-    one("re-read in block mode", [read_payload(notes), read_payload(notes, "toolu_pr_2")], "fast",
-        env={"TOKEN_OPTIMIZER_READ_CACHE_MODE": "block"})
+    one("re-read in block mode of a tiny file (nothing saved)", [read_payload(notes), read_payload(notes, "toolu_pr_2")],
+        native, env={"TOKEN_OPTIMIZER_READ_CACHE_MODE": "block"})
     one("a second file in the same session", [read_payload(notes), read_payload(other, "toolu_pr_2")], native)
     # changed files and uncovered ranges
     one("range the first read did not cover", read_payload(notes, "toolu_pr_2", offset=3, limit=2), native,
@@ -241,7 +278,7 @@ def clean_env():
 
 def fixtures(outdir):
     base = he.golden_prepare()
-    root = he.build_root(base)
+    root = pre_root(base)
     clean = clean_env()
     work = pre_work(base)
     hash_masks = he.golden_hash_masks(work)
@@ -327,7 +364,7 @@ def check(committed, fresh=None):
 def compare(toidx):
     """Every scenario through run.py and through toidx: same exit codes, stdout and home state."""
     base = Path(tempfile.mkdtemp()).resolve()
-    root = he.build_root(base)
+    root = pre_root(base)
     out = base / "probe.json"
     trace = base / "trace.txt"
     clean = clean_env()

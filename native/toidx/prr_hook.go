@@ -61,6 +61,14 @@ var prrNativePins = []struct{ rel, blob string }{
 	{"skills/token-optimizer/scripts/compact_markers.py", "1af56a569ea002ac1cd3c360a51965e7a54f4488"},
 	{"skills/token-optimizer/scripts/_measure/structure_funnel.py", "f54f2233338f3339dda086cfd5f656ebacacb048"},
 	{"skills/token-optimizer/scripts/detectors/pdf_ingestion.py", "387ee7bac880da7c9455d55e1c5a21a5552cc719"},
+	// the savings row (prr_savings.go) and the shadow measurement (prr_shadow.go)
+	{"skills/token-optimizer/scripts/_measure/pricing.py", "f672487a33fa4f9d54217407bcc1b6451b9cc27d"},
+	{"skills/token-optimizer/scripts/_measure/savings.py", "a8f2828039302f4cd7334340b7acf4ce199a378b"},
+	{"skills/token-optimizer/scripts/_measure/sessions.py", "ee70a0ca04dfb7efebf59120d80003938851a23e"},
+	{"skills/token-optimizer/scripts/_measure/quality_archive.py", "0da207f6c46fb5ee0c9c5f1eb835cfc76032bfa5"},
+	{"skills/token-optimizer/scripts/_measure/lifecycle.py", "df1c57617dcde9f5234f49108fd72a1671bb4ce0"},
+	{"skills/token-optimizer/scripts/_measure/periphery_exposure.py", "1b3951c384e69eacfd7241bb7edee841d92a2c1f"},
+	{"skills/token-optimizer/scripts/compression_log.py", "099968267479c3a1d5126184128fb13d46d40e16"},
 }
 
 func prrEligible(scriptRel string, scriptArgs []string) bool {

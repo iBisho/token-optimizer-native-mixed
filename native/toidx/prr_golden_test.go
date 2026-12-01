@@ -112,6 +112,18 @@ func TestPreReadGolden(t *testing.T) {
 				}
 			}
 			roots := []goldenRoot{{"home", home}, {"work", work}, {"plugin", plugin}}
+			// the price table the savings rows are priced from (pre_root in the recorder)
+			priceDir := filepath.Join(plugin, "skills", "token-optimizer", "pricing")
+			if err := os.MkdirAll(priceDir, 0o777); err != nil {
+				t.Fatal(err)
+			}
+			prices, err := os.ReadFile(filepath.Join(repoRoot, "skills", "token-optimizer", "pricing", "prices.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(priceDir, "prices.json"), prices, 0o666); err != nil {
+				t.Fatal(err)
+			}
 			if wf, ok := pyObjGet(workDef, "files"); ok {
 				mt, _ := pyObjGet(workDef, "mtime_ns")
 				ts := time.Unix(0, goldenInt(mt))
@@ -133,7 +145,8 @@ func TestPreReadGolden(t *testing.T) {
 			goldenEnv(t, home, plugin, env.(pyObj))
 			deadline := prrDeadlineExit
 			prrDeadlineExit = func() {} // a slow machine must not end the test binary
-			defer func() { prrDeadlineExit = deadline }()
+			ptPluginRoot = plugin
+			defer func() { prrDeadlineExit, ptPluginRoot = deadline, "" }()
 
 			payloads, _ := pyObjGet(fx, "payloads")
 			stdouts, _ := pyObjGet(fx, "stdouts")

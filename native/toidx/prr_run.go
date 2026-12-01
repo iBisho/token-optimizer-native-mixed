@@ -15,6 +15,24 @@ import (
 // (module_runner arms it: exit code 0, no output). Tests replace it.
 var prrDeadlineExit = func() { os.Exit(0) }
 
+// prrBudget is hook_runtime.resolve_entry_budget for this hook: 0.75 s, or the
+// TOKEN_OPTIMIZER_HOOK_BUDGET_MS override (a non-positive one means no deadline,
+// an unparseable one the default).
+func prrBudget() float64 {
+	ov := pyStrip(os.Getenv("TOKEN_OPTIMIZER_HOOK_BUDGET_MS"))
+	if ov == "" {
+		return prrBudgetS
+	}
+	ms, ok := pyParseIntStr(ov)
+	if !ok {
+		return prrBudgetS
+	}
+	if ms <= 0 {
+		return 0
+	}
+	return float64(ms) / 1000.0
+}
+
 // prrNative answers a PreToolUse:Read payload in Go when the plan allows it;
 // false = hand off (nothing was written).
 func prrNative(data []byte, now time.Time) bool {
@@ -39,8 +57,10 @@ func prrNativeTo(data []byte, now time.Time, stdout, stderr io.Writer) bool {
 
 func (j *prrJob) run(stdout, stderr io.Writer) {
 	rdCustomReset() // one process = one run in Python: the custom pattern state loads per run
-	timer := time.AfterFunc(time.Duration(prrBudgetS*float64(time.Second)), func() { prrDeadlineExit() })
-	defer timer.Stop()
+	if budget := prrBudget(); budget > 0 {
+		timer := time.AfterFunc(time.Duration(budget*float64(time.Second)), func() { prrDeadlineExit() })
+		defer timer.Stop()
+	}
 	switch j.kind {
 	case prrNoop:
 		if j.fun != nil {
@@ -54,13 +74,18 @@ func (j *prrJob) run(stdout, stderr io.Writer) {
 			_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
 		}
 		j.fun.finish(j.snap)
+	case prrContextBlock:
+		prrLogDecision(j.snap, j.decName, j.filePath, j.decReason, j.sessionID, j.decision)
+		j.savings.write(j.snap)
+		_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
+		j.fun.finish(j.snap)
 	case prrStoreRun:
-		j.runStore()
+		j.runStore(stdout)
 		j.fun.finish(j.snap)
 	}
 }
 
-func (j *prrJob) runStore() {
+func (j *prrJob) runStore(stdout io.Writer) {
 	s := newPtStore(j.snap, j.sid)
 	defer s.close()
 	db, err := s.connect()
@@ -113,9 +138,20 @@ func (j *prrJob) runStore() {
 		prrUpsertEntry(db, j.filePath, j.entry, j.epoch)
 	case prrOpNonblocking:
 		prrUpsertEntry(db, j.filePath, j.entry, j.epoch)
+	case prrOpStructureDeny, prrOpBlock:
+		prrUpsertEntry(db, j.filePath, j.entry, j.epoch)
 	}
 	if j.decName != "" {
 		prrLogDecision(j.snap, j.decName, j.filePath, j.decReason, j.sessionID, j.decision)
+	}
+	switch j.op {
+	case prrOpStructureDeny:
+		_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
+		j.fun.outputEmitted = true
+		j.fun.eventWritten = j.savings.write(j.snap)
+	case prrOpBlock:
+		j.savings.write(j.snap)
+		_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
 	}
 }
 
