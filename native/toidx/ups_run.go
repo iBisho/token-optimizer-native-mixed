@@ -145,8 +145,16 @@ type upsPlanned struct {
 
 // upsNativeTo answers the payload in Go when the plan allows it (false: hand
 // off, nothing was written).
-func upsNativeTo(data []byte, now time.Time, stdout, stderr io.Writer) bool {
+func upsNativeTo(data []byte, now time.Time, stdout, stderr io.Writer) (done bool) {
 	upsWhy = ""
+	// A bug in this port must never turn into a crashed hook: any panic hands
+	// the call to Python (stdout is written last, so nothing was printed).
+	defer func() {
+		if r := recover(); r != nil {
+			upsHandOff("panic")
+			done = false
+		}
+	}()
 	if os.Getenv("TOKEN_OPTIMIZER_NATIVE_PROMPT_FULL") == "0" {
 		upsHandOff("switch_off")
 		return false

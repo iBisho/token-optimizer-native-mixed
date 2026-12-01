@@ -365,6 +365,87 @@ func TestUPSNativeHintServe(t *testing.T) {
 	}
 }
 
+// upsShortSession seeds a two-record transcript and a quality cache of the given age.
+func (b *upsBox) shortSession(t *testing.T, sid string, cacheAge, transcriptAge time.Duration) (transcript, cache string) {
+	t.Helper()
+	transcript = filepath.Join(b.claude, "projects", "proj", sid+".jsonl")
+	rows := `{"type": "user", "timestamp": "2026-11-30T10:00:00.000Z", "message": {"content": "run the build"}}` + "\n" +
+		`{"type": "assistant", "timestamp": "2026-11-30T10:00:05.500Z", "message": {"model": "claude-opus-5-5", "content": [{"type": "text", "text": "Running it now."}], ` +
+		`"usage": {"input_tokens": 1200, "cache_read_input_tokens": 8000, "cache_creation_input_tokens": 0, "output_tokens": 50}}}` + "\n"
+	if err := os.WriteFile(transcript, []byte(rows), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	cache = filepath.Join(b.cacheDir, "quality-cache-"+sid+".json")
+	if err := os.WriteFile(cache, []byte(`{"score": 90}`), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Chtimes(cache, time.Now().Add(-cacheAge), time.Now().Add(-cacheAge))
+	_ = os.Chtimes(transcript, time.Now().Add(-transcriptAge), time.Now().Add(-transcriptAge))
+	return transcript, cache
+}
+
+func TestUPSQualityTick(t *testing.T) {
+	b := newUPSBox(t)
+	sid := "99999999-aaaa-bbbb-cccc-dddddddddddd"
+	var out, errb bytes.Buffer
+	run := func(label string) {
+		t.Helper()
+		out.Reset()
+		tp := filepath.Join(b.claude, "projects", "proj", sid+".jsonl")
+		payload := `{"prompt": "run it", "session_id": "` + sid + `", "transcript_path": ` + pyDumps(tp, true, false) + `}`
+		if !upsNativeTo([]byte(payload), time.Now(), &out, &errb) {
+			t.Fatalf("%s: handed off: %s", label, upsHandOffReason("?"))
+		}
+	}
+	stat := func(p string) time.Time {
+		st, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st.ModTime()
+	}
+	// A young cache and an older transcript: nothing is recomputed.
+	_, cache := b.shortSession(t, sid, 30*time.Second, time.Hour)
+	before := stat(cache)
+	run("throttled")
+	if !stat(cache).Equal(before) || out.Len() != 0 {
+		t.Errorf("throttled tick wrote: out %q", out.String())
+	}
+	// A young cache but a newer transcript (what every prompt sees): recompute.
+	b.shortSession(t, sid, 90*time.Second, 0)
+	before = stat(cache)
+	run("transcript newer")
+	if !stat(cache).After(before) {
+		t.Error("the cache was not rewritten")
+	}
+	data, _ := os.ReadFile(cache)
+	if !strings.Contains(string(data), `"total_messages": 2`) || !strings.Contains(string(data), `"session_file": "`+sid+`.jsonl"`) {
+		t.Errorf("cache content %s", data)
+	}
+	if out.Len() != 0 {
+		t.Errorf("a short healthy session prints nothing: %q", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(b.cacheDir, ".quality-cache-throttle-"+sid)); err != nil {
+		t.Errorf("throttle marker missing: %v", err)
+	}
+	// An old cache: recompute as well.
+	b.shortSession(t, sid, 10*time.Minute, time.Hour)
+	before = stat(cache)
+	run("old cache")
+	if !stat(cache).After(before) {
+		t.Error("an old cache was not rewritten")
+	}
+	// No cache: the bootstrap goes to Python.
+	if err := os.Remove(cache); err != nil {
+		t.Fatal(err)
+	}
+	upsWhy = ""
+	tp := filepath.Join(b.claude, "projects", "proj", sid+".jsonl")
+	if upsNativeTo([]byte(`{"prompt": "x", "session_id": "`+sid+`", "transcript_path": `+pyDumps(tp, true, false)+`}`), time.Now(), &out, &errb) {
+		t.Error("a missing cache must hand off")
+	}
+}
+
 func TestUPSOptedOut(t *testing.T) {
 	b := newUPSBox(t)
 	if err := os.WriteFile(filepath.Join(b.cacheDir, "config.json"), []byte(`{"enterprise_consent_shown": false, "v5_welcome_shown": false}`), 0o666); err != nil {
