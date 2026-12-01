@@ -93,7 +93,7 @@ func runCodemap(interp string, plan hookPlan, _ []string) int {
 	case !pinsMatch(plan.root, chPins):
 		return rgPython("codemap", "pins", interp, plan, in, now)
 	}
-	if chNativeTo(in.buf, interp, now, ptTextStdout(os.Stdout)) {
+	if rgSafe(func() bool { return chNativeTo(in.buf, interp, now, ptTextStdout(os.Stdout)) }) {
 		hookTrace("codemap-native")
 		return 0
 	}

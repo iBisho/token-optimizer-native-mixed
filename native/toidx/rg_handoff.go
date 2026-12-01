@@ -86,6 +86,18 @@ func rgPruneHandOffLogs(dir, prefix string, now time.Time) {
 	}
 }
 
+// rgSafe runs one native attempt; a panic (a shape this port did not expect)
+// hands the call to Python instead of failing the hook.
+func rgSafe(attempt func() bool) (ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			ptHandOff("panic")
+			ok = false
+		}
+	}()
+	return attempt()
+}
+
 // rgNativeStdin reads the hook's stdin like hook_io.read_stdin_hook_input for
 // a payload of at most capBytes. in == nil when this process has no stdin.
 func rgNativeStdin(capBytes int) *hookInput {

@@ -83,7 +83,7 @@ func runGuard(interp string, plan hookPlan, _ []string) int {
 	case !pinsMatch(plan.root, rgPins):
 		return rgPython("guard", "pins", interp, plan, in, now)
 	}
-	if rgNativeTo(in.buf, now, ptTextStdout(os.Stdout)) {
+	if rgSafe(func() bool { return rgNativeTo(in.buf, now, ptTextStdout(os.Stdout)) }) {
 		hookTrace("guard-native")
 		return 0
 	}

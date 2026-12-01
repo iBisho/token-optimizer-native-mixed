@@ -136,11 +136,14 @@ func stNativeTo(data []byte, interp string, plan hookPlan, now time.Time, stderr
 		ptHandOff("payload")
 		return false
 	}
-	j, ok := stPlanJob(in, interp, plan, now)
-	if !ok {
+	var j *stJob
+	if !rgSafe(func() bool { j, ok = stPlanJob(in, interp, plan, now); return ok }) {
 		return false
 	}
-	j.run(stderr)
+	func() {
+		defer func() { _ = recover() }() // past the plan nothing can be handed off any more
+		j.run(stderr)
+	}()
 	return true
 }
 
