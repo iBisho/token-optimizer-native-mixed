@@ -277,6 +277,7 @@ func ptReportBudget(w io.Writer, name string, seconds float64, skipped bool) {
 // the native Bash path never has 100+ characters of stdout, so the skip-log
 // row is never due).
 func (p *ptPlanned) execute(stdout, stderr io.Writer) {
+	rdCustomReset() // one process = one run in Python: the custom pattern state is loaded per run
 	r := &ptRun{snap: p.snap, stdout: stdout, stderr: stderr}
 	dl := startPtDeadline(ptRunnerTotal, stderr)
 	r.dl = dl
