@@ -359,9 +359,16 @@ func TestUPSNativeHintServe(t *testing.T) {
 		t.Fatal("no session store")
 	}
 	defer db.close()
+	// realpath resolves the existing part of the path (an 8.3 temp dir becomes
+	// its long form on Windows); the file itself does not exist.
+	realDir, err := filepath.EvalSymlinks(filepath.Dir(edited))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(realDir, filepath.Base(edited))
 	rows, err := db.query("SELECT file_path, credited FROM hint_serves")
-	if err != nil || len(rows) != 1 || rows[0][0] != edited || rows[0][1] != int64(0) {
-		t.Errorf("hint_serves rows %v (err %v), want %s", rows, err, edited)
+	if err != nil || len(rows) != 1 || rows[0][0] != want || rows[0][1] != int64(0) {
+		t.Errorf("hint_serves rows %v (err %v), want %s", rows, err, want)
 	}
 }
 
