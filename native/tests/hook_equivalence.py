@@ -1143,6 +1143,10 @@ def dump_state(home):
             # the transcript's st_ino differs per home
             text = re.sub(r'"inode": \d+', '"inode": 0', text)
             text = re.sub(r'"device": \d+', '"device": 0', text)  # st_dev: a volume serial, per machine
+            # the git state of the repo the recorder runs in (HEAD changes with every commit)
+            text = re.sub(r'"sha": "[^"]*"', '"sha": "<sha>"', text)
+            text = re.sub(r'"branch": "[^"]*"', '"branch": "<branch>"', text)
+            text = re.sub(r"Git: [^\s|]+", "Git: <git>", text)
             text = re.sub(r'"progressive_capture_ms": \d+', '"progressive_capture_ms": 0', text)
             text = re.sub(r'"(_nudge_last_epoch|_nudge_fire_epoch)": [0-9.eE+-]+', r'"\1": 0', text)
             # any other repr(time.time()) (_warn_last_epoch, the cache's own stamps): its length varies

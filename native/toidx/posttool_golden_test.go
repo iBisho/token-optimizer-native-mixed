@@ -40,6 +40,9 @@ var (
 	goldenAnyEpochRe = regexp.MustCompile(`\b\d{10}\.\d+`)
 	goldenInodeRe    = regexp.MustCompile(`"inode": [0-9]+`)
 	goldenDeviceRe   = regexp.MustCompile(`"device": [0-9]+`)
+	goldenShaRe      = regexp.MustCompile(`"sha": "[^"]*"`)
+	goldenBranchRe   = regexp.MustCompile(`"branch": "[^"]*"`)
+	goldenGitLineRe  = regexp.MustCompile(`Git: [^\s|]+`)
 	goldenISOSpaceRe = regexp.MustCompile(`[0-9]{4}-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]`)
 	goldenFallbackRe = regexp.MustCompile(`fallback-[0-9a-f]{12}`)
 	// context_reset_marker.publish's guard stripe: sha256(marker path)[0] & 15
@@ -342,6 +345,10 @@ func goldenRebuild(t *testing.T, home string, pre []any, roots []goldenRoot) {
 func goldenClocks(text string) string {
 	text = goldenInodeRe.ReplaceAllString(text, `"inode": 0`)
 	text = goldenDeviceRe.ReplaceAllString(text, `"device": 0`) // st_dev: a volume serial, per machine
+	// the git state of the repo the recorder runs in (HEAD changes with every commit)
+	text = goldenShaRe.ReplaceAllString(text, `"sha": "<sha>"`)
+	text = goldenBranchRe.ReplaceAllString(text, `"branch": "<branch>"`)
+	text = goldenGitLineRe.ReplaceAllString(text, "Git: <git>")
 	text = goldenCapMsRe.ReplaceAllString(text, `"progressive_capture_ms": 0`)
 	text = goldenEpochRe.ReplaceAllString(text, `"$1": 0`)
 	// any other repr(time.time()) (_warn_last_epoch, the cache's own stamps): its length varies
