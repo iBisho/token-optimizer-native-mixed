@@ -215,6 +215,16 @@ func ptQNormalizeModelName(v any) string {
 // first two tiers (the session transcript, CLAUDE_MODEL/ANTHROPIC_MODEL);
 // the third (the trends session_activity view) hands off.
 func (e *ptQEnv) resolveSessionModel(sessionID string) string {
+	if m, ok := e.resolveSessionModelTier12(sessionID); ok {
+		return m
+	}
+	ptQFail("session model from the trends session_activity view")
+	return ""
+}
+
+// resolveSessionModelTier12 is the first two tiers; ok=false when Python
+// would go on to the trends view.
+func (e *ptQEnv) resolveSessionModelTier12(sessionID string) (string, bool) {
 	if sessionID != "" {
 		sid := ptSanitizeSessionID(sessionID)
 		matches, _ := filepath.Glob(filepath.Join(e.claudeDir, "projects", "*", sid+".jsonl"))
@@ -228,7 +238,7 @@ func (e *ptQEnv) resolveSessionModel(sessionID string) string {
 		})
 		if len(matches) > 0 {
 			if model := ptQDominantModel(matches[0]); model != "" {
-				return model
+				return model, true
 			}
 		}
 	}
@@ -239,11 +249,10 @@ func (e *ptQEnv) resolveSessionModel(sessionID string) string {
 	if envModel != "" {
 		switch n := ptQNormalizeModelName(envModel); n {
 		case "opus", "sonnet", "haiku":
-			return n
+			return n, true
 		}
 	}
-	ptQFail("session model from the trends session_activity view")
-	return ""
+	return "", false
 }
 
 // ptQDominantModel is tier 1: the most frequent normalized message.model of
