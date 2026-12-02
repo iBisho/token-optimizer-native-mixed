@@ -99,7 +99,7 @@ def seed_archive(entries=(), files=None, sid=SID, reset_ago=None, raw_manifest=N
         if raw_manifest is not None:
             (d / "manifest.jsonl").write_bytes(raw_manifest)
         elif entries:
-            lines = [e if isinstance(e, str) else json.dumps(e) for e in entries]
+            lines = [e if isinstance(e, str) else json.dumps(resolve_ago(e)) for e in entries]
             (d / "manifest.jsonl").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
         for key, body in (files or {}).items():
             data = body if isinstance(body, bytes) else json.dumps({"tool_name": "mcp__srv__fetch", "response": body}).encode()
@@ -111,9 +111,26 @@ def seed_archive(entries=(), files=None, sid=SID, reset_ago=None, raw_manifest=N
     return setup
 
 
+def ago_stamp(seconds, form=""):
+    """A timestamp placeholder resolved when the scenario's setup runs ("" = ISO with +00:00,
+    "Z" = Z suffix, "naive" = no offset): scenarios are built once, long before they run, so
+    a clock read at build time would drift by the seconds the earlier scenarios took."""
+    return f"@ago:{seconds}:{form}"
+
+
+def resolve_ago(entry):
+    stamp = entry.get("timestamp")
+    if isinstance(stamp, str) and stamp.startswith("@ago:"):
+        _, seconds, form = stamp.split(":")
+        text = iso_ago(int(seconds))
+        text = text.replace("+00:00", "Z") if form == "Z" else text.replace("+00:00", "") if form == "naive" else text
+        entry = dict(entry, timestamp=text)
+    return entry
+
+
 def manifest_entry(tool, tool_input, key, ago=30, tokens=500, **extra):
     return dict({"tool_name": tool, "tool_use_id": key, "args_hash": fingerprint(tool, tool_input), "chars": 9000,
-                 "original_chars": 9000, "tokens_est": tokens, "truncated": False, "timestamp": iso_ago(ago),
+                 "original_chars": 9000, "tokens_est": tokens, "truncated": False, "timestamp": ago_stamp(ago),
                  "archived_from": "PostToolUse"}, **extra)
 
 
@@ -364,8 +381,8 @@ def guard_scenarios():
         seed_archive([entry, "[1, 2]"], files))
     one("deny: junk and blank lines in the manifest", guard_payload(), native,
         seed_archive(["not json", entry, "", "  "], files))
-    one("allow: manifest that is not utf-8", guard_payload(), native,
-        seed_archive(raw_manifest=json.dumps(entry).encode() + b"\n\xff\xfe\n", files=files))
+    # (a manifest that is not UTF-8 is covered by TestRgManifestShapes: hook_equivalence.dump_state
+    # decodes every tool-archive file as UTF-8, so such a file cannot be dumped here)
     one("allow: no timestamp", guard_payload(), native,
         seed_archive([dict(entry, timestamp=None)], files))
     one("allow: tokens_est that is a list", guard_payload(), native,
@@ -393,12 +410,12 @@ def guard_scenarios():
     one("deny: non-ascii tool name", guard_payload("mcp__srv__fétch", ARGS), native,
         seed_archive([manifest_entry("mcp__srv__fétch", ARGS, "toolu_old")], files))
     one("deny: Z suffix and fractions in the timestamp", guard_payload(), native,
-        seed_archive([dict(entry, timestamp=iso_ago(30).replace("+00:00", "Z"))], files))
+        seed_archive([dict(entry, timestamp=ago_stamp(30, "Z"))], files))
     one("deny: cost per mtok from the environment", guard_payload(), native, seed_archive([entry], files),
         env={"TOKEN_OPTIMIZER_COST_PER_MTOK": "12.5"})
     # hand-offs
     one("hand-off: naive timestamp", guard_payload(), fast,
-        seed_archive([dict(entry, timestamp=iso_ago(30).replace("+00:00", ""))], files))
+        seed_archive([dict(entry, timestamp=ago_stamp(30, "naive"))], files))
     one("hand-off: tool id with odd characters", guard_payload(), fast,
         seed_archive([dict(entry, tool_use_id="toolu old")], files))
     one("hand-off: user live-state list", guard_payload(), fast, seed_archive([entry], files),

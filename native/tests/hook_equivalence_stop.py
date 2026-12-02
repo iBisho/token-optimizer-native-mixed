@@ -109,7 +109,8 @@ def stop_scenarios():
     one("stop: no event name counts as Stop", payload(event=None), native, seed())
     one("stop: extra payload fields", payload(stop_hook_active=True, permission_mode="default", agent_id="agent-1"),
         native, seed())
-    one("stop: transcript file missing (placeholder checkpoint)", payload(), native, seed(lines=None, cache=None))
+    # Path.resolve() accepts a missing file; the Go engine's confine step does not, so this goes to Python
+    one("stop: transcript file missing (placeholder checkpoint)", payload(), fast, seed(lines=None, cache=None))
     one("stop: transcript outside the projects dir", payload(transcript=str(he.SHARED["transcript"])), native, seed())
     one("stop: cold quality cache", payload(), fast, seed(cache=None))
     one("stop: no identity", he.js({"hook_event_name": "Stop"}), fast, seed())
@@ -117,7 +118,7 @@ def stop_scenarios():
     one("stop: payload is a list", b"[1]", fast, seed())
     one("stop: empty payload", b"{}", fast, seed())
     one("stop: hook-status.json with other keys",
-        payload(), native, seed(status=b'{\r\n  "stop_flush": {\r\n    "at": "2026-01-01T00:00:00+00:00",\r\n'
+        payload(), native, seed(status=b'{\r\n  "stop_flush": {\r\n    "at": "2020-01-01T00:00:00+00:00",\r\n'
                                        b'    "result": "ran"\r\n  },\r\n  "stop_payload": 5\r\n}'))
     one("stop: unreadable hook-status.json", payload(), native, seed(status=b"{not json"))
     one("stop: hook-status.json that is a list", payload(), native, seed(status=b"[1, 2]"))
