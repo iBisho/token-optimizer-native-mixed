@@ -263,8 +263,32 @@ def clean_env():
     return {k: v for k, v in os.environ.items() if not k.startswith(("TOKEN_OPTIMIZER", "CLAUDE", "PYTHON"))}
 
 
-def masked_state(home):
-    return he.fx_mask_tree(he.dump_state(home), {"home": home})
+IDLE_RE = re.compile(rb"idle \d+h \d+m")
+RESUME_NAME_RE = re.compile(r"(once-resume-)[0-9a-f]{16}")
+
+
+def norm_out(data):
+    """The cold-session text names the idle time, which moves with the clock."""
+    return IDLE_RE.sub(b"idle <h>h <m>m", data)
+
+
+def norm_state(state, expected):
+    """What a hand-off to Python leaves behind (Go never replays it) carries values that
+    differ by construction: the once-resume marker is named by a hash of the block text
+    (which holds the home path), and the cold-guard marker holds float timestamps."""
+    if expected != "fast":
+        return state
+    files = []
+    for name, value in state["files"]:
+        name = RESUME_NAME_RE.sub(r"\1<h>", name)
+        if "cold-guard/" in name:
+            value = "<marker>"
+        files.append((name, value))
+    return dict(state, files=files)
+
+
+def masked_state(home, expected="prompt-native"):
+    return norm_state(he.fx_mask_tree(he.dump_state(home), {"home": home}), expected)
 
 
 def prompt_checks(toidx, base, root, clean, out, trace):
@@ -283,11 +307,13 @@ def prompt_checks(toidx, base, root, clean, out, trace):
         return home, env
 
     def mask(data, home):
-        for s in (str(home), json.dumps(str(home))[1:-1]):
+        # every spelling of the home path: plain, JSON-escaped, and the doubly escaped form of a
+        # repr() inside JSON (the hint's Files line)
+        for s, _suffix in he.fx_variants(home):
             data = data.replace(s.encode(), b"<home>")
-        return data
+        return norm_out(data)
 
-    def both_seq(payloads, setup, extra):
+    def both_seq(payloads, setup, extra, expected):
         results, taken, cut = [], "?", []
         for cmd in ([sys.executable, str(root / "hooks" / "run.py"), PROMPT],
                     [str(toidx), "hook", str(root / "hooks" / "run.py"), PROMPT]):
@@ -301,7 +327,7 @@ def prompt_checks(toidx, base, root, clean, out, trace):
                 outs.append(mask(stdout, home))
                 taken = trace.read_text().strip() if trace.exists() else "?"
             cut.append(any(he.timing_cut(e) for e in errs))
-            results.append((codes, outs, masked_state(home)))
+            results.append((codes, outs, masked_state(home, expected)))
         return results[0], results[1], taken, cut
 
     he.shared_work(base)
@@ -310,7 +336,7 @@ def prompt_checks(toidx, base, root, clean, out, trace):
         attempt = 0
         while True:
             attempt += 1
-            a, b, taken, cut = both_seq(stdins, setup, extra)
+            a, b, taken, cut = both_seq(stdins, setup, extra, expected)
             same = a == b and taken == expected
             if same or attempt >= (5 if any(cut) else 2):
                 break
@@ -359,11 +385,11 @@ def record_fixtures(outdir):
                 proc = subprocess.run([sys.executable, str(root / "hooks" / "run.py"), PROMPT],
                                       input=he.expand_home(stdin, home), capture_output=True, env=env, timeout=120)
                 codes.append(proc.returncode)
-                outs.append(he.fx_bytes(proc.stdout.replace(b"\r\n", b"\n"), roots))
+                outs.append(he.fx_bytes(norm_out(proc.stdout.replace(b"\r\n", b"\n")), roots))
                 notices += he.budget_notices(proc.stderr)
             state = he.dump_state(home)
             he.golden_mask_columns(state, home)
-            state = he.fx_mask_tree(state, roots)
+            state = norm_state(he.fx_mask_tree(state, roots), expected)
             state["files"] = sorted(state["files"])
             state["db"] = dict(sorted(state["db"].items()))
             if not notices:
