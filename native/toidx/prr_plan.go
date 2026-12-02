@@ -697,6 +697,9 @@ func prrPlan(data []byte) *prrJob {
 		job.decName, job.decReason = "block", "contextignore"
 		job.decision = prrDecisionExtra(mode, language, false, "contextignore", offset, limit, nil, tokens, 0, tokens, nil, 0, saveCtx, nil)
 		job.stdoutJSON = prrDenyJSON("Blocked by .contextignore: "+name, "")
+		if !prrNeedRedaction(job) { // _emit_pretool_response loads the custom redaction state
+			return nil
+		}
 		return job
 	}
 
@@ -714,6 +717,9 @@ func prrPlan(data []byte) *prrJob {
 		job.decName, job.decReason = "allow", "binary_ingestion_warning"
 		job.decision = prrDecisionExtra(mode, language, false, "binary_ingestion", offset, limit, nil, tokens, 0, 0, nil, 0, saveCtx, nil)
 		job.stdoutJSON = pyDumps(pyObj{{"hookSpecificOutput", pyObj{{"hookEventName", "PreToolUse"}, {"additionalContext", msg}}}}, true, false)
+		if !prrNeedRedaction(job) { // _emit_pretool_response loads the custom redaction state
+			return nil
+		}
 		return job
 	}
 
@@ -1061,6 +1067,9 @@ func prrPlanDeltaServe(job *prrJob, e *prrEntry, d *prrDeltaResult, mode, langua
 	job.decision = pyObjSet(job.decision, "actual_substitution", true)
 	job.stdoutJSON = prrDenyJSON(name+" was edited; showing diff (+"+strconv.Itoa(d.added)+"/-"+strconv.Itoa(d.removed)+
 		" lines) instead of full re-read. If the host refuses Edit because no full Read succeeded, read the file once more.", d.text)
+	if !prrNeedRedaction(job) {
+		return nil
+	}
 	return job
 }
 
@@ -1145,6 +1154,9 @@ func prrPlanRedundant(job *prrJob, e *prrEntry, mode, language string, saveCtx b
 	job.decName, job.decReason = "block", readReason
 	job.decision = prrDecisionExtra(mode, language, false, reason, offset, limit, nil, tokens, 10, netSaved, nil, 0, saveCtx, &conf)
 	job.stdoutJSON = prrDenyJSON(name+" is unchanged and already in context; redundant reread blocked. You can still Edit this file or Read a specific range.", "")
+	if !prrNeedRedaction(job) {
+		return nil
+	}
 	return job
 }
 
@@ -1198,5 +1210,8 @@ func prrPlanStructureDeny(job *prrJob, e *prrEntry, summary *prrSummary, mode, l
 		summary.replacementType, tokens, replTokens, netSaved, summary.fingerprint, repeat, saveCtx, &conf)
 	job.decision = pyObjSet(job.decision, "actual_substitution", true)
 	job.stdoutJSON = prrDenyJSON(reason, context)
+	if !prrNeedRedaction(job) {
+		return nil
+	}
 	return job
 }

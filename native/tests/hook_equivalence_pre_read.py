@@ -277,6 +277,11 @@ def pre_state(home):
             value = FUNNEL_TS.sub('"timestamp":0.0', DECISION_TS.sub('"ts": 0.0', text))
         fixed.append((name, value))
     state["files"] = fixed
+    # the shadow marker in session_meta carries its own repr(time.time())
+    for out in state["db"].values():
+        for table, rows in out["rows"].items():
+            out["rows"][table] = [tuple(DECISION_TS.sub('"ts": 0.0', v) if isinstance(v, str) else v for v in row)
+                                  for row in rows]
     return state
 
 

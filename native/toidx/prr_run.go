@@ -71,12 +71,18 @@ func (j *prrJob) run(stdout, stderr io.Writer) {
 	case prrBinary:
 		if j.decName != "" {
 			prrLogDecision(j.snap, j.decName, j.filePath, j.decReason, j.sessionID, j.decision)
+			if j.needStat {
+				writeRedactStatus(time.Now())
+			}
 			_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
 		}
 		j.fun.finish(j.snap)
 	case prrContextBlock:
 		prrLogDecision(j.snap, j.decName, j.filePath, j.decReason, j.sessionID, j.decision)
 		j.savings.write(j.snap)
+		if j.needStat {
+			writeRedactStatus(time.Now())
+		}
 		_, _ = io.WriteString(stdout, j.stdoutJSON+"\n")
 		j.fun.finish(j.snap)
 	case prrStoreRun:

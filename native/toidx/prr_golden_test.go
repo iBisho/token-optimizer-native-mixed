@@ -51,6 +51,21 @@ func prrDumpState(t *testing.T, home string) pyObj {
 		text = prrFunnelTSRe.ReplaceAllString(text, `"timestamp":0.0`)
 		list[i] = []any{name, text}
 	}
+	// the shadow marker in session_meta carries its own repr(time.time())
+	dbs, _ := pyObjGet(state, "db")
+	for _, d := range dbs.(pyObj) {
+		rows, _ := pyObjGet(d.v.(pyObj), "rows")
+		for _, tbl := range rows.(pyObj) {
+			for _, row := range tbl.v.([]any) {
+				cells := row.([]any)
+				for k, c := range cells {
+					if s, ok := c.(string); ok {
+						cells[k] = prrDecisionTSRe.ReplaceAllString(s, `"ts": 0.0`)
+					}
+				}
+			}
+		}
+	}
 	return state
 }
 
