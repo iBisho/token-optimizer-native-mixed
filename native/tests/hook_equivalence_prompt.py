@@ -136,10 +136,20 @@ def combine(*setups):
     return go
 
 
-def prior_checkpoint(psid=OTHER, task="Port the keepwarm scheduler", body=None, modified=True, age_min=300, reads=True,
-                     quality=True, decisions=True, stamp="20261201-120000"):
+def target_transcript(psid=OTHER, tokens=20_000, ts="2026-11-30T09:00:00.000Z"):
+    """The transcript of the prior session a resume reconstructs: its last turn sizes the avoided reload."""
     def go(home):
-        proj = work_dir(home)
+        proj = home / ".claude" / "projects" / "proj"
+        proj.mkdir(parents=True, exist_ok=True)
+        (proj / f"{psid}.jsonl").write_text(
+            json.dumps(assistant_row("Done.", 5, usage(10, tokens), ts=ts)) + "\n", encoding="utf-8")
+    return go
+
+
+def prior_checkpoint(psid=OTHER, task="Port the keepwarm scheduler", body=None, modified=True, age_min=300, reads=True,
+                     quality=True, decisions=True, stamp="20261201-120000", name="proj"):
+    def go(home):
+        proj = work_dir(home, name)
         sidecar = {"session_id": psid, "active_task": task, "topic": "keepwarm",
                    "git": {"branch": "main"}}
         if modified:
@@ -178,9 +188,13 @@ def prompt_payloads():
 
     keep = "keepwarm scheduler native binary"
     teaser = "keepwarm tokenizer rendering"
+    resume = "continue where we left off with the keepwarm scheduler"
     cold_old = "2026-11-30T08:00:00.000Z"
     big = [user_row("hello", 0), assistant_row("Hi.", 5, usage(10, 500_000), ts=cold_old)]
     small_old = [user_row("hello", 0), assistant_row("Hi.", 5, usage(10, 100_000), ts=cold_old)]
+    big_1h = [user_row("hello", 0), assistant_row("Hi.", 5, dict(
+        usage(10, 400_000), cache_creation_input_tokens=100_000,
+        cache_creation={"ephemeral_1h_input_tokens": 100_000, "ephemeral_5m_input_tokens": 0}), ts=cold_old)]
     recent_big = [user_row("hello", 0), assistant_row(
         "Hi.", 5, usage(10, 500_000), ts=time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() - 60)))]
     return [
@@ -200,11 +214,15 @@ def prompt_payloads():
             session_setup(retries(), trends=True)),
         one("prompt, quality tick with an old cache that holds only a score", prompt_payload("run it"), NATIVE,
             session_setup(SHORT, cache={"score": 55, "last_measured_score": 55})),
-        one("prompt, quality cache missing", prompt_payload("run it"), "fast", session_setup(SHORT, with_cache=False)),
+        one("prompt, quality cache missing (the 2 s bootstrap)", prompt_payload("run it"), NATIVE,
+            session_setup(SHORT, with_cache=False)),
         one("prompt, no transcript path", {"hook_event_name": "UserPromptSubmit", "session_id": SID, "prompt": "run it"},
             "fast", session_setup(SHORT)),
-        one("prompt, transcript missing", prompt_payload("run it"), "fast",
+        one("prompt, transcript missing", prompt_payload("run it"), NATIVE,
             lambda home: (qdir(home) / f"quality-cache-{SID}.json").write_text('{"score": 90}')),
+        one("prompt, transcript not written yet (its project folder does not exist)",
+            prompt_payload("run it", transcript_path=f"<home:json>/.claude/projects/fresh/{SID}.jsonl"), NATIVE,
+            lambda home: work_dir(home)),
         # the continuity hint
         one("prompt, hint teaser", prompt_payload(teaser), NATIVE, combine(session_setup(SHORT, cache_age=30), prior_checkpoint())),
         one("prompt, hint block with decisions, files and quality", prompt_payload(keep), NATIVE,
@@ -230,15 +248,36 @@ def prompt_payloads():
             NATIVE, combine(session_setup(SHORT, cache_age=30), prior_checkpoint())),
         one("prompt, system reminder in front of the prompt", prompt_payload("<system-reminder>x</system-reminder> " + keep),
             NATIVE, combine(session_setup(SHORT, cache_age=30), prior_checkpoint())),
-        one("prompt, resume request goes to Python", prompt_payload("continue where we left off with the keepwarm scheduler"),
-            "fast", combine(session_setup(SHORT, cache_age=30), prior_checkpoint())),
-        one("prompt, session id in the prompt goes to Python", prompt_payload("what happened in session aaaaaaaa-1111-2222-3333-444444444444"),
+        one("prompt, hint with a non-ASCII project folder", prompt_payload(keep, cwd="<home:json>/work/Ünal"), NATIVE,
+            combine(session_setup(SHORT, cache_age=30), prior_checkpoint(name="Ünal"))),
+        # the lean resume (build_lean_resume_context and the resume_lean credit)
+        one("prompt, resume: lean block, the avoided reload is too small to credit", prompt_payload(resume), NATIVE,
+            combine(session_setup(SHORT, cache_age=30), prior_checkpoint(), target_transcript(tokens=20_000))),
+        one("prompt, resume: lean block books the resume_lean credit", prompt_payload(resume), NATIVE,
+            combine(session_setup(SHORT, cache_age=30, trends=True), prior_checkpoint(), target_transcript(tokens=200_000))),
+        seq("prompt, resume twice in one session (one block, one credit)", [prompt_payload(resume), prompt_payload(resume)], NATIVE,
+            combine(session_setup(SHORT, cache_age=30, trends=True), prior_checkpoint(), target_transcript(tokens=200_000))),
+        one("prompt, resume names the session (confident footer)",
+            prompt_payload("what happened in session aaaaaaaa-1111-2222-3333-444444444444"), NATIVE,
+            combine(session_setup(SHORT, cache_age=30), prior_checkpoint(), target_transcript())),
+        one("prompt, resume names a bare UUID (conditional footer)",
+            prompt_payload("check aaaaaaaa-1111-2222-3333-444444444444 again"), NATIVE,
+            combine(session_setup(SHORT, cache_age=30), prior_checkpoint(), target_transcript())),
+        one("prompt, resume: a vague request about a day-old session finds nothing", prompt_payload("continue where we left off"),
+            NATIVE, combine(session_setup(SHORT, cache_age=30), prior_checkpoint(age_min=60 * 24), target_transcript())),
+        one("prompt, resume: a session of another project is not reopened", prompt_payload(resume, cwd="<home:json>/work/elsewhere"),
+            NATIVE, combine(session_setup(SHORT, cache_age=30), prior_checkpoint(), target_transcript())),
+        one("prompt, resume without a transcript of the target goes to Python (working-set credit)", prompt_payload(resume),
             "fast", combine(session_setup(SHORT, cache_age=30), prior_checkpoint())),
         # the cold-session guard
         one("prompt, cold guard: an old session with a small context passes", prompt_payload("hello again"), NATIVE,
             session_setup(small_old, cache_age=30)),
-        one("prompt, cold guard: a cold session with a big context goes to Python", prompt_payload("hello again"), "fast",
-            session_setup(big, cache_age=30)),
+        one("prompt, cold guard: a cold session with a big context warns", prompt_payload("hello again"), NATIVE,
+            session_setup(big, cache_age=30, trends=True)),
+        seq("prompt, cold guard: the same idle gap is told once", [prompt_payload("hello again"), prompt_payload("and again")],
+            NATIVE, session_setup(big, cache_age=30, trends=True)),
+        one("prompt, cold guard: a 1h cache prices the re-read at the 1h write rate", prompt_payload("hello again"),
+            NATIVE, session_setup(big_1h, cache_age=30, trends=True)),
         one("prompt, cold guard off", prompt_payload("hello again"), NATIVE, session_setup(big, cache_age=30),
             env={"TOKEN_OPTIMIZER_COLD_GUARD": "off"}),
         one("prompt, cold guard: a recent session with a big context passes", prompt_payload("hello again"), NATIVE,
@@ -265,6 +304,7 @@ def clean_env():
 
 IDLE_RE = re.compile(rb"idle \d+h \d+m")
 RESUME_NAME_RE = re.compile(r"(once-resume-)[0-9a-f]{16}")
+TOLD_AT_RE = re.compile(r'"told_at":[0-9.eE+-]+')
 
 
 def norm_out(data):
@@ -273,16 +313,17 @@ def norm_out(data):
 
 
 def norm_state(state, expected):
-    """What a hand-off to Python leaves behind (Go never replays it) carries values that
-    differ by construction: the once-resume marker is named by a hash of the block text
-    (which holds the home path), and the cold-guard marker holds float timestamps."""
-    if expected != "fast":
-        return state
+    """Values that differ by construction between two homes: the once-resume marker is named
+    by a hash of the block text (which holds the home path), and the cold-guard marker holds
+    a float timestamp (a hand-off to Python, which Go never replays, masks the whole marker)."""
     files = []
     for name, value in state["files"]:
         name = RESUME_NAME_RE.sub(r"\1<h>", name)
         if "cold-guard/" in name:
-            value = "<marker>"
+            if expected == "fast":
+                value = "<marker>"
+            elif isinstance(value, str):
+                value = TOLD_AT_RE.sub('"told_at":"<t>"', value)
         files.append((name, value))
     return dict(state, files=files)
 
