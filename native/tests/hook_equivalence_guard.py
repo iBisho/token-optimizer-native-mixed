@@ -298,6 +298,7 @@ def compare(suite, toidx):
     clean.update(TOIDX_HOOK_TRACE=str(trace))
     suite.prep(base)
     counter = [0]
+    why = []
 
     def env_for(setup, extra):
         counter[0] += 1
@@ -316,8 +317,17 @@ def compare(suite, toidx):
             data = data.replace(s.encode(), b"<home>")
         return data
 
+    def handoffs(home):
+        """The hand-off log lines toidx wrote in this home ("HH:MM:SS reason"): why a run took the Python path."""
+        lines = []
+        for log in sorted((home / ".cache" / "token-optimizer" / "native-hook").glob("*-handoffs-*.log")):
+            lines += [f"{log.name.split('-handoffs-')[0]}: {ln.strip()}"
+                      for ln in log.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+        return lines
+
     def both(stdins, setup, extra):
         results, taken = [], "?"
+        why[:] = []
         for cmd in (suite.cmd(root), suite.toidx_cmd(toidx, root)):
             home, env = env_for(setup, extra)
             codes, outs, errs = [], [], []
@@ -330,6 +340,7 @@ def compare(suite, toidx):
                 taken = trace.read_text().strip() if trace.exists() else "?"
                 suite.settle(home)
             results.append((codes, outs, suite.state(home), any(he.timing_cut(e) for e in errs)))
+            why[:] = handoffs(home)  # the toidx run is the second: its home's log is what stays
         return results[0], results[1], taken
 
     if suite.warm:
@@ -343,6 +354,8 @@ def compare(suite, toidx):
                 break
         failures += not same
         print(f"{'ok  ' if same else 'DIFF'} {suite.label} {name}: path={taken} stdout={sum(len(o) for o in a[1])}B")
+        if why and taken != suite.native_path:
+            print("   hand-off reasons:", " | ".join(why))
         if not same:
             print("   expected path:", expected)
             he.show_state_diff(a[:3], b[:3])

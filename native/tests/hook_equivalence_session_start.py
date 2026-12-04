@@ -24,6 +24,7 @@ and hook_equivalence.py.
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -55,6 +56,16 @@ def seed(sid=SID, lines=LINES, cache=CACHE, settings=SETTINGS, config=None, clau
     """Transcript under <claude home>/projects, its quality cache, settings.json, the consent
     config, a global CLAUDE.md and an optional project directory with Python files."""
     def setup(home):
+        # A real install has run its structural tick: a baseline and a fresh history row (the tick runs again
+        # only after six hours). An empty home has no rows, so Python re-measures the whole setup on every
+        # start, and native (which does not port measure_components yet) would hand off every time.
+        snap = home / "snap"
+        snap.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+        (snap / "structural_baseline.json").write_bytes(
+            json.dumps({"schema": 1, "ts": stamp, "components": {}}).encode("utf-8"))
+        (snap / "prefix_history.jsonl").write_bytes(
+            (json.dumps({"schema": 1, "ts": stamp, "hash": "0" * 16, "components": {}}) + "\n").encode("utf-8"))
         if lines is not None:
             proj = home / ".claude" / "projects" / "proj1"
             proj.mkdir(parents=True, exist_ok=True)
@@ -156,6 +167,14 @@ def mask_text(text, home):
     return MASK_EPOCH.sub("<epoch>", text)
 
 
+# The other JSON files under snap/ (subagent cache state, usage recommendations, the baseline snapshot...) carry
+# clocks and measured numbers whose digit count varies from run to run (a float without its trailing zeros), so
+# their size differs by a byte between two identical runs. They are compared by shape: masked text with every run of
+# digits collapsed.
+SHAPE = re.compile(r"^snap/.*\.jsonl?$")
+DIGITS = re.compile(r"[0-9]+")
+
+
 def ss_state(home):
     """dump_state, with the files a SessionStart writes as masked text instead of their size."""
     state = he.dump_state(home)
@@ -163,6 +182,8 @@ def ss_state(home):
     for name, value in state["files"]:
         if any(rx.match(name) for rx in CONTENT):
             value = mask_text((home / name).read_bytes().decode("utf-8", "replace"), home)
+        elif SHAPE.match(name):
+            value = DIGITS.sub("#", mask_text((home / name).read_bytes().decode("utf-8", "replace"), home))
         fixed.append((name, value))
     state["files"] = fixed
     return state

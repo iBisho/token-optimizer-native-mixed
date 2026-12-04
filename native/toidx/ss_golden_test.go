@@ -32,6 +32,13 @@ var (
 	}
 )
 
+var (
+	// ssShapeRe and ssDigitsRe are SHAPE and DIGITS of the harness: the other JSON files under snap/ are
+	// compared as masked text with every run of digits collapsed.
+	ssShapeRe  = regexp.MustCompile(`^snap/.*\.jsonl?$`)
+	ssDigitsRe = regexp.MustCompile(`[0-9]+`)
+)
+
 // ssMaskText is hook_equivalence_session_start.mask_text.
 func ssMaskText(text, home string) string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
@@ -51,6 +58,19 @@ func ssDumpState(t *testing.T, home string) pyObj {
 	for i, f := range list {
 		pair := f.([]any)
 		name := pair[0].(string)
+		content := false
+		for _, rx := range ssContentRe {
+			content = content || rx.MatchString(name)
+		}
+		if !content && ssShapeRe.MatchString(name) {
+			data, err := os.ReadFile(filepath.Join(home, filepath.FromSlash(name)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			pair[1] = ssDigitsRe.ReplaceAllString(ssMaskText(string(data), home), "#")
+			list[i] = pair
+			continue
+		}
 		for _, rx := range ssContentRe {
 			if rx.MatchString(name) {
 				data, err := os.ReadFile(filepath.Join(home, filepath.FromSlash(name)))
