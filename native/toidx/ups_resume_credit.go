@@ -71,30 +71,39 @@ func upsSplitLines(data []byte) [][]byte {
 	return out
 }
 
-// upsLastTurnContext is _transcript_last_turn(sid_safe)'s context_tokens:
-// the last non-sidechain assistant row of the transcript's final 4 MB with a
-// positive context. ok=false is Python's None (no transcript, no such row, an
-// OSError).
-func (e *ptQEnv) upsLastTurnContext(sidSafe string) (int64, bool) {
+// upsLastTurn is _transcript_last_turn(sid_safe)'s (context_tokens, model, age_seconds).
+type upsLastTurn struct {
+	ctx     int64
+	model   string // _normalize_model_name(message.model), "" for None
+	age     float64
+	haveAge bool
+}
+
+var upsTurnTimeRe = mustPy(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$`, 0)
+
+// upsLastTurnOf is _transcript_last_turn(sid_safe): the last non-sidechain
+// assistant row of the transcript's final 4 MB with a positive context.
+// ok=false is Python's None (no transcript, no such row, an OSError).
+func (e *ptQEnv) upsLastTurnOf(sidSafe string) (upsLastTurn, bool) {
 	path := e.upsSessionTranscript(sidSafe)
 	if path == "" {
-		return 0, false
+		return upsLastTurn{}, false
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return 0, false
+		return upsLastTurn{}, false
 	}
 	defer f.Close()
 	st, err := f.Stat()
 	if err != nil {
-		return 0, false
+		return upsLastTurn{}, false
 	}
 	size := st.Size()
 	var data []byte
 	buf := make([]byte, 0, min(size, upsResumeTailBytes))
 	if size > upsResumeTailBytes {
 		if _, err := f.Seek(size-upsResumeTailBytes, 0); err != nil {
-			return 0, false
+			return upsLastTurn{}, false
 		}
 	}
 	rd := make([]byte, 1<<16)
@@ -153,28 +162,55 @@ func (e *ptQEnv) upsLastTurnContext(sidSafe string) (int64, bool) {
 		if ctx <= 0 {
 			continue
 		}
-		return ctx, true
+		turn := upsLastTurn{ctx: ctx}
+		if mv := ptQGet(msg, "model", nil); mv != nil {
+			if _, isStr := mv.(string); !isStr {
+				ptQFail("message.model of an unusual type")
+			}
+			turn.model = ptQNormalizeModelName(mv)
+		}
+		if ts := ptQGet(d, "timestamp", nil); ptQTruthy(ts) {
+			s, isStr := ts.(string)
+			if !isStr {
+				ptQFail("timestamp of an unusual type")
+			}
+			if len(s) >= 19 && ptQASCII(s[:19]) {
+				head := s[:19]
+				if pyMatch(upsTurnTimeRe, head) == nil {
+					ptQFail("timestamp shape strptime may read differently")
+				}
+				// Transcript timestamps are UTC; an impossible date is a ValueError (no age).
+				if at, err := time.Parse("2006-01-02T15:04:05", head); err == nil {
+					turn.age = max(0.0, e.now.UTC().Sub(at).Seconds())
+					turn.haveAge = true
+				}
+			} else if !ptQASCII(s) {
+				ptQFail("timestamp with non-ASCII characters")
+			}
+		}
+		return turn, true
 	}
-	return 0, false
+	return upsLastTurn{}, false
 }
 
-// upsCheckResumeCredit plans _log_resume_lean_savings(target, block): it
-// returns when Python writes nothing and hands off when it would write a row.
-func (e *ptQEnv) upsCheckResumeCredit(target, block string) {
+// upsCheckResumeCredit plans _log_resume_lean_savings(target, block, receiver):
+// nil when Python writes nothing, the row it books otherwise.
+func (e *ptQEnv) upsCheckResumeCredit(target, block, receiver string) *upsResumeBook {
 	sidSafe := ptSanitizeSessionID(target)
 	if sidSafe == "" {
-		return
+		return nil
 	}
 	if credited, _ := e.upsResumeAlreadyCredited(sidSafe); credited {
-		return
+		return nil
 	}
 	leanTokens := ptEstimateTokens(block)
-	ctx, ok := e.upsLastTurnContext(sidSafe)
+	turn, ok := e.upsLastTurnOf(sidSafe)
 	if !ok {
 		ptQFail("resume credit from the checkpoint working set (session store)")
 	}
-	if ctx-upsResumeSharedPrefix-leanTokens <= 0 {
-		return
+	saved := turn.ctx - upsResumeSharedPrefix - leanTokens
+	if saved <= 0 {
+		return nil
 	}
-	ptQFail("resume_lean savings credit that must be written")
+	return e.upsPlanResumeBook(sidSafe, receiver, saved, turn)
 }

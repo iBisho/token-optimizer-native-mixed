@@ -137,6 +137,8 @@ type upsContJob struct {
 	hint       string
 	markerPath string    // the once-per-(prior session, form) marker the run claims
 	serve      *upsServe // record_hint_serve of the files the block named
+	credit     *upsResumeBook // the resume_lean savings row booked while the block was built (ups_resume_book.go)
+	env        *ptQEnv
 }
 
 type upsCand struct {
@@ -987,6 +989,7 @@ func upsEncodeProjectDir(p string) string {
 
 // run claims the once-per-session marker and returns the hint's stdout line.
 func (j *upsContJob) run(r *ptRun) string {
+	j.credit.run(j.env) // booked while the block is built, before the dedup claim
 	if j.hint == "" {
 		return ""
 	}

@@ -15,6 +15,7 @@ package main
 // ups_resume_credit.go.
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
@@ -80,15 +81,19 @@ func (e *ptQEnv) upsPlanResume(text, sid, sidSafe, cwd string, cps []ptQCheckpoi
 			ptQFail("resume threshold override (_float_env / _int_env)")
 		}
 	}
-	block := e.upsResumeBlock(text, sidSafe, cwd, cps, cues)
+	block, credit := e.upsResumeBlock(text, sidSafe, cwd, cps, cues)
 	if block == "" {
 		return nil
 	}
-	job := &upsContJob{hint: block}
+	job := &upsContJob{hint: block, credit: credit, env: e}
 	tag := "resume-" + upsSHA1Hex(block)[:16]
 	if marker, ok := e.onceMarker(tag, sid); ok {
 		if _, err := os.Lstat(marker); err == nil {
-			return nil // an identical block was injected this session
+			// An identical block was injected this session: only a credit is left.
+			if credit == nil {
+				return nil
+			}
+			job.hint = ""
 		} else if os.IsNotExist(err) {
 			job.markerPath = marker
 		}
@@ -99,12 +104,12 @@ func (e *ptQEnv) upsPlanResume(text, sid, sidSafe, cwd string, cps []ptQCheckpoi
 // upsResumeBlock is _continuity_resume_block(text, checkpoints, sid_safe, cwd):
 // the block ("" for none), after the savings credit of the session it
 // reconstructs was settled.
-func (e *ptQEnv) upsResumeBlock(text, sidSafe, cwd string, cps []ptQCheckpoint, cues upsCues) string {
+func (e *ptQEnv) upsResumeBlock(text, sidSafe, cwd string, cps []ptQCheckpoint, cues upsCues) (string, *upsResumeBook) {
 	block, target := e.upsResumeBlockOf(text, sidSafe, cwd, cps, cues)
-	if block != "" {
-		e.upsCheckResumeCredit(target, block)
+	if block == "" {
+		return "", nil
 	}
-	return block
+	return block, e.upsCheckResumeCredit(target, block, sidSafe)
 }
 
 func (e *ptQEnv) upsResumeBlockOf(text, sidSafe, cwd string, cps []ptQCheckpoint, cues upsCues) (string, string) {
@@ -569,26 +574,32 @@ func upsToolsUsed(raw any) (string, bool) {
 		return "", false
 	}
 	type kv struct {
-		k string
-		n int64
-		v any
+		k, shown string
+		n        int64
 	}
 	items := make([]kv, 0, len(counts))
 	for _, c := range counts {
-		n, isInt := c.v.(int64)
-		if !isInt {
-			if c.v == nil {
-				n = 0
-			} else {
-				ptQFail("tool_calls_json count of an unusual type")
+		it := kv{k: c.k, shown: "None"}
+		switch x := c.v.(type) {
+		case nil:
+		case json.Number:
+			if !pyNumberIsInt(x) {
+				ptQFail("tool_calls_json count that is not an int")
 			}
+			n, err := strconv.ParseInt(string(x), 10, 64)
+			if err != nil {
+				ptQFail("tool_calls_json count outside int64")
+			}
+			it.n, it.shown = n, pyIntRepr(x)
+		default:
+			ptQFail("tool_calls_json count of an unusual type")
 		}
-		items = append(items, kv{c.k, n, c.v})
+		items = append(items, it)
 	}
 	sort.SliceStable(items, func(i, j int) bool { return -items[i].n < -items[j].n })
 	var parts []string
 	for _, it := range items[:min(5, len(items))] {
-		parts = append(parts, it.k+"x"+upsFmtAny(it.v))
+		parts = append(parts, it.k+"x"+it.shown)
 	}
 	return "- Tools used: " + strings.Join(parts, ", "), true
 }

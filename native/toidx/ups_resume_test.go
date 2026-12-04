@@ -35,7 +35,12 @@ func upsResumeFixture(t *testing.T) (*upsBox, *ptQEnv, string) {
 
 func upsResumeTranscript(t *testing.T, b *upsBox, ctx int) {
 	t.Helper()
-	row := `{"type": "assistant", "timestamp": "2026-12-01T12:00:00.000Z", "message": {"model": "claude-opus-5-5", "usage": ` +
+	upsResumeTranscriptAt(t, b, ctx, "2026-12-01T12:00:00.000Z")
+}
+
+func upsResumeTranscriptAt(t *testing.T, b *upsBox, ctx int, ts string) {
+	t.Helper()
+	row := `{"type": "assistant", "timestamp": "` + ts + `", "message": {"model": "claude-opus-5-5", "usage": ` +
 		`{"input_tokens": 10, "cache_read_input_tokens": ` + itoa64(int64(ctx)) + `, "cache_creation_input_tokens": 0, "output_tokens": 5}}}` + "\n"
 	p := filepath.Join(b.claude, "projects", "proj", upsResumeTestSID+".jsonl")
 	if err := os.WriteFile(p, []byte(row), 0o666); err != nil {
@@ -112,6 +117,59 @@ func TestUPSResumeLeanBlock(t *testing.T) {
 	// A big last-turn context would book a resume_lean credit: hand off.
 	upsResumeTranscript(t, b, 500000)
 	upsExpectHandOff(t, "a new resume_lean credit", func() { e.upsPlanContinuity(in) })
+}
+
+func TestUPSResumeCreditBooked(t *testing.T) {
+	b, e, cwd := upsResumeFixture(t)
+	prices, err := os.ReadFile(filepath.Join("..", "..", "skills", "token-optimizer", "pricing", "prices.json"))
+	if err != nil {
+		t.Skip("no bundled prices.json")
+	}
+	if err := os.MkdirAll(filepath.Join(b.plugin, "skills", "token-optimizer", "pricing"), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(b.plugin, "skills", "token-optimizer", "pricing", "prices.json"), prices, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	path := ptQSeedTrends(t, e,
+		"ALTER TABLE savings_events ADD COLUMN timestamp TEXT",
+		"ALTER TABLE savings_events ADD COLUMN event_type TEXT",
+		"ALTER TABLE savings_events ADD COLUMN tokens_saved INTEGER",
+		"ALTER TABLE savings_events ADD COLUMN cost_saved_usd REAL",
+		"ALTER TABLE savings_events ADD COLUMN detail TEXT",
+		`INSERT INTO session_log (session_uuid, model_usage_breakdown_json) VALUES ('`+upsResumeTestSID+`', '{"claude-opus-5-5": {"input": 100, "cache_read": 5000}, "<synthetic>": {"input": 99999}}')`)
+	// The last turn is two hours old: the cold 1h cache-write rate, on the exact card.
+	upsResumeTranscriptAt(t, b, 500000, time.Now().UTC().Add(-2*time.Hour).Format("2006-01-02T15:04:05.000Z"))
+	sid := "99999999-aaaa-bbbb-cccc-dddddddddddd"
+	in := map[string]any{"prompt": "continue the keepwarm scheduler work", "session_id": sid, "cwd": cwd}
+	job := e.upsPlanContinuity(in)
+	if job == nil || job.credit == nil {
+		t.Fatalf("no credit planned: %+v", job)
+	}
+	c := job.credit
+	if c.sid != upsResumeTestSID || c.model != "opus" || c.unjoinable != 0 || c.uuid != upsResumeTestSID {
+		t.Errorf("credit %+v", c)
+	}
+	// opus_5_5's 1h write is $8 (the opus family card says $10).
+	if c.tokens < 400000 || c.cost != float64(c.tokens)*8.0/1e6 || !strings.HasPrefix(c.detail, "lean resume vs --resume reload of last-turn context (cold 1h cache-write, $8.0/MTok)") ||
+		!strings.HasSuffix(c.detail, "/MTok) receiver="+sid) {
+		t.Errorf("credit %+v", c)
+	}
+	c.run(e)
+	db, _ := pyConnectRO(path, time.Second)
+	defer db.close()
+	row, err := db.queryRow("SELECT event_type, tokens_saved, session_id, session_uuid, model, origin, detail FROM savings_events")
+	if err != nil || row == nil || row[0] != "resume_lean" || row[1] != c.tokens || row[2] != upsResumeTestSID || row[4] != "opus" || row[5] != "local" || row[6] != c.detail {
+		t.Fatalf("row %v %v", row, err)
+	}
+	// Booked once per target, ever: the next resume plans no credit and writes nothing.
+	c.run(e)
+	if n, _ := db.queryRow("SELECT COUNT(*) FROM savings_events"); n[0] != int64(1) {
+		t.Errorf("rows %v", n)
+	}
+	if j := e.upsPlanContinuity(in); j == nil || j.credit != nil {
+		t.Errorf("a credited target plans no credit: %+v", j)
+	}
 }
 
 func TestUPSResumeNamedSession(t *testing.T) {
