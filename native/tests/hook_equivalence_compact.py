@@ -195,7 +195,8 @@ def mask_cache(value, now):
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():
-            if k == "progressive_capture_ms":
+            if k in ("progressive_capture_ms", "inode", "device"):
+                # the transcript tracker's file id: NTFS hands every new file another one
                 out[k] = 0
             elif isinstance(v, str) and "checkpoints" in v and v.endswith(".md"):
                 out[k] = "<ck>/" + CK_TS.sub("<ts>-u<id>", re.split(r"[\\/]", v)[-1])
@@ -240,7 +241,9 @@ def capture_scenarios(event, label):
                                                   agent_id="agent-1"), native, seed())
     one(f"{label}: no event name", payload(None), native, seed())
     one(f"{label}: cold quality cache scores the transcript", payload(event), native, seed(cache=None))
-    one(f"{label}: no session id", payload(event, sid=None), native, seed())
+    # the transcript path is the session's own file, so only the id is missing (its stem names the checkpoint)
+    one(f"{label}: no session id", payload(event, sid=None, transcript=f"<home:json>/.claude/projects/proj1/{SID}.jsonl"),
+        native, seed())
     one(f"{label}: a fresh compact boundary in the transcript", payload(event), native, seed(boundary_ago=20))
     one(f"{label}: twice in a row", [payload(event), payload(event)], native, seed())
     one(f"{label}: transcript outside the projects dir", payload(event, transcript=str(he.SHARED["transcript"])),
