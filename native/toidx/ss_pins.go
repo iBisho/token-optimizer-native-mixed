@@ -22,10 +22,17 @@ var ssOwnPins = []struct{ rel, blob string }{
 // the quality tick pins).
 func ssPins() []struct{ rel, blob string } {
 	pins := append([]struct{ rel, blob string }(nil), ssOwnPins...)
+	pins = append(pins, ssRoutingPins...)
+	pins = append(pins, ssCodemapPins...)
 	have := map[string]bool{}
+	var uniq []struct{ rel, blob string }
 	for _, p := range pins {
-		have[p.rel] = true
+		if !have[p.rel] {
+			have[p.rel] = true
+			uniq = append(uniq, p)
+		}
 	}
+	pins = uniq
 	for _, p := range postToolNativePins {
 		if !have[p.rel] {
 			pins = append(pins, p)

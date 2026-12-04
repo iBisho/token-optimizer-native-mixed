@@ -9,4 +9,7 @@ import "testing"
 // Each step file adds its own spawn variable here when it gets one.
 func ssTestStubSpawns(t *testing.T) {
 	t.Helper()
+	oldCodemap := ssCodemapSpawn
+	ssCodemapSpawn = func([]string, []string, string) bool { return true }
+	t.Cleanup(func() { ssCodemapSpawn = oldCodemap })
 }
