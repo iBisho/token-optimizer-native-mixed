@@ -178,7 +178,7 @@ def main_session_start():
     suite = hg.Suite("session-start", SESSION_START, [],
                      he.REPO / "native" / "toidx" / "testdata" / "session-start", scenarios, "sessionstart-native",
                      prep=prep, state=ss_state, warm=(payload(), seed()),
-                     env={"TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S": "-1"})
+                     env={"TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S": "-1", "TOKEN_OPTIMIZER_NATIVE_SESSIONSTART": "1"})
     return hg.main(suite)
 
 

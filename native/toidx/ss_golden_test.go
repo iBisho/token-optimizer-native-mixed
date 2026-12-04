@@ -74,6 +74,7 @@ func TestSessionStartGolden(t *testing.T) {
 		dump: ssDumpState,
 		prepare: func(t *testing.T, home, plugin string) {
 			plan = hookPlan{kind: planFast, root: plugin, env: []string{"TOKEN_OPTIMIZER_RUNTIME=claude"}}
+			t.Setenv("TOKEN_OPTIMIZER_NATIVE_SESSIONSTART", "1")
 			ssTestStubSpawns(t)
 		},
 		run: func(t *testing.T, data []byte, now time.Time, out *bytes.Buffer) bool {

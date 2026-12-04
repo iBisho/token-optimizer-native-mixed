@@ -212,7 +212,7 @@ func ssRun(in map[string]any, interp string, plan hookPlan, now time.Time, stder
 			text, ok = "", false
 		}
 	}()
-	if !ssReady {
+	if !ssEnabled() {
 		ptHandOff("not_ready")
 		return "", false
 	}
@@ -272,6 +272,14 @@ func ssRun(in map[string]any, interp string, plan hookPlan, now time.Time, stder
 	c.capture("codemap hint", ssRequire("codemap hint", ssStepCodemapHint))
 	c.capture("routing-default", ssRequire("routing-default", ssStepRoutingDefault))
 	return ssEnvelope(c.wrapped), true
+}
+
+// ssEnabled: the native run is on once ssReady is flipped (after the CI
+// equivalence run is green); until then it is opt-in with
+// TOKEN_OPTIMIZER_NATIVE_SESSIONSTART=1, which the equivalence harness and the
+// golden replay set.
+func ssEnabled() bool {
+	return ssReady || os.Getenv("TOKEN_OPTIMIZER_NATIVE_SESSIONSTART") == "1"
 }
 
 // ssRequire turns a step that is not ported yet into a hand-off.
