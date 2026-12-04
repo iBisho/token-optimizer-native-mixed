@@ -1,0 +1,54 @@
+# PreToolUse:Read tails (prr_hint.go, prr_compact.go, ...)
+
+Work package A2 of `PYTHON-REMOVAL-INVENTORY.md` section 6. The rest of the hook is described in the code
+comments of `prr_plan.go` / `prr_run.go`.
+
+## A2a: hint credit (`prr_hint.go`)
+
+`read_cache.handle_read` calls `SessionStore.claim_hint_follow(file_path)` before anything else touches the
+ledger. A proactive hint (a RECOVERED block, `ups_hint.go`) queued one `hint_serves` row per file it named;
+the first Read of that file within 4 hours marks the row credited and logs one `hint_followed` savings row of
+5000 estimated tokens (`hint->read: <basename>`).
+
+The old port handed the call to Python (`hint_pending`) whenever ANY uncredited row younger than 4 h existed,
+which made 44 % of the Reads of a session Python's. Python only looks at rows of the file being read, so the
+plan now does too: a cheap "any fresh uncredited row" probe, then, only when it hits, the match on the
+normalized path and the raw path. A hit plans the savings row (model and price as for the other savings rows,
+`prr_savings.go`); the run executes `claim_hint_follow` and writes the row when the UPDATE changed one.
+
+### Ported Python quirks
+
+| Behaviour | Python | Go | Why kept / fix |
+|---|---|---|---|
+| Both `normalize_hint_path(file_path)` and the raw `str(file_path)` are tried, because rows queued before the normalization existed hold raw paths | `claim_hint_follow` `keys = (...)` | `prrHintMatch` (`upsNormalizeHintPath` + raw) | Same SELECT/UPDATE with `file_path IN (?, ?)`. A path whose realpath this port cannot spell (non-ASCII, `~`, UNC) hands off as `hint_path`, but only while a fresh uncredited row exists. |
+| The window is `served_at >= now - 4 h`; a row older than that is never credited, not even later | `HINT_FOLLOW_MAX_AGE_SECONDS` | `prrHintFollowMaxAge` | Conservative credit. |
+| The savings row is written only when the UPDATE changed a row, and a failure of the UPDATE, the commit or the savings write is swallowed: the hint can stay credited without a savings row | `try: ... except Exception: pass` | `prrHintClaim.run` | Observable DB state. |
+| The credit is committed before the compaction scan, so a boundary found in the same call deletes the (now credited) rows with the rest of `hint_serves` | `handle_read` order | `runStore` runs the claim first | The savings row stays. |
+
+## A2b: compaction reset (`prr_compact.go`)
+
+`handle_read` calls `_scan_for_compaction(store, transcript_path)`; a boundary not acted on before resets the
+read ledger (`reset_context_state`, or `clear_file_entries` for a subagent) and the read is judged against the
+empty ledger. The old port stopped at "a boundary exists" (`compaction`, 47 of 228 hand-offs) because the
+`seen` / watermark bookkeeping and the reset were not ported. Now `prrScanCompaction` is the whole scan and
+`prrPlanReset` / `prrResetPlan.run` the reset; the plan continues as a first read (view without ledger row,
+epoch + 1).
+
+Main session (`agent_id` empty): one transaction deletes `file_reads`, `cached_content`, `command_outputs`,
+`command_run_streaks`, `hint_serves`, the `shadow_fr:*` / `active_fr:*` keys of `session_meta` and bumps
+`reset_epoch`; then `mark_context_reset` stamps `<snap>/tool-archive/<sid>/context_reset_at`. Subagent: only
+`file_reads` and the epoch (no marker; the MCP re-fetch guard is the marker's reader).
+
+### Ported Python quirks
+
+| Behaviour | Python | Go | Why kept / fix |
+|---|---|---|---|
+| The cursor is a per-transcript offset map (`paths`, newest last, 32 kept, oldest evicted first with its watermark), the acted-on boundary ids (`seen`, last 256) and the tool-eviction watermarks (`cm`); JSON written with `json.dumps` defaults | `_scan_for_compaction`, `_load_compact_cursor` | `prrScanCompaction`, `prrLoadCompactCursor` | Other readers (PostToolUse `cat` plan, Python) read the same `compact_scan_cursor` row. |
+| Boundary id: `u:<uuid[:80]>` when the row has a non-empty string uuid, else `h:` + first 20 hex of `sha1(<transcript path>@<line offset> NUL line.strip())`; `strip()` is the ASCII-whitespace `bytes.strip` | `compact_markers.compact_boundary_id` | `prrCompactBoundaryID` | The hash depends on the path as the hook received it and on the byte offset of the line. |
+| A tool eviction (`client_cut_tool_uses`, `clear_tool_uses*` edits) counts only when a cumulative total rises above the per-transcript watermark; a real boundary resets the watermark to 0 | `should_invalidate_for_id` | `prrShouldInvalidate` | The API repeats `applied_edits` on later responses. |
+| A transcript that is missing, not a regular file or unreadable is "no compaction" and leaves the cursor alone; one that shrank is rescanned from 0 | `_scan_for_compaction` | same | - |
+| The scan stops after 0.25 s and resumes next time | `_COMPACT_SCAN_MAX_SECONDS` | not reproduced: a delta over 64 MiB hands off (`compact_scan`); a smaller one is read whole | A 1 MiB chunk never outruns the budget except on a very slow disk. |
+| Cursor shapes whose `int()` is not followed (floats, strings, bools, the pre-map `{"path": ..}` shape, repeated keys) hand off | `_load_compact_cursor` try/except | `prrCursorInt` | Rare, Python decides. |
+| The reset runs in one `with conn:` transaction; the cursor is written BEFORE it | `handle_read` | Go resets first, then writes the cursor; a reset the store refuses hands the whole call to Python (`reset_failed`) with the cursor untouched, so Python finds the boundary again | Python in that case lost the boundary (cursor advanced, ledger kept); the Go order cannot. A busy store only. |
+| `context_reset_at` holds `repr(max(now, previous))`, published with an exclusive create of `.context-reset-<pid>-<uuid>.tmp`, fsync, `os.replace`, under an OS byte-lock on `session-store/.context-reset-guard-<n>` (n = `sha256(marker path)[0] & 15`, waits up to 2 s); stale temporaries of dead writers older than a day are swept first | `context_reset_marker.publish` | `prrMarkContextReset`, `prrExclusive` (`prr_compact_windows.go`) | The same lock files are taken by the Python writers. A busy lock or an OSError prints `[Session Store] Context reset marker not updated: ...` to stderr and the read goes on. |
+| `mark_context_reset` runs only for the main session; `snapshot_reset_epoch` is read after the reset | `handle_read` | `prrPlanReset` bumps the planned epoch | - |

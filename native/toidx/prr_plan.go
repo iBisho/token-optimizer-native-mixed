@@ -97,6 +97,9 @@ type prrJob struct {
 	comp      *ptCompressionEvent
 	debitSav  *prrSavings // the reversal of a delta credit (emit_reread_debit)
 	debitEv   *ptCompressionEvent
+	hint      *prrHintClaim // claim_hint_follow for this file (prr_hint.go)
+	reset     *prrResetPlan // a compaction boundary's context reset (prr_compact.go)
+	handBack  bool          // the run could not do what the plan decided: Python takes the call
 }
 
 // prrDenyJSON is _emit_pretool_response("deny", reason, context).
@@ -386,7 +389,8 @@ func prrDecisionExtra(mode, language string, eligible bool, reasonCode string, o
 
 type prrView struct {
 	exists     bool
-	hint       bool // an uncredited hint_serves row exists
+	hint       bool // an uncredited, fresh hint_serves row names this file
+	hintKeys   []string
 	cursor     any
 	haveCursor bool
 	epoch      int64
@@ -405,12 +409,15 @@ func prrReadView(path, filePath string) (*prrView, bool) {
 	}
 	defer db.close()
 	v.exists = true
-	// claim_hint_follow credits an uncredited hint served in the last 4 hours.
+	// claim_hint_follow credits an uncredited hint of THIS file served in the last 4 hours.
 	row, err := db.queryRow("SELECT 1 FROM hint_serves WHERE credited = 0 AND served_at >= ? LIMIT 1", ptNow()-4*60*60)
 	if err != nil && !prrNoTable(err) {
 		return nil, false
 	}
-	v.hint = row != nil
+	var hintOK bool
+	if v.hint, v.hintKeys, hintOK = prrHintMatch(db, filePath, row != nil); !hintOK {
+		return nil, false
+	}
 	row, err = db.queryRow("SELECT value FROM session_meta WHERE key = ?", "compact_scan_cursor")
 	if err != nil && !prrNoTable(err) {
 		return nil, false
@@ -761,23 +768,23 @@ func prrPlanStore(job *prrJob, in map[string]any, mode, language string, saveCtx
 	if !ok {
 		return prrNo("store_view")
 	}
-	if view.hint {
-		return prrNo("hint_pending") // claim_hint_follow may write a savings row
+	if view.hint && !prrPlanHint(job, view, filePath) { // claim_hint_follow (prr_hint.go)
+		return nil
 	}
-	// Compaction scan.
+	// Compaction scan and the reset a boundary triggers (prr_compact.go).
 	if tv := in["transcript_path"]; pyTruthy(tv) {
 		transcript, isStr := tv.(string)
 		if !isStr {
 			return prrNo("transcript")
 		}
-		cursor, found, ok := ptPlanCompactScan(view.cursor, view.haveCursor, transcript)
-		if found {
-			return prrNo("compaction")
-		}
+		cursor, found, ok := prrScanCompaction(view.cursor, view.haveCursor, transcript)
 		if !ok {
 			return prrNo("compact_scan")
 		}
 		job.cursor = cursor
+		if found {
+			prrPlanReset(job, view, in)
+		}
 	}
 	job.epoch = view.epoch
 

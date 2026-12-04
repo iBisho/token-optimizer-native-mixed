@@ -67,6 +67,11 @@ def pre_work(base):
         "broken.json": b"{not json at all\n",
         "big.json": ("{" + ", ".join(f'"key_{i}": "value number {i} padding padding padding"' for i in range(400)) + "}\n")
         .encode("utf-8"),
+        # transcripts the compaction scan reads: a row without a uuid (identified by a hash of its place),
+        # a tool-use eviction in the context-management block
+        "hashed.jsonl": b'{"type": "user"}\n{"type": "system", "subtype": "microcompact_boundary"}\n',
+        "evicted.jsonl": (b'{"type": "user"}\n{"type": "assistant", "message": {"context_management":'
+                          b' {"client_cut_tool_uses": 2}}}\n'),
     }
     for name, data in files.items():
         (work / name).write_bytes(data)
@@ -118,6 +123,29 @@ def seed_store(path, read_count=1, ranges="[[0, 0]]", last_type="", content_hash
             conn.execute("INSERT INTO session_meta VALUES ('reset_epoch', ?)", (epoch,))
         conn.commit()
         conn.close()
+    return setup
+
+
+def seed_hints(rows, sid=SID):
+    """hint_serves rows (path, age in seconds, credited) a proactive hint queued for the session."""
+    def setup(home):
+        import sqlite3
+        store = home / "snap" / "session-store"
+        store.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(store / f"{sid}.db")
+        conn.execute("CREATE TABLE IF NOT EXISTS hint_serves (file_path TEXT PRIMARY KEY, served_at REAL NOT NULL,"
+                     " credited INTEGER NOT NULL DEFAULT 0)")
+        for path, age, credited in rows:
+            conn.execute("INSERT INTO hint_serves VALUES (?, ?, ?)", (str(Path(path).resolve()), time.time() - age, credited))
+        conn.commit()
+        conn.close()
+    return setup
+
+
+def seed_all(*setups):
+    def setup(home):
+        for each in setups:
+            each(home)
     return setup
 
 
@@ -254,8 +282,40 @@ def pre_payloads():
     one("high context pressure", read_payload(notes), native, seed_pressure(80))
     one("opted out by env", read_payload(notes), native, env={"TOKEN_OPTIMIZER_READ_CACHE": "0"})
     one("transcript without a boundary", read_payload(notes, top={"transcript_path": str(PRE["transcript"])}), native)
-    one("transcript with a compaction boundary", read_payload(notes, top={"transcript_path": str(PRE["compacted"])}),
-        "fast")
+    # a hint (RECOVERED block) queued a hint_serves row: the first Read of that file credits it once
+    # (claim_hint_follow) and logs the avoided-search estimate; a row for another file changes nothing
+    one("first read of a hinted file (credited, savings row)", read_payload(notes), native, seed_hints([(notes, 60, 0)]),
+        env=model)
+    one("re-read of a hinted file (credited once)", [read_payload(notes), read_payload(notes, "toolu_pr_2")], native,
+        seed_hints([(notes, 60, 0)]), env=model)
+    one("first read of a hinted file, no model known", read_payload(notes), "fast", seed_hints([(notes, 60, 0)]), env=slow)
+    one("first read of a file only another file's hint names", read_payload(notes), native, seed_hints([(other, 60, 0)]))
+    one("first read of a file hinted over 4 hours ago", read_payload(notes), native, seed_hints([(notes, 5 * 3600, 0)]))
+    one("first read of a file whose hint was credited", read_payload(notes), native, seed_hints([(notes, 60, 1)]))
+    one("re-read of a hinted file with a seeded row", read_payload(notes, "toolu_pr_2"), native,
+        seed_all(seed_store(notes), seed_hints([(notes, 60, 0), (other, 60, 0)])), env=model)
+    # a compaction boundary in the transcript empties the read ledger (reset_context_state; a subagent: only
+    # its ledger) and stamps the context reset marker; each boundary acts once
+    boundary = {"transcript_path": str(PRE["compacted"])}
+    one("transcript with a compaction boundary", read_payload(notes, top=boundary), native)
+    one("re-read after a compaction boundary", read_payload(notes, "toolu_pr_2", top=boundary), native, seed_store(notes))
+    one("re-read after a compaction boundary, cached baseline and hints wiped",
+        read_payload(notes, "toolu_pr_2", top=boundary), native,
+        seed_all(seed_store(notes, mtime=1, size=3, content_hash="oldhash", cached=("old text\n", "oldhash"), epoch="3"),
+                 seed_hints([(other, 60, 0)])))
+    one("compaction boundary acts once", [read_payload(notes, top=boundary), read_payload(notes, "toolu_pr_2", top=boundary),
+                                         read_payload(notes, "toolu_pr_3", top=boundary)], native)
+    one("hinted file read at a compaction boundary", read_payload(notes, top=boundary), native,
+        seed_all(seed_store(notes), seed_hints([(notes, 60, 0)])), env=model)
+    one("compaction boundary seen by a subagent",
+        read_payload(notes, "toolu_pr_2", top=dict(boundary, agent_id="agent-7")), native,
+        seed_all(seed_store(notes, sid="agent-7"), seed_hints([(other, 60, 0)], sid="agent-7")))
+    one("compaction boundary without a uuid", read_payload(notes, top={"transcript_path": str(PRE["hashed.jsonl"])}), native)
+    one("tool-use eviction in the transcript", [read_payload(notes, top={"transcript_path": str(PRE["evicted.jsonl"])}),
+                                               read_payload(notes, "toolu_pr_2", top={"transcript_path": str(PRE["evicted.jsonl"])})],
+        native)
+    one("transcript path of a missing file", read_payload(notes, top={"transcript_path": str(notes.parent / "no-transcript.jsonl")}),
+        native)
     one("empty file path", he.js({"hook_event_name": "PreToolUse", "tool_name": "Read", "session_id": SID,
                                   "tool_use_id": "toolu_pr_1", "tool_input": {"file_path": ""}}), native)
     one("not the Read tool", he.js({"hook_event_name": "PreToolUse", "tool_name": "Edit", "session_id": SID,

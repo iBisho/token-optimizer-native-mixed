@@ -48,6 +48,11 @@ var prrNativePins = []struct{ rel, blob string }{
 	{"skills/token-optimizer/scripts/session_store_guard.py", "07805f96d77d565730ce17c64d0ec612c5283bda"},
 	{"skills/token-optimizer/scripts/_measure/session_store_spool.py", "d3959a6686b8ca83ce06bafe59502c349a977b42"},
 	{"skills/token-optimizer/scripts/reset_epoch.py", "88f91c24794995d4b7a48097bfc7143c4a2205c8"},
+	// the hint claim (prr_hint.go) and the compaction reset (prr_compact.go)
+	{"skills/token-optimizer/scripts/hint_paths.py", "f4487ee13048691d3e4d9173cce90b4a505eb3c7"},
+	{"skills/token-optimizer/scripts/hook_provenance.py", "aa5b412c7e150e321cf1f27f6b75bba0ec3552ba"},
+	{"skills/token-optimizer/scripts/_measure/context_reset_marker.py", "1f7a5e0e4186e3fa523aa06151d5abb0be32e496"},
+	{"skills/token-optimizer/scripts/_measure/lease_candidate_cleanup.py", "87b8e0ceb422b8223ebc85ac74599ace133dc1e6"},
 	{"skills/token-optimizer/scripts/delta_diff.py", "f02cf83135fb5c42ab156076adaf71e8319e7333"},
 	{"skills/token-optimizer/scripts/delta_serve.py", "9e5650896a077c6859c9efcffd48fb8de1d75bf6"},
 	{"skills/token-optimizer/scripts/codemap_reread.py", "275c76dae5989299ba1c4c9d6acfc9201936f9a9"},

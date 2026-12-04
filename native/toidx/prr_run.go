@@ -52,6 +52,10 @@ func prrNativeTo(data []byte, now time.Time, stdout, stderr io.Writer) bool {
 		return false
 	}
 	job.run(stdout, stderr)
+	if job.handBack {
+		prrHandOff("reset_failed")
+		return false
+	}
 	return true
 }
 
@@ -87,7 +91,9 @@ func (j *prrJob) run(stdout, stderr io.Writer) {
 		j.fun.finish(j.snap)
 	case prrStoreRun:
 		j.runStore(stdout)
-		j.fun.finish(j.snap)
+		if !j.handBack {
+			j.fun.finish(j.snap)
+		}
 	}
 }
 
@@ -104,6 +110,11 @@ func (j *prrJob) runStore(stdout io.Writer) {
 	}
 	if j.needStat {
 		writeRedactStatus(time.Now())
+	}
+	j.hint.run(j.snap, db) // claim_hint_follow and its savings row, before the compaction scan
+	if j.reset != nil && !j.reset.run(db, j.snap, j.sid) {
+		j.handBack = true // the reset did not land: Python redoes the whole call
+		return
 	}
 	if j.cursor != "" {
 		if _, err := db.exec("INSERT OR REPLACE INTO session_meta (key, value) VALUES (?, ?)", "compact_scan_cursor", j.cursor); err == nil {
