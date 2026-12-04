@@ -130,11 +130,11 @@ func TestPcClear(t *testing.T) {
 func TestPcClearHandOffs(t *testing.T) {
 	pcTestSnap(t)
 	for name, payload := range map[string]string{
-		"no session":      `{}`,
-		"all":             `{"session_id":"all"}`,
-		"odd id":          `{"session_id":"bad id/x"}`,
-		"list session":    `{"session_id":["a"]}`,
-		"not an object":   `[1]`,
+		"no session":    `{}`,
+		"all":           `{"session_id":"all"}`,
+		"odd id":        `{"session_id":"bad id/x"}`,
+		"list session":  `{"session_id":["a"]}`,
+		"not an object": `[1]`,
 	} {
 		ptWhy = ""
 		if pcNativeTo("clear", []byte(payload), "", hookPlan{}, nowForTest(), nil, nil) {

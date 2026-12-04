@@ -133,6 +133,8 @@ func pcNativeTo(kind string, data []byte, interp string, plan hookPlan, now time
 		switch kind {
 		case "clear":
 			return pcClearNativeTo(in, stdout, stderr)
+		case "post":
+			return pcPostNativeTo(in, now, stdout, stderr)
 		}
 		ptHandOff("not_ported")
 		return false

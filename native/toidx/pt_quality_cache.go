@@ -154,8 +154,8 @@ func ptQFloatOrZero(v any) (float64, bool) {
 	return f, st == pyFloatOK
 }
 
-// settledCompactions is _settled_compactions(parsed, prev_result, False).
-func (e *ptQEnv) settledCompactions(parsed int64, prev pyObj) int64 {
+// settledCompactions is _settled_compactions(parsed, prev_result, post_compact).
+func (e *ptQEnv) settledCompactions(parsed int64, prev pyObj, postCompact bool) int64 {
 	pc, ok1 := ptQIntOrZero(ptQGet(prev, "compactions", int64(0)))
 	last, ok2 := ptQFloatOrZero(ptQGet(prev, "_compact_bumped_at", nil))
 	if !ok1 || !ok2 {
@@ -165,6 +165,9 @@ func (e *ptQEnv) settledCompactions(parsed int64, prev pyObj) int64 {
 	now := float64(e.now.UnixNano()) / 1e9
 	if pc > parsed && 0 <= now-last && now-last < ptQCompactBumpWindowS {
 		return pc
+	}
+	if postCompact {
+		return parsed + 1
 	}
 	return parsed
 }
@@ -254,6 +257,12 @@ func (e *ptQEnv) planQualityCacheRaw(transcriptPath any) (*ptQCachePlan, bool) {
 // alone (planQualityCacheRaw); UserPromptSubmit gates on age OR a newer
 // transcript and calls this directly.
 func (e *ptQEnv) planQualityCacheBody(sj, cachePath string) *ptQCachePlan {
+	return e.planQualityCacheBodyOpts(sj, cachePath, false)
+}
+
+// planQualityCacheBodyOpts is planQualityCacheBody for quality_cache(post_compact=...):
+// the PostCompact hook counts the compaction it reports (pc_post.go).
+func (e *ptQEnv) planQualityCacheBodyOpts(sj, cachePath string, postCompact bool) *ptQCachePlan {
 	now := e.now
 	prev := ptQReadQualityCache(cachePath)
 	cp, _ := pyObjGet(prev, "_quality_checkpoint")
@@ -262,10 +271,16 @@ func (e *ptQEnv) planQualityCacheBody(sj, cachePath string) *ptQCachePlan {
 		checkpoint = cp
 	}
 	qd, reason := e.parseJSONLForQualityRaw(sj, checkpoint)
+	var parsedCompactions int64
 	if qd == nil {
 		count, ok1 := ptQIntOrZero(ptQGet(prev, "compactions", int64(0)))
-		if _, ok2 := ptQFloatOrZero(ptQGet(prev, "_compact_bumped_at", int64(0))); !ok1 || !ok2 {
-			count = 0
+		bumpedAt, ok2 := ptQFloatOrZero(ptQGet(prev, "_compact_bumped_at", int64(0)))
+		if !ok1 || !ok2 {
+			count, bumpedAt = 0, 0
+		}
+		count = max(0, count)
+		if postCompact && ptQEpoch(now)-bumpedAt > ptQCompactBumpWindowS {
+			count++
 		}
 		if reason == "" {
 			reason = "unreadable"
@@ -274,10 +289,12 @@ func (e *ptQEnv) planQualityCacheBody(sj, cachePath string) *ptQCachePlan {
 		if !has {
 			lms = ptQGet(prev, "score", int64(100))
 		}
-		qd = &ptQualityData{Compactions: max(0, count), Unmeasured: true, LastMeasuredScore: lms,
+		qd = &ptQualityData{Compactions: count, Unmeasured: true, LastMeasuredScore: lms,
 			HasLastMeasuredScore: true, ParseReason: &reason}
 	} else {
-		qd.Compactions = e.settledCompactions(qd.Compactions, prev) // post_compact is False: no bump
+		parsedCompactions = qd.Compactions
+		bump := postCompact && !e.recentCompactBoundary(sj)
+		qd.Compactions = e.settledCompactions(qd.Compactions, prev, bump)
 	}
 	sessionID := strings.Replace(pyStem(cachePath), "quality-cache-", "", 1)
 	result := e.computeQualityScoreRaw(qd, sessionID)
@@ -305,7 +322,19 @@ func (e *ptQEnv) planQualityCacheBody(sj, cachePath string) *ptQCachePlan {
 	}
 	set("total_messages", int64(len(qd.Messages)))
 	set("decisions_found", int64(len(qd.Decisions)))
-	if v := ptQGet(prev, "_compact_bumped_at", nil); ptQTruthy(v) {
+	bumped := false
+	if postCompact {
+		// post_compact and result["compactions"] > max(int(parsed or 0), _prev_compactions)
+		prevCompactions, ok := ptQIntOrZero(ptQGet(prev, "compactions", int64(0)))
+		if !ok {
+			prevCompactions = 0
+		}
+		if pyGT(ptQMustNum(ptQGet(result, "compactions", nil)), pyI(max(parsedCompactions, prevCompactions))) {
+			set("_compact_bumped_at", ptQEpoch(now))
+			bumped = true
+		}
+	}
+	if v := ptQGet(prev, "_compact_bumped_at", nil); !bumped && ptQTruthy(v) {
 		set("_compact_bumped_at", v)
 	}
 	var turns int64

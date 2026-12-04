@@ -24,10 +24,13 @@ type ptLease struct {
 	path           string
 	acquireTimeout float64
 	cohortThrottle bool
-	nonce          string
-	owner          string
-	acquired       bool
-	written        []byte // the metadata tryCreate wrote to owner (nobody else writes it)
+	// reclaimReleased: a lease another process released is taken over before its
+	// reuse window ends (LeaseLock(reclaim_released=True), the PostCompact refresh).
+	reclaimReleased bool
+	nonce           string
+	owner           string
+	acquired        bool
+	written         []byte // the metadata tryCreate wrote to owner (nobody else writes it)
 	// deadline is the runner's HookDeadline.remaining when the caller passes
 	// deadline=current_deadline() (the quality lease): expires_wall is then
 	// time.time() + remaining() and acquire waits at most remaining().
@@ -254,7 +257,7 @@ func (l *ptLease) reclaimIfExpired() bool {
 		if n, ok := owner.pid.(json.Number); ok && string(n) == itoa(os.Getpid()) {
 			samePid = true
 		}
-		if !samePid && now <= owner.reuse {
+		if !samePid && now <= owner.reuse && !l.reclaimReleased {
 			return false
 		}
 	} else if now <= owner.expires+0.25 {
