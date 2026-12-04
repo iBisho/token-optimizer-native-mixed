@@ -1,0 +1,90 @@
+{
+ "name": "deny: key order of the arguments does not matter",
+ "golden_base": 2,
+ "expected_path": "guard-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"mcp__srv__fetch\", \"session_id\": \"eq-guard\", \"tool_use_id\": \"toolu_new\", \"tool_input\": {\"n\": 3, \"q\": \"weather in Z\\u00fcrich\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/tool-archive",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/tool-archive/eq-guard",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/tool-archive/eq-guard/manifest.jsonl",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"tool_name\": \"mcp__srv__fetch\", \"tool_use_id\": \"toolu_old\", \"args_hash\": \"91e5037b2a951ef3\", \"chars\": 9000, \"original_chars\": 9000, \"tokens_est\": 500, \"truncated\": false, \"timestamp\": \"<isonow-30>\", \"archived_from\": \"PostToolUse\"}\n"
+  },
+  {
+   "path": "snap/tool-archive/eq-guard/toolu_old.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"tool_name\": \"mcp__srv__fetch\", \"response\": \"the archived result\"}"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"Token Optimizer: this exact mcp__srv__fetch call already ran and its full result is archived on disk (id toolu_old) \\u2014 re-fetching would re-inflate context with data you already have. Do NOT call mcp__srv__fetch again. Read the saved result by running this in Bash:\\n    <measure> expand toolu_old\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    "snap/tool-archive/eq-guard/manifest.jsonl",
+    "{\"tool_name\": \"mcp__srv__fetch\", \"tool_use_id\": \"toolu_old\", \"args_hash\": \"91e5037b2a951ef3\", \"chars\": 9000, \"original_chars\": 9000, \"tokens_est\": 500, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\n"
+   ],
+   [
+    "snap/tool-archive/eq-guard/toolu_old.json",
+    "{\"tool_name\": \"mcp__srv__fetch\", \"response\": \"the archived result\"}"
+   ]
+  ],
+  "db": {
+   "snap/trends.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "savings_events",
+      "CREATE TABLE savings_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    event_type TEXT NOT NULL,\n    tokens_saved INTEGER NOT NULL DEFAULT 0,\n    cost_saved_usd REAL NOT NULL DEFAULT 0.0,\n    session_id TEXT,\n    detail TEXT\n, origin TEXT)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "savings_events": [
+      [
+       1,
+       "<ts>",
+       "tool_archive_refetch_block",
+       500,
+       0.0015,
+       "eq-guard",
+       "blocked re-fetch of mcp__srv__fetch (archived toolu_old)",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

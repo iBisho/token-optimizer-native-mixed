@@ -1,0 +1,33 @@
+{
+ "name": "opted out by env",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {
+  "TOKEN_OPTIMIZER_READ_CACHE": "0"
+ },
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"<work:json>\\\\notes.txt\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": true
+}

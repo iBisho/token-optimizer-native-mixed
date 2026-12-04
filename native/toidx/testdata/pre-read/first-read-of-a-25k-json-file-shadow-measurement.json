@@ -1,0 +1,272 @@
+{
+ "name": "first read of a 25k json file (shadow measurement)",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"<work:json>\\\\big.json\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/diagnostics/periphery_exposures.jsonl",
+    "{\"exposure_id\":\"4cf23ea2f084c7aa34104101d51981b2e2465759b0e8bc3798fffceee7efd8e1\",\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"tool_use_id\":\"d749745df77eed59baf3118ed325571cb16f9b96fbf36901ea31077b2273bb6a\",\"path_id\":\"79d649675806af703030014393bec8cf483ca0e563a4b59d628e84880d1d78fe\",\"language\":\"json\",\"band\":\"16-64KB\",\"timestamp\":0.0,\"arm\":\"no_map\",\"read_confirmed\":false}\n"
+   ],
+   [
+    "snap/diagnostics/structure_funnel.jsonl",
+    "{\"timestamp\":0.0,\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"agent_id\":\"\",\"tool_use_id\":\"d749745df77eed59baf3118ed325571cb16f9b96fbf36901ea31077b2273bb6a\",\"hook_entered\":true,\"state_found\":false,\"mtime_match\":null,\"size_match\":null,\"range_covered\":null,\"structure_eligible\":null,\"structure_reason\":null,\"exit_reason\":\"first_read\",\"mode\":\"soft_block\",\"output_emitted\":false,\"event_written\":false}\n"
+   ],
+   [
+    "snap/read-cache/decisions/eq-pre.jsonl",
+    "{\"actual_substitution\": false, \"decision\": \"allow\", \"eligible\": false, \"file\": \"<work:json>\\\\big.json\", \"file_tokens_est\": 6601, \"language\": \"json\", \"limit\": 0, \"mode\": \"soft_block\", \"net_saved_tokens_est\": 0, \"offset\": 0, \"reason\": \"first_read\", \"reason_code\": \"first_read\", \"repeat_replacement_count\": 0, \"replacement_fingerprint\": null, \"replacement_tokens_est\": 0, \"replacement_type\": null, \"save_hook_additional_context_enabled\": false, \"session\": \"eq-pre\", \"ts\": 0.0}\n"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-pre.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (\n    file_path TEXT PRIMARY KEY,\n    content TEXT NOT NULL,\n    content_hash TEXT NOT NULL,\n    cached_at REAL NOT NULL\n)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (\n    file_path TEXT PRIMARY KEY,\n    mtime_ns INTEGER NOT NULL,\n    size_bytes INTEGER NOT NULL,\n    ranges_seen TEXT NOT NULL DEFAULT '[]',\n    tokens_est INTEGER NOT NULL DEFAULT 0,\n    read_count INTEGER NOT NULL DEFAULT 1,\n    content_hash TEXT,\n    last_access REAL NOT NULL,\n    last_replacement_fingerprint TEXT DEFAULT '',\n    last_replacement_type TEXT DEFAULT '',\n    repeat_replacement_count INTEGER DEFAULT 0,\n    last_structure_reason TEXT DEFAULT '',\n    last_structure_confidence REAL DEFAULT 0.0,\n    last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)"
+     ],
+     [
+      "spool_receipts",
+      "CREATE TABLE spool_receipts (id TEXT PRIMARY KEY)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_spool_receipts_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [],
+     "cached_content": [
+      [
+       "<work>\\big.json",
+       "{\"key_0\": \"value number 0 padding padding padding\", \"key_1\": \"value number 1 padding padding padding\", \"key_2\": \"value number 2 padding padding padding\", \"key_3\": \"value number 3 padding padding padding\", \"key_4\": \"value number 4 padding padding padding\", \"key_5\": \"value number 5 padding padding padding\", \"key_6\": \"value number 6 padding padding padding\", \"key_7\": \"value number 7 padding padding padding\", \"key_8\": \"value number 8 padding padding padding\", \"key_9\": \"value number 9 padding padding padding\", \"key_10\": \"value number 10 padding padding padding\", \"key_11\": \"value number 11 padding padding padding\", \"key_12\": \"value number 12 padding padding padding\", \"key_13\": \"value number 13 padding padding padding\", \"key_14\": \"value number 14 padding padding padding\", \"key_15\": \"value number 15 padding padding padding\", \"key_16\": \"value number 16 padding padding padding\", \"key_17\": \"value number 17 padding padding padding\", \"key_18\": \"value number 18 padding padding padding\", \"key_19\": \"value number 19 padding padding padding\", \"key_20\": \"value number 20 padding padding padding\", \"key_21\": \"value number 21 padding padding padding\", \"key_22\": \"value number 22 padding padding padding\", \"key_23\": \"value number 23 padding padding padding\", \"key_24\": \"value number 24 padding padding padding\", \"key_25\": \"value number 25 padding padding padding\", \"key_26\": \"value number 26 padding padding padding\", \"key_27\": \"value number 27 padding padding padding\", \"key_28\": \"value number 28 padding padding padding\", \"key_29\": \"value number 29 padding padding padding\", \"key_30\": \"value number 30 padding padding padding\", \"key_31\": \"value number 31 padding padding padding\", \"key_32\": \"value number 32 padding padding padding\", \"key_33\": \"value number 33 padding padding padding\", \"key_34\": \"value number 34 padding padding padding\", \"key_35\": \"value number 35 padding padding padding\", \"key_36\": \"value number 36 padding padding padding\", \"key_37\": \"value number 37 padding padding padding\", \"key_38\": \"value number 38 padding padding padding\", \"key_39\": \"value number 39 padding padding padding\", \"key_40\": \"value number 40 padding padding padding\", \"key_41\": \"value number 41 padding padding padding\", \"key_42\": \"value number 42 padding padding padding\", \"key_43\": \"value number 43 padding padding padding\", \"key_44\": \"value number 44 padding padding padding\", \"key_45\": \"value number 45 padding padding padding\", \"key_46\": \"value number 46 padding padding padding\", \"key_47\": \"value number 47 padding padding padding\", \"key_48\": \"value number 48 padding padding padding\", \"key_49\": \"value number 49 padding padding padding\", \"key_50\": \"value number 50 padding padding padding\", \"key_51\": \"value number 51 padding padding padding\", \"key_52\": \"value number 52 padding padding padding\", \"key_53\": \"value number 53 padding padding padding\", \"key_54\": \"value number 54 padding padding padding\", \"key_55\": \"value number 55 padding padding padding\", \"key_56\": \"value number 56 padding padding padding\", \"key_57\": \"value number 57 padding padding padding\", \"key_58\": \"value number 58 padding padding padding\", \"key_59\": \"value number 59 padding padding padding\", \"key_60\": \"value number 60 padding padding padding\", \"key_61\": \"value number 61 padding padding padding\", \"key_62\": \"value number 62 padding padding padding\", \"key_63\": \"value number 63 padding padding padding\", \"key_64\": \"value number 64 padding padding padding\", \"key_65\": \"value number 65 padding padding padding\", \"key_66\": \"value number 66 padding padding padding\", \"key_67\": \"value number 67 padding padding padding\", \"key_68\": \"value number 68 padding padding padding\", \"key_69\": \"value number 69 padding padding padding\", \"key_70\": \"value number 70 padding padding padding\", \"key_71\": \"value number 71 padding padding padding\", \"key_72\": \"value number 72 padding padding padding\", \"key_73\": \"value number 73 padding padding padding\", \"key_74\": \"value number 74 padding padding padding\", \"key_75\": \"value number 75 padding padding padding\", \"key_76\": \"value number 76 padding padding padding\", \"key_77\": \"value number 77 padding padding padding\", \"key_78\": \"value number 78 padding padding padding\", \"key_79\": \"value number 79 padding padding padding\", \"key_80\": \"value number 80 padding padding padding\", \"key_81\": \"value number 81 padding padding padding\", \"key_82\": \"value number 82 padding padding padding\", \"key_83\": \"value number 83 padding padding padding\", \"key_84\": \"value number 84 padding padding padding\", \"key_85\": \"value number 85 padding padding padding\", \"key_86\": \"value number 86 padding padding padding\", \"key_87\": \"value number 87 padding padding padding\", \"key_88\": \"value number 88 padding padding padding\", \"key_89\": \"value number 89 padding padding padding\", \"key_90\": \"value number 90 padding padding padding\", \"key_91\": \"value number 91 padding padding padding\", \"key_92\": \"value number 92 padding padding padding\", \"key_93\": \"value number 93 padding padding padding\", \"key_94\": \"value number 94 padding padding padding\", \"key_95\": \"value number 95 padding padding padding\", \"key_96\": \"value number 96 padding padding padding\", \"key_97\": \"value number 97 padding padding padding\", \"key_98\": \"value number 98 padding padding padding\", \"key_99\": \"value number 99 padding padding padding\", \"key_100\": \"value number 100 padding padding padding\", \"key_101\": \"value number 101 padding padding padding\", \"key_102\": \"value number 102 padding padding padding\", \"key_103\": \"value number 103 padding padding padding\", \"key_104\": \"value number 104 padding padding padding\", \"key_105\": \"value number 105 padding padding padding\", \"key_106\": \"value number 106 padding padding padding\", \"key_107\": \"value number 107 padding padding padding\", \"key_108\": \"value number 108 padding padding padding\", \"key_109\": \"value number 109 padding padding padding\", \"key_110\": \"value number 110 padding padding padding\", \"key_111\": \"value number 111 padding padding padding\", \"key_112\": \"value number 112 padding padding padding\", \"key_113\": \"value number 113 padding padding padding\", \"key_114\": \"value number 114 padding padding padding\", \"key_115\": \"value number 115 padding padding padding\", \"key_116\": \"value number 116 padding padding padding\", \"key_117\": \"value number 117 padding padding padding\", \"key_118\": \"value number 118 padding padding padding\", \"key_119\": \"value number 119 padding padding padding\", \"key_120\": \"value number 120 padding padding padding\", \"key_121\": \"value number 121 padding padding padding\", \"key_122\": \"value number 122 padding padding padding\", \"key_123\": \"value number 123 padding padding padding\", \"key_124\": \"value number 124 padding padding padding\", \"key_125\": \"value number 125 padding padding padding\", \"key_126\": \"value number 126 padding padding padding\", \"key_127\": \"value number 127 padding padding padding\", \"key_128\": \"value number 128 padding padding padding\", \"key_129\": \"value number 129 padding padding padding\", \"key_130\": \"value number 130 padding padding padding\", \"key_131\": \"value number 131 padding padding padding\", \"key_132\": \"value number 132 padding padding padding\", \"key_133\": \"value number 133 padding padding padding\", \"key_134\": \"value number 134 padding padding padding\", \"key_135\": \"value number 135 padding padding padding\", \"key_136\": \"value number 136 padding padding padding\", \"key_137\": \"value number 137 padding padding padding\", \"key_138\": \"value number 138 padding padding padding\", \"key_139\": \"value number 139 padding padding padding\", \"key_140\": \"value number 140 padding padding padding\", \"key_141\": \"value number 141 padding padding padding\", \"key_142\": \"value number 142 padding padding padding\", \"key_143\": \"value number 143 padding padding padding\", \"key_144\": \"value number 144 padding padding padding\", \"key_145\": \"value number 145 padding padding padding\", \"key_146\": \"value number 146 padding padding padding\", \"key_147\": \"value number 147 padding padding padding\", \"key_148\": \"value number 148 padding padding padding\", \"key_149\": \"value number 149 padding padding padding\", \"key_150\": \"value number 150 padding padding padding\", \"key_151\": \"value number 151 padding padding padding\", \"key_152\": \"value number 152 padding padding padding\", \"key_153\": \"value number 153 padding padding padding\", \"key_154\": \"value number 154 padding padding padding\", \"key_155\": \"value number 155 padding padding padding\", \"key_156\": \"value number 156 padding padding padding\", \"key_157\": \"value number 157 padding padding padding\", \"key_158\": \"value number 158 padding padding padding\", \"key_159\": \"value number 159 padding padding padding\", \"key_160\": \"value number 160 padding padding padding\", \"key_161\": \"value number 161 padding padding padding\", \"key_162\": \"value number 162 padding padding padding\", \"key_163\": \"value number 163 padding padding padding\", \"key_164\": \"value number 164 padding padding padding\", \"key_165\": \"value number 165 padding padding padding\", \"key_166\": \"value number 166 padding padding padding\", \"key_167\": \"value number 167 padding padding padding\", \"key_168\": \"value number 168 padding padding padding\", \"key_169\": \"value number 169 padding padding padding\", \"key_170\": \"value number 170 padding padding padding\", \"key_171\": \"value number 171 padding padding padding\", \"key_172\": \"value number 172 padding padding padding\", \"key_173\": \"value number 173 padding padding padding\", \"key_174\": \"value number 174 padding padding padding\", \"key_175\": \"value number 175 padding padding padding\", \"key_176\": \"value number 176 padding padding padding\", \"key_177\": \"value number 177 padding padding padding\", \"key_178\": \"value number 178 padding padding padding\", \"key_179\": \"value number 179 padding padding padding\", \"key_180\": \"value number 180 padding padding padding\", \"key_181\": \"value number 181 padding padding padding\", \"key_182\": \"value number 182 padding padding padding\", \"key_183\": \"value number 183 padding padding padding\", \"key_184\": \"value number 184 padding padding padding\", \"key_185\": \"value number 185 padding padding padding\", \"key_186\": \"value number 186 padding padding padding\", \"key_187\": \"value number 187 padding padding padding\", \"key_188\": \"value number 188 padding padding padding\", \"key_189\": \"value number 189 padding padding padding\", \"key_190\": \"value number 190 padding padding padding\", \"key_191\": \"value number 191 padding padding padding\", \"key_192\": \"value number 192 padding padding padding\", \"key_193\": \"value number 193 padding padding padding\", \"key_194\": \"value number 194 padding padding padding\", \"key_195\": \"value number 195 padding padding padding\", \"key_196\": \"value number 196 padding padding padding\", \"key_197\": \"value number 197 padding padding padding\", \"key_198\": \"value number 198 padding padding padding\", \"key_199\": \"value number 199 padding padding padding\", \"key_200\": \"value number 200 padding padding padding\", \"key_201\": \"value number 201 padding padding padding\", \"key_202\": \"value number 202 padding padding padding\", \"key_203\": \"value number 203 padding padding padding\", \"key_204\": \"value number 204 padding padding padding\", \"key_205\": \"value number 205 padding padding padding\", \"key_206\": \"value number 206 padding padding padding\", \"key_207\": \"value number 207 padding padding padding\", \"key_208\": \"value number 208 padding padding padding\", \"key_209\": \"value number 209 padding padding padding\", \"key_210\": \"value number 210 padding padding padding\", \"key_211\": \"value number 211 padding padding padding\", \"key_212\": \"value number 212 padding padding padding\", \"key_213\": \"value number 213 padding padding padding\", \"key_214\": \"value number 214 padding padding padding\", \"key_215\": \"value number 215 padding padding padding\", \"key_216\": \"value number 216 padding padding padding\", \"key_217\": \"value number 217 padding padding padding\", \"key_218\": \"value number 218 padding padding padding\", \"key_219\": \"value number 219 padding padding padding\", \"key_220\": \"value number 220 padding padding padding\", \"key_221\": \"value number 221 padding padding padding\", \"key_222\": \"value number 222 padding padding padding\", \"key_223\": \"value number 223 padding padding padding\", \"key_224\": \"value number 224 padding padding padding\", \"key_225\": \"value number 225 padding padding padding\", \"key_226\": \"value number 226 padding padding padding\", \"key_227\": \"value number 227 padding padding padding\", \"key_228\": \"value number 228 padding padding padding\", \"key_229\": \"value number 229 padding padding padding\", \"key_230\": \"value number 230 padding padding padding\", \"key_231\": \"value number 231 padding padding padding\", \"key_232\": \"value number 232 padding padding padding\", \"key_233\": \"value number 233 padding padding padding\", \"key_234\": \"value number 234 padding padding padding\", \"key_235\": \"value number 235 padding padding padding\", \"key_236\": \"value number 236 padding padding padding\", \"key_237\": \"value number 237 padding padding padding\", \"key_238\": \"value number 238 padding padding padding\", \"key_239\": \"value number 239 padding padding padding\", \"key_240\": \"value number 240 padding padding padding\", \"key_241\": \"value number 241 padding padding padding\", \"key_242\": \"value number 242 padding padding padding\", \"key_243\": \"value number 243 padding padding padding\", \"key_244\": \"value number 244 padding padding padding\", \"key_245\": \"value number 245 padding padding padding\", \"key_246\": \"value number 246 padding padding padding\", \"key_247\": \"value number 247 padding padding padding\", \"key_248\": \"value number 248 padding padding padding\", \"key_249\": \"value number 249 padding padding padding\", \"key_250\": \"value number 250 padding padding padding\", \"key_251\": \"value number 251 padding padding padding\", \"key_252\": \"value number 252 padding padding padding\", \"key_253\": \"value number 253 padding padding padding\", \"key_254\": \"value number 254 padding padding padding\", \"key_255\": \"value number 255 padding padding padding\", \"key_256\": \"value number 256 padding padding padding\", \"key_257\": \"value number 257 padding padding padding\", \"key_258\": \"value number 258 padding padding padding\", \"key_259\": \"value number 259 padding padding padding\", \"key_260\": \"value number 260 padding padding padding\", \"key_261\": \"value number 261 padding padding padding\", \"key_262\": \"value number 262 padding padding padding\", \"key_263\": \"value number 263 padding padding padding\", \"key_264\": \"value number 264 padding padding padding\", \"key_265\": \"value number 265 padding padding padding\", \"key_266\": \"value number 266 padding padding padding\", \"key_267\": \"value number 267 padding padding padding\", \"key_268\": \"value number 268 padding padding padding\", \"key_269\": \"value number 269 padding padding padding\", \"key_270\": \"value number 270 padding padding padding\", \"key_271\": \"value number 271 padding padding padding\", \"key_272\": \"value number 272 padding padding padding\", \"key_273\": \"value number 273 padding padding padding\", \"key_274\": \"value number 274 padding padding padding\", \"key_275\": \"value number 275 padding padding padding\", \"key_276\": \"value number 276 padding padding padding\", \"key_277\": \"value number 277 padding padding padding\", \"key_278\": \"value number 278 padding padding padding\", \"key_279\": \"value number 279 padding padding padding\", \"key_280\": \"value number 280 padding padding padding\", \"key_281\": \"value number 281 padding padding padding\", \"key_282\": \"value number 282 padding padding padding\", \"key_283\": \"value number 283 padding padding padding\", \"key_284\": \"value number 284 padding padding padding\", \"key_285\": \"value number 285 padding padding padding\", \"key_286\": \"value number 286 padding padding padding\", \"key_287\": \"value number 287 padding padding padding\", \"key_288\": \"value number 288 padding padding padding\", \"key_289\": \"value number 289 padding padding padding\", \"key_290\": \"value number 290 padding padding padding\", \"key_291\": \"value number 291 padding padding padding\", \"key_292\": \"value number 292 padding padding padding\", \"key_293\": \"value number 293 padding padding padding\", \"key_294\": \"value number 294 padding padding padding\", \"key_295\": \"value number 295 padding padding padding\", \"key_296\": \"value number 296 padding padding padding\", \"key_297\": \"value number 297 padding padding padding\", \"key_298\": \"value number 298 padding padding padding\", \"key_299\": \"value number 299 padding padding padding\", \"key_300\": \"value number 300 padding padding padding\", \"key_301\": \"value number 301 padding padding padding\", \"key_302\": \"value number 302 padding padding padding\", \"key_303\": \"value number 303 padding padding padding\", \"key_304\": \"value number 304 padding padding padding\", \"key_305\": \"value number 305 padding padding padding\", \"key_306\": \"value number 306 padding padding padding\", \"key_307\": \"value number 307 padding padding padding\", \"key_308\": \"value number 308 padding padding padding\", \"key_309\": \"value number 309 padding padding padding\", \"key_310\": \"value number 310 padding padding padding\", \"key_311\": \"value number 311 padding padding padding\", \"key_312\": \"value number 312 padding padding padding\", \"key_313\": \"value number 313 padding padding padding\", \"key_314\": \"value number 314 padding padding padding\", \"key_315\": \"value number 315 padding padding padding\", \"key_316\": \"value number 316 padding padding padding\", \"key_317\": \"value number 317 padding padding padding\", \"key_318\": \"value number 318 padding padding padding\", \"key_319\": \"value number 319 padding padding padding\", \"key_320\": \"value number 320 padding padding padding\", \"key_321\": \"value number 321 padding padding padding\", \"key_322\": \"value number 322 padding padding padding\", \"key_323\": \"value number 323 padding padding padding\", \"key_324\": \"value number 324 padding padding padding\", \"key_325\": \"value number 325 padding padding padding\", \"key_326\": \"value number 326 padding padding padding\", \"key_327\": \"value number 327 padding padding padding\", \"key_328\": \"value number 328 padding padding padding\", \"key_329\": \"value number 329 padding padding padding\", \"key_330\": \"value number 330 padding padding padding\", \"key_331\": \"value number 331 padding padding padding\", \"key_332\": \"value number 332 padding padding padding\", \"key_333\": \"value number 333 padding padding padding\", \"key_334\": \"value number 334 padding padding padding\", \"key_335\": \"value number 335 padding padding padding\", \"key_336\": \"value number 336 padding padding padding\", \"key_337\": \"value number 337 padding padding padding\", \"key_338\": \"value number 338 padding padding padding\", \"key_339\": \"value number 339 padding padding padding\", \"key_340\": \"value number 340 padding padding padding\", \"key_341\": \"value number 341 padding padding padding\", \"key_342\": \"value number 342 padding padding padding\", \"key_343\": \"value number 343 padding padding padding\", \"key_344\": \"value number 344 padding padding padding\", \"key_345\": \"value number 345 padding padding padding\", \"key_346\": \"value number 346 padding padding padding\", \"key_347\": \"value number 347 padding padding padding\", \"key_348\": \"value number 348 padding padding padding\", \"key_349\": \"value number 349 padding padding padding\", \"key_350\": \"value number 350 padding padding padding\", \"key_351\": \"value number 351 padding padding padding\", \"key_352\": \"value number 352 padding padding padding\", \"key_353\": \"value number 353 padding padding padding\", \"key_354\": \"value number 354 padding padding padding\", \"key_355\": \"value number 355 padding padding padding\", \"key_356\": \"value number 356 padding padding padding\", \"key_357\": \"value number 357 padding padding padding\", \"key_358\": \"value number 358 padding padding padding\", \"key_359\": \"value number 359 padding padding padding\", \"key_360\": \"value number 360 padding padding padding\", \"key_361\": \"value number 361 padding padding padding\", \"key_362\": \"value number 362 padding padding padding\", \"key_363\": \"value number 363 padding padding padding\", \"key_364\": \"value number 364 padding padding padding\", \"key_365\": \"value number 365 padding padding padding\", \"key_366\": \"value number 366 padding padding padding\", \"key_367\": \"value number 367 padding padding padding\", \"key_368\": \"value number 368 padding padding padding\", \"key_369\": \"value number 369 padding padding padding\", \"key_370\": \"value number 370 padding padding padding\", \"key_371\": \"value number 371 padding padding padding\", \"key_372\": \"value number 372 padding padding padding\", \"key_373\": \"value number 373 padding padding padding\", \"key_374\": \"value number 374 padding padding padding\", \"key_375\": \"value number 375 padding padding padding\", \"key_376\": \"value number 376 padding padding padding\", \"key_377\": \"value number 377 padding padding padding\", \"key_378\": \"value number 378 padding padding padding\", \"key_379\": \"value number 379 padding padding padding\", \"key_380\": \"value number 380 padding padding padding\", \"key_381\": \"value number 381 padding padding padding\", \"key_382\": \"value number 382 padding padding padding\", \"key_383\": \"value number 383 padding padding padding\", \"key_384\": \"value number 384 padding padding padding\", \"key_385\": \"value number 385 padding padding padding\", \"key_386\": \"value number 386 padding padding padding\", \"key_387\": \"value number 387 padding padding padding\", \"key_388\": \"value number 388 padding padding padding\", \"key_389\": \"value number 389 padding padding padding\", \"key_390\": \"value number 390 padding padding padding\", \"key_391\": \"value number 391 padding padding padding\", \"key_392\": \"value number 392 padding padding padding\", \"key_393\": \"value number 393 padding padding padding\", \"key_394\": \"value number 394 padding padding padding\", \"key_395\": \"value number 395 padding padding padding\", \"key_396\": \"value number 396 padding padding padding\", \"key_397\": \"value number 397 padding padding padding\", \"key_398\": \"value number 398 padding padding padding\", \"key_399\": \"value number 399 padding padding padding\"}\n",
+       "80971de61897db24b5415fee0f99c834dfd9462b146904b2bc9c215279687097",
+       "<ts>"
+      ]
+     ],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [
+      [
+       "<work>\\big.json",
+       1700000000000000000,
+       21781,
+       "[[0, 0]]",
+       6601,
+       1,
+       "80971de61897db24b5415fee0f99c834dfd9462b146904b2bc9c215279687097",
+       "<ts>",
+       "",
+       "",
+       0,
+       "",
+       0.0,
+       "toolu_pr_1",
+       0
+      ]
+     ],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ],
+      [
+       "shadow_fr:<work>\\big.json",
+       "{\"ts\": 0.0, \"lang\": \"json\", \"band\": \"16-64KB\", \"ratio\": 0.9632, \"resolved\": 0}"
+      ]
+     ],
+     "spool_receipts": [],
+     "tool_outputs": [
+      [
+       "fr_shadow_a187648966888161",
+       "Read",
+       "read",
+       "<work>\\big.json",
+       "<hash>",
+       800,
+       243,
+       "JSON structure for big.json:\nkey_0: \"value number 0 padding padding padding\"\nkey_1: \"value number 1 padding padding padding\"\nkey_2: \"value number 2 padding padding padding\"\nkey_3: \"value number 3 padding padding padding\"\nkey_4: \"value number 4 padding padding padding\"\nkey_5: \"value number 5 padding padding padding\"\nkey_6: \"value number 6 padding padding padding\"\nkey_7: \"value number 7 padding padding padding\"\nkey_8: \"value number 8 padding padding padding\"\nkey_9: \"value number 9 padding padding padding\"\nkey_10: \"value number 10 padding padding padding\"\nkey_11: \"value number 11 padding padding padding\"\nkey_12: \"value number 12 padding padding padding\"\nkey_13: \"value number 13 padding padding padding\"\nkey_14: \"value number 14 padding padding padding\"\nkey_15: \"value number 15 padding paddi...",
+       "<ts>",
+       "<work>\\big.json",
+       "json",
+       "first_read_skeleton",
+       "JSON structure for big.json:\nkey_0: \"value number 0 padding padding padding\"\nkey_1: \"value number 1 padding padding padding\"\nkey_2: \"value number 2 padding padding padding\"\nkey_3: \"value number 3 padding padding padding\"\nkey_4: \"value number 4 padding padding padding\"\nkey_5: \"value number 5 padding padding padding\"\nkey_6: \"value number 6 padding padding padding\"\nkey_7: \"value number 7 padding padding padding\"\nkey_8: \"value number 8 padding padding padding\"\nkey_9: \"value number 9 padding padding padding\"\nkey_10: \"value number 10 padding padding padding\"\nkey_11: \"value number 11 padding padding padding\"\nkey_12: \"value number 12 padding padding padding\"\nkey_13: \"value number 13 padding padding padding\"\nkey_14: \"value number 14 padding padding padding\"\nkey_15: \"value number 15 padding paddi...",
+       null,
+       0
+      ]
+     ]
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "delete",
+    "schema": [
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-pre",
+       null,
+       "first_read_skeleton",
+       "json",
+       6601,
+       243,
+       0.9632,
+       1,
+       0,
+       "shadow size_bytes=21781",
+       "unknown",
+       "opportunity",
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

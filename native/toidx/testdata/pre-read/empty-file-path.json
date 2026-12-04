@@ -1,0 +1,36 @@
+{
+ "name": "empty file path",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    "snap/diagnostics/structure_funnel.jsonl",
+    "{\"timestamp\":0.0,\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"agent_id\":\"\",\"tool_use_id\":\"d749745df77eed59baf3118ed325571cb16f9b96fbf36901ea31077b2273bb6a\",\"hook_entered\":true,\"state_found\":null,\"mtime_match\":null,\"size_match\":null,\"range_covered\":null,\"structure_eligible\":null,\"structure_reason\":null,\"exit_reason\":null,\"mode\":\"soft_block\",\"output_emitted\":false,\"event_written\":false}\n"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": false
+}

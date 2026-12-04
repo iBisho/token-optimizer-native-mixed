@@ -1,0 +1,44 @@
+{
+ "name": "pdf warning",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"<work:json>\\\\doc.pdf\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"additionalContext\": \"[Token Optimizer] doc.pdf is a .pdf file (0.0MB, ~4 estimated tokens). Extract text first (`pdftotext`), read specific pages (pages: param), or summarize externally.\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/diagnostics/structure_funnel.jsonl",
+    "{\"timestamp\":0.0,\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"agent_id\":\"\",\"tool_use_id\":\"d749745df77eed59baf3118ed325571cb16f9b96fbf36901ea31077b2273bb6a\",\"hook_entered\":true,\"state_found\":null,\"mtime_match\":null,\"size_match\":null,\"range_covered\":null,\"structure_eligible\":null,\"structure_reason\":null,\"exit_reason\":\"binary\",\"mode\":\"soft_block\",\"output_emitted\":false,\"event_written\":false}\n"
+   ],
+   [
+    "snap/read-cache/decisions/eq-pre.jsonl",
+    "{\"actual_substitution\": false, \"decision\": \"allow\", \"eligible\": false, \"file\": \"<work:json>\\\\doc.pdf\", \"file_tokens_est\": 4, \"language\": \"unknown\", \"limit\": 0, \"mode\": \"soft_block\", \"net_saved_tokens_est\": 0, \"offset\": 0, \"reason\": \"binary_ingestion_warning\", \"reason_code\": \"binary_ingestion\", \"repeat_replacement_count\": 0, \"replacement_fingerprint\": null, \"replacement_tokens_est\": 0, \"replacement_type\": null, \"save_hook_additional_context_enabled\": false, \"session\": \"eq-pre\", \"ts\": 0.0}\n"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

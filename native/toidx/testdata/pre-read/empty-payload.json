@@ -1,0 +1,31 @@
+{
+ "name": "empty payload",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}

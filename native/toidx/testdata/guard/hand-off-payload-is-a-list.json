@@ -1,0 +1,31 @@
+{
+ "name": "hand-off: payload is a list",
+ "golden_base": 2,
+ "expected_path": "fast",
+ "env": {},
+ "payloads": [
+  {
+   "text": "[1, 2]"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}

@@ -1,0 +1,93 @@
+{
+ "name": "stop: empty payload",
+ "golden_base": 2,
+ "expected_path": "fast",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj1",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj1/eq-stop-1.jsonl",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"type\": \"user\", \"uuid\": \"u1\", \"message\": {\"content\": \"Port the stop hook. You must keep output identical.\"}}\n{\"type\": \"assistant\", \"uuid\": \"a1\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"I decided to port it because speed matters.\"}, {\"type\": \"tool_use\", \"id\": \"t1\", \"name\": \"Edit\", \"input\": {\"file_path\": \"C:/x/a.go\"}}]}}\n{\"type\": \"user\", \"uuid\": \"u2\", \"message\": {\"content\": \"Now run the tests please\"}}\n"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eq-stop-1.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"score\": 60.5, \"grade\": \"C\", \"measured\": true, \"model\": \"opus\", \"topic\": \"ports\", \"fill_pct\": 45.0, \"model_context_window\": 1000000, \"signals\": {\"a\": 90.0, \"b\": 12}, \"breakdown\": {\"context_fill_degradation\": {\"fill_pct\": 45.0, \"model_context_window\": 1000000}}}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/.session-end-flush.lock",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/projects/proj1/eq-stop-1.jsonl",
+    415
+   ],
+   [
+    ".claude/token-optimizer/checkpoints/eq-stop-1-<ts>-u<id>-stop.json",
+    "{\n  \"version\": 2,\n  \"generated\": \"<iso>\",\n  \"trigger\": \"stop\",\n  \"fill_pct\": 45.0,\n  \"quality_score\": 60.5,\n  \"quality\": {\n    \"score\": 60.5,\n    \"grade\": \"C\",\n    \"measured\": true,\n    \"model\": \"opus\",\n    \"topic\": \"ports\",\n    \"fill_pct\": 45.0,\n    \"model_context_window\": 1000000,\n    \"signals\": {\n      \"a\": 90.0,\n      \"b\": 12\n    },\n    \"breakdown\": {\n      \"context_fill_degradation\": {\n        \"fill_pct\": 45.0,\n        \"model_context_window\": 1000000\n      }\n    }\n  },\n  \"session_id\": \"eq-stop-1\",\n  \"git\": {\n    \"branch\": \"<branch>\",\n    \"sha\": \"<sha>\"\n  },\n  \"active_task\": \"Now run the tests please\",\n  \"active_plan\": null,\n  \"todos\": [],\n  \"modified_files\": [\n    {\n      \"path\": \"C:/x/a.go\",\n      \"action\": \"modified\",\n      \"range\": \"\"\n    }\n  ],\n  \"recent_reads\": [],\n  \"decisions\": [\n    \"I decided to port it because speed matters\"\n  ],\n  \"open_questions\": [],\n  \"error_context\": [],\n  \"agent_state\": [],\n  \"continuation\": \"I decided to port it because speed matters.\",\n  \"task_state\": {\n    \"version\": 2,\n    \"objective\": {\n      \"text\": \"Port the stop hook. You must keep output identical.\",\n      \"source\": {\n        \"kind\": \"user_message\",\n        \"id\": \"u1\"\n      }\n    },\n    \"user_constraints\": [\n      {\n        \"text\": \"You must keep output identical.\",\n        \"source\": {\n          \"kind\": \"user_message\",\n          \"id\": \"u1\"\n        }\n      }\n    ],\n    \"requirements\": [],\n    \"verified_facts\": [],\n    \"assumptions\": [],\n    \"changed_files\": [\n      {\n        \"path\": \"C:/x/a.go\",\n        \"op\": \"modified\",\n        \"source\": {\n          \"kind\": \"tool_use\",\n          \"id\": null\n        }\n      }\n    ],\n    \"checks\": [\n      {\n        \"tool\": \"Edit\",\n        \"target\": \"C:/x/a.go\",\n        \"outcome\": \"unknown\",\n        \"explicit_success\": false,\n        \"source_id\": \"t1\",\n        \"source\": {\n          \"kind\": \"tool_result\",\n          \"id\": \"t1\"\n        }\n      }\n    ],\n    \"dead_ends\": [],\n    \"next_action\": {\n      \"text\": \"I decided to port it because speed matters.\",\n      \"basis\": \"assistant_statement\",\n      \"source\": {\n        \"kind\": \"assistant_message\",\n        \"id\": \"a1\"\n      }\n    },\n    \"done_condition\": null,\n    \"archive_pointers\": [],\n    \"unknown_fields\": [\n      \"requirements\",\n      \"done_condition\",\n      \"assumptions\"\n    ],\n    \"current_direction\": [\n      {\n        \"text\": \"Port the stop hook. You must keep output identical.\",\n        \"source\": {\n          \"kind\": \"user_message\",\n          \"id\": \"u1\"\n        }\n      },\n      {\n        \"text\": \"Now run the tests please\",\n        \"source\": {\n          \"kind\": \"user_message\",\n          \"id\": \"u2\"\n        }\n      }\n    ]\n  }\n}"
+   ],
+   [
+    ".claude/token-optimizer/checkpoints/eq-stop-1-<ts>-u<id>-stop.md",
+    "# Session State Checkpoint\nGenerated: <iso> | Trigger: stop | Fill: 45% | Quality: 60.5 | Git: <git>\n\n## Current direction\n- Port the stop hook. You must keep output identical.\n- Now run the tests please\n\n## Session began\nSession began with: Port the stop hook. You must keep output identical.\n\n## User Constraints\n- You must keep output identical.\n\n## Last assistant statement (no tracked next step)\n- I decided to port it because speed matters.\n  (basis: assistant_statement; source: assistant_message)\n\n## Checks Run\n- Edit C:/x/a.go: unknown\n\n## Modified Files\n- C:/x/a.go [modified]\n\n## Key Decisions\n- I decided to port it because speed matters\n\n## Context Quality\n- Score: C (60.5/100) | Fill: 45% (1M window) | Model: opus\n- Weakest signals: b=12, a=90.0\n- Topic hint: ports\n\n## Continuation\nI decided to port it because speed matters.\n"
+   ],
+   [
+    ".claude/token-optimizer/hook-status.json",
+    "{\n  \"stop_payload\": {\n    \"at\": \"<iso>\",\n    \"result\": \"stdin fields: 0; session_id=no; transcript_path=no\"\n  }\n}"
+   ],
+   [
+    ".claude/token-optimizer/quality-cache-eq-stop-1.json",
+    262
+   ],
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

@@ -1,0 +1,31 @@
+{
+ "name": "allow: no tool name",
+ "golden_base": 2,
+ "expected_path": "guard-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"session_id\": \"eq-guard\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}

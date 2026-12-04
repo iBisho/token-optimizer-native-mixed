@@ -1,0 +1,52 @@
+{
+ "name": "critical context pressure",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"<work:json>\\\\notes.txt\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eq-pre.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"fill_pct\": 95}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/quality-cache-eq-pre.json",
+    16
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

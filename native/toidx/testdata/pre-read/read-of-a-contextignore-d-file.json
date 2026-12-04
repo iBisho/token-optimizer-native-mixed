@@ -1,0 +1,93 @@
+{
+ "name": "read of a .contextignore'd file",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {
+  "TOKEN_OPTIMIZER_HOOK_BUDGET_MS": "30000",
+  "CLAUDE_MODEL": "opus"
+ },
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"<work:json>\\\\keys.secret\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/.contextignore",
+   "age": 0,
+   "kind": "file",
+   "text": "*.secret\r\n"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"Blocked by .contextignore: keys.secret\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/.contextignore",
+    10
+   ],
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/diagnostics/structure_funnel.jsonl",
+    "{\"timestamp\":0.0,\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"agent_id\":\"\",\"tool_use_id\":\"d749745df77eed59baf3118ed325571cb16f9b96fbf36901ea31077b2273bb6a\",\"hook_entered\":true,\"state_found\":null,\"mtime_match\":null,\"size_match\":null,\"range_covered\":null,\"structure_eligible\":null,\"structure_reason\":null,\"exit_reason\":\"contextignore\",\"mode\":\"soft_block\",\"output_emitted\":false,\"event_written\":false}\n"
+   ],
+   [
+    "snap/read-cache/decisions/eq-pre.jsonl",
+    "{\"actual_substitution\": false, \"decision\": \"block\", \"eligible\": false, \"file\": \"<work:json>\\\\keys.secret\", \"file_tokens_est\": 1000, \"language\": \"unknown\", \"limit\": 0, \"mode\": \"soft_block\", \"net_saved_tokens_est\": 1000, \"offset\": 0, \"reason\": \"contextignore\", \"reason_code\": \"contextignore\", \"repeat_replacement_count\": 0, \"replacement_fingerprint\": null, \"replacement_tokens_est\": 0, \"replacement_type\": null, \"save_hook_additional_context_enabled\": false, \"session\": \"eq-pre\", \"ts\": 0.0}\n"
+   ]
+  ],
+  "db": {
+   "snap/trends.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "savings_events",
+      "CREATE TABLE savings_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    event_type TEXT NOT NULL,\n    tokens_saved INTEGER DEFAULT 0,\n    cost_saved_usd REAL DEFAULT 0.0,\n    session_id TEXT,\n    session_uuid TEXT,\n    detail TEXT,\n    model TEXT,\n    unjoinable INTEGER DEFAULT 0\n, origin TEXT)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "savings_events": [
+      [
+       1,
+       "<ts>",
+       "contextignore_block",
+       1000,
+       0.005,
+       "eq-pre",
+       null,
+       "keys.secret",
+       "opus",
+       0,
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

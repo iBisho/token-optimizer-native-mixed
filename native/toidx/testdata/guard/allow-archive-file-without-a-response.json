@@ -1,0 +1,62 @@
+{
+ "name": "allow: archive file without a response",
+ "golden_base": 2,
+ "expected_path": "guard-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"mcp__srv__fetch\", \"session_id\": \"eq-guard\", \"tool_use_id\": \"toolu_new\", \"tool_input\": {\"q\": \"weather in Z\\u00fcrich\", \"n\": 3}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/tool-archive",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/tool-archive/eq-guard",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/tool-archive/eq-guard/manifest.jsonl",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"tool_name\": \"mcp__srv__fetch\", \"tool_use_id\": \"toolu_old\", \"args_hash\": \"91e5037b2a951ef3\", \"chars\": 9000, \"original_chars\": 9000, \"tokens_est\": 500, \"truncated\": false, \"timestamp\": \"<isonow-30>\", \"archived_from\": \"PostToolUse\"}\n"
+  },
+  {
+   "path": "snap/tool-archive/eq-guard/toolu_old.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"response\": \"\"}"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    "snap/tool-archive/eq-guard/manifest.jsonl",
+    "{\"tool_name\": \"mcp__srv__fetch\", \"tool_use_id\": \"toolu_old\", \"args_hash\": \"91e5037b2a951ef3\", \"chars\": 9000, \"original_chars\": 9000, \"tokens_est\": 500, \"truncated\": false, \"timestamp\": \"<iso>\", \"archived_from\": \"PostToolUse\"}\n"
+   ],
+   [
+    "snap/tool-archive/eq-guard/toolu_old.json",
+    "{\"response\": \"\"}"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

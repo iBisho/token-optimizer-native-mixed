@@ -1,0 +1,117 @@
+{
+ "name": "prompt, no word in common with the checkpoints",
+ "golden_base": 2,
+ "expected_path": "prompt-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"UserPromptSubmit\", \"session_id\": \"eqprompt-session-1\", \"transcript_path\": \"<home:json>/.claude/projects/proj/eqprompt-session-1.jsonl\", \"cwd\": \"<home:json>/work/proj\", \"prompt\": \"render the sidebar widget\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj/eqprompt-session-1.jsonl",
+   "age": 3630,
+   "kind": "file",
+   "text": "{\"type\": \"user\", \"timestamp\": \"2026-11-30T10:00:00.000Z\", \"message\": {\"content\": \"run the build\"}}\r\n{\"type\": \"assistant\", \"timestamp\": \"2026-11-30T10:00:05.500Z\", \"message\": {\"model\": \"claude-opus-5-5\", \"content\": [{\"type\": \"text\", \"text\": \"Running it now.\"}], \"usage\": {\"input_tokens\": 1200, \"cache_read_input_tokens\": 8000, \"cache_creation_input_tokens\": 0, \"output_tokens\": 50}}}\r\n"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/.quality-cache-throttle-eqprompt-session-1",
+   "age": 0,
+   "kind": "file",
+   "text": ""
+  },
+  {
+   "path": ".claude/token-optimizer/checkpoints",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/checkpoints/aaaaaaaa-1111-2222-3333-444444444444-20261201-120000-u0123456789abcdef-stop.json",
+   "age": 18000,
+   "kind": "file",
+   "text": "{\"session_id\": \"aaaaaaaa-1111-2222-3333-444444444444\", \"active_task\": \"Port the keepwarm scheduler\", \"topic\": \"keepwarm\", \"git\": {\"branch\": \"main\"}, \"modified_files\": [{\"path\": \"<home:json>\\\\work\\\\proj\\\\src\\\\sched.py\"}], \"recent_reads\": [\"<home:json>\\\\work\\\\proj\\\\notes.txt\"], \"decisions\": [\"use a pure Go driver\", \"keep the spool format\"], \"quality\": {\"grade\": \"A\", \"score\": 91.5, \"breakdown\": {\"context_fill_degradation\": {\"fill_pct\": 12.4}}}}"
+  },
+  {
+   "path": ".claude/token-optimizer/checkpoints/aaaaaaaa-1111-2222-3333-444444444444-20261201-120000-u0123456789abcdef-stop.md",
+   "age": 18000,
+   "kind": "file",
+   "text": "# Checkpoint\r\nkeepwarm scheduler native binary parser\r\n"
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eqprompt-session-1.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"score\": 90}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "work",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "work/proj",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/projects/proj/eqprompt-session-1.jsonl",
+    384
+   ],
+   [
+    ".claude/token-optimizer/.quality-cache-throttle-eqprompt-session-1",
+    0
+   ],
+   [
+    ".claude/token-optimizer/checkpoints/aaaaaaaa-1111-2222-3333-444444444444-<ts>-u<id>-stop.json",
+    "{\"session_id\": \"aaaaaaaa-1111-2222-3333-444444444444\", \"active_task\": \"Port the keepwarm scheduler\", \"topic\": \"keepwarm\", \"git\": {\"branch\": \"<branch>\"}, \"modified_files\": [{\"path\": \"<home>\\\\work\\\\proj\\\\src\\\\sched.py\"}], \"recent_reads\": [\"<home>\\\\work\\\\proj\\\\notes.txt\"], \"decisions\": [\"use a pure Go driver\", \"keep the spool format\"], \"quality\": {\"grade\": \"A\", \"score\": 91.5, \"breakdown\": {\"context_fill_degradation\": {\"fill_pct\": 12.4}}}}"
+   ],
+   [
+    ".claude/token-optimizer/checkpoints/aaaaaaaa-1111-2222-3333-444444444444-<ts>-u<id>-stop.md",
+    "# Checkpoint\nkeepwarm scheduler native binary parser\n"
+   ],
+   [
+    ".claude/token-optimizer/quality-cache-eqprompt-session-1.json",
+    13
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

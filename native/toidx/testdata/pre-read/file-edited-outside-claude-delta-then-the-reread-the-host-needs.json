@@ -1,0 +1,308 @@
+{
+ "name": "file edited outside Claude (delta), then the reread the host needs",
+ "golden_base": 2,
+ "expected_path": "preread-native",
+ "env": {
+  "TOKEN_OPTIMIZER_HOOK_BUDGET_MS": "30000",
+  "CLAUDE_MODEL": "opus"
+ },
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_2\", \"tool_input\": {\"file_path\": \"<work:json>\\\\delta.txt\"}}"
+  },
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Read\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_3\", \"tool_input\": {\"file_path\": \"<work:json>\\\\delta.txt\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/session-store",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/session-store/eq-pre.db",
+   "age": 0,
+   "kind": "db",
+   "journal_mode": "delete",
+   "sql": "BEGIN TRANSACTION;\nCREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL, content_hash TEXT NOT NULL, cached_at REAL NOT NULL);\nINSERT INTO \"cached_content\" VALUES('<work>\\delta.txt','line 1 of the file with some text\nline 2 of the file with some text\nline 3 of the file with some text\nline 4 of the file with some text\nline 5 of the file with some text\nline 6 of the file with some text\nline 7 of the file with some text\nline 8 of the file with some text\nline 9 of the file with some text\nline 10 of the file with some text\nline 11 of the file with some text\nline 12 of the file with some text\nline 13 of the file with some text\nline 14 of the file with some text\nline 15 of the file with some text\nline 16 of the file with some text\nline 17 of the file with some text\nline 18 of the file with some text\nline 19 of the file with some text\nline 20 of the file with some text\nline 21 of the file with some text\nline 22 of the file with some text\nline 23 of the file with some text\nline 24 of the file with some text\nline 25 before the edit\nline 26 of the file with some text\nline 27 of the file with some text\nline 28 of the file with some text\nline 29 of the file with some text\nline 30 of the file with some text\nline 31 of the file with some text\nline 32 of the file with some text\nline 33 of the file with some text\nline 34 of the file with some text\nline 35 of the file with some text\nline 36 of the file with some text\nline 37 of the file with some text\nline 38 of the file with some text\nline 39 of the file with some text\nline 40 of the file with some text\nline 41 of the file with some text\nline 42 of the file with some text\nline 43 of the file with some text\nline 44 of the file with some text\nline 45 of the file with some text\nline 46 of the file with some text\nline 47 of the file with some text\nline 48 of the file with some text\nline 49 of the file with some text\nline 50 of the file with some text\n','d5645949d1e3518e5aa4d0b87ebad171a7bdb11e335666496fb246e8e07bf4b7',1.5);\nCREATE TABLE file_reads (file_path TEXT PRIMARY KEY, mtime_ns INTEGER NOT NULL, size_bytes INTEGER NOT NULL, ranges_seen TEXT NOT NULL DEFAULT '[]', tokens_est INTEGER NOT NULL DEFAULT 0, read_count INTEGER NOT NULL DEFAULT 1, content_hash TEXT, last_access REAL NOT NULL, last_replacement_fingerprint TEXT DEFAULT '', last_replacement_type TEXT DEFAULT '', repeat_replacement_count INTEGER DEFAULT 0, last_structure_reason TEXT DEFAULT '', last_structure_confidence REAL DEFAULT 0.0, last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0);\nINSERT INTO \"file_reads\" VALUES('<work>\\delta.txt',1,3,'[[0, 0]]',7,1,'d5645949d1e3518e5aa4d0b87ebad171a7bdb11e335666496fb246e8e07bf4b7',1.5,'','',0,'',0.0,'toolu_prev',0);\nCREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);\nCOMMIT;"
+  }
+ ],
+ "codes": [
+  0,
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"delta.txt was edited; showing diff (+1/-1 lines) instead of full re-read. If the host refuses Edit because no full Read succeeded, read the file once more.\", \"additionalContext\": \"delta.txt: 2 lines changed (+1/-1)\\n--- a/delta.txt\\n+++ b/delta.txt\\n@@ -24,3 +24,3 @@\\n line 24 of the file with some text\\n-line 25 before the edit\\n+line 25 of the file with some text\\n line 26 of the file with some text\\n\"}}\n"
+  },
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ],
+   [
+    "snap/diagnostics/structure_funnel.jsonl",
+    "{\"timestamp\":0.0,\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"agent_id\":\"\",\"tool_use_id\":\"934087aa8d31e847fadd3d2d9501f05920709760a1cb083c86a1b03950ce9732\",\"hook_entered\":true,\"state_found\":true,\"mtime_match\":false,\"size_match\":false,\"range_covered\":true,\"structure_eligible\":null,\"structure_reason\":null,\"exit_reason\":\"metadata_or_range\",\"mode\":\"soft_block\",\"output_emitted\":false,\"event_written\":false}\n{\"timestamp\":0.0,\"session_id\":\"9286d02f2ba9701ec35072de2847fe097d1b4c433ecdbe3300a3caebdb87ca5b\",\"agent_id\":\"\",\"tool_use_id\":\"8db9b01fbd432bc0b398a78e88d58f2702fc765479785272d5cb79139f2fab38\",\"hook_entered\":true,\"state_found\":true,\"mtime_match\":true,\"size_match\":true,\"range_covered\":true,\"structure_eligible\":null,\"structure_reason\":null,\"exit_reason\":\"metadata_or_range\",\"mode\":\"soft_block\",\"output_emitted\":false,\"event_written\":false}\n"
+   ],
+   [
+    "snap/read-cache/decisions/eq-pre.jsonl",
+    "{\"actual_substitution\": true, \"decision\": \"block\", \"eligible\": true, \"file\": \"<work:json>\\\\delta.txt\", \"file_tokens_est\": 528, \"language\": \"unknown\", \"limit\": 0, \"mode\": \"soft_block\", \"net_saved_tokens_est\": 461, \"offset\": 0, \"reason\": \"delta_read_2\", \"reason_code\": \"delta_diff\", \"repeat_replacement_count\": 0, \"replacement_fingerprint\": \"53549e5e2b0d6684\", \"replacement_tokens_est\": 67, \"replacement_type\": \"delta\", \"save_hook_additional_context_enabled\": false, \"session\": \"eq-pre\", \"ts\": 0.0}\n{\"actual_substitution\": false, \"decision\": \"allow\", \"eligible\": false, \"file\": \"<work:json>\\\\delta.txt\", \"file_tokens_est\": 528, \"language\": \"unknown\", \"limit\": 0, \"mode\": \"soft_block\", \"net_saved_tokens_est\": 0, \"offset\": 0, \"reason\": \"post_delta_reread\", \"reason_code\": \"post_delta_reread\", \"repeat_replacement_count\": 0, \"replacement_fingerprint\": null, \"replacement_tokens_est\": 0, \"replacement_type\": null, \"save_hook_additional_context_enabled\": false, \"session\": \"eq-pre\", \"ts\": 0.0}\n"
+   ]
+  ],
+  "db": {
+   "snap/session-store/eq-pre.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "activity_log",
+      "CREATE TABLE activity_log (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_bucket TEXT NOT NULL,\n    has_error INTEGER NOT NULL DEFAULT 0,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "cached_content",
+      "CREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL, content_hash TEXT NOT NULL, cached_at REAL NOT NULL)"
+     ],
+     [
+      "command_outputs",
+      "CREATE TABLE command_outputs (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    compressed_output TEXT,\n    timestamp REAL NOT NULL\n, last_tool_use_id TEXT DEFAULT '')"
+     ],
+     [
+      "command_run_streaks",
+      "CREATE TABLE command_run_streaks (\n    command_hash TEXT PRIMARY KEY,\n    command_text TEXT NOT NULL,\n    output_hash TEXT NOT NULL,\n    streak INTEGER NOT NULL,\n    nudged_streak INTEGER,\n    last_ts REAL NOT NULL,\n    fail_streak INTEGER NOT NULL DEFAULT 0,\n    fail_nudged_streak INTEGER,\n    inline_run_count INTEGER NOT NULL DEFAULT 0,\n    inline_nudged_count INTEGER\n)"
+     ],
+     [
+      "context_intel_events",
+      "CREATE TABLE context_intel_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT NOT NULL,\n    tool_use_id TEXT NOT NULL,\n    summary TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    timestamp REAL NOT NULL\n)"
+     ],
+     [
+      "file_reads",
+      "CREATE TABLE file_reads (file_path TEXT PRIMARY KEY, mtime_ns INTEGER NOT NULL, size_bytes INTEGER NOT NULL, ranges_seen TEXT NOT NULL DEFAULT '[]', tokens_est INTEGER NOT NULL DEFAULT 0, read_count INTEGER NOT NULL DEFAULT 1, content_hash TEXT, last_access REAL NOT NULL, last_replacement_fingerprint TEXT DEFAULT '', last_replacement_type TEXT DEFAULT '', repeat_replacement_count INTEGER DEFAULT 0, last_structure_reason TEXT DEFAULT '', last_structure_confidence REAL DEFAULT 0.0, last_tool_use_id TEXT DEFAULT '', delta_debit_tokens INTEGER NOT NULL DEFAULT 0)"
+     ],
+     [
+      "hint_serves",
+      "CREATE TABLE hint_serves (\n    file_path TEXT PRIMARY KEY,\n    served_at REAL NOT NULL,\n    credited INTEGER NOT NULL DEFAULT 0\n)"
+     ],
+     [
+      "idx_file_reads_last_access",
+      "CREATE INDEX idx_file_reads_last_access ON file_reads(last_access DESC)"
+     ],
+     [
+      "idx_intel_timestamp",
+      "CREATE INDEX idx_intel_timestamp ON context_intel_events(timestamp DESC)"
+     ],
+     [
+      "idx_intel_tool_use",
+      "CREATE INDEX idx_intel_tool_use ON context_intel_events(tool_use_id)"
+     ],
+     [
+      "session_meta",
+      "CREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+     ],
+     [
+      "sqlite_autoindex_cached_content_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_outputs_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_command_run_streaks_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_file_reads_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_hint_serves_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_session_meta_1",
+      null
+     ],
+     [
+      "sqlite_autoindex_tool_outputs_1",
+      null
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ],
+     [
+      "tool_outputs",
+      "CREATE TABLE tool_outputs (\n    tool_use_id TEXT PRIMARY KEY,\n    tool_name TEXT NOT NULL,\n    tool_type TEXT NOT NULL,\n    command_or_path TEXT,\n    output_hash TEXT NOT NULL,\n    output_chars INTEGER NOT NULL,\n    output_tokens_est INTEGER NOT NULL,\n    compressed_preview TEXT,\n    timestamp REAL NOT NULL,\n    source_file_path TEXT,\n    language TEXT,\n    archived_from TEXT,\n    output_text TEXT,\n    truncated INTEGER,\n    index_truncated INTEGER\n)"
+     ],
+     [
+      "tool_outputs_ad",
+      "CREATE TRIGGER tool_outputs_ad\n               AFTER DELETE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_ai",
+      "CREATE TRIGGER tool_outputs_ai\n               AFTER INSERT ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_au",
+      "CREATE TRIGGER tool_outputs_au\n               AFTER UPDATE ON tool_outputs BEGIN\n                 INSERT INTO tool_outputs_fts(\n                     tool_outputs_fts, rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     'delete', old.rowid, old.tool_use_id, old.tool_name, old.command_or_path,\n                     old.source_file_path, old.language, old.archived_from, old.output_text);\n                 INSERT INTO tool_outputs_fts(\n                     rowid, tool_use_id, tool_name, command_or_path,\n                     source_file_path, language, archived_from, output_text)\n                 VALUES (\n                     new.rowid, new.tool_use_id, new.tool_name, new.command_or_path,\n                     new.source_file_path, new.language, new.archived_from, new.output_text);\n               END"
+     ],
+     [
+      "tool_outputs_fts",
+      "CREATE VIRTUAL TABLE tool_outputs_fts USING fts5(\n                   tool_use_id UNINDEXED,\n                   tool_name,\n                   command_or_path,\n                   source_file_path,\n                   language,\n                   archived_from,\n                   output_text,\n                   content='tool_outputs',\n                   content_rowid='rowid',\n                   tokenize='porter unicode61'\n               )"
+     ],
+     [
+      "tool_outputs_fts_config",
+      null
+     ],
+     [
+      "tool_outputs_fts_data",
+      null
+     ],
+     [
+      "tool_outputs_fts_docsize",
+      null
+     ],
+     [
+      "tool_outputs_fts_idx",
+      null
+     ]
+    ],
+    "rows": {
+     "activity_log": [],
+     "cached_content": [
+      [
+       "<work>\\delta.txt",
+       "line 1 of the file with some text\nline 2 of the file with some text\nline 3 of the file with some text\nline 4 of the file with some text\nline 5 of the file with some text\nline 6 of the file with some text\nline 7 of the file with some text\nline 8 of the file with some text\nline 9 of the file with some text\nline 10 of the file with some text\nline 11 of the file with some text\nline 12 of the file with some text\nline 13 of the file with some text\nline 14 of the file with some text\nline 15 of the file with some text\nline 16 of the file with some text\nline 17 of the file with some text\nline 18 of the file with some text\nline 19 of the file with some text\nline 20 of the file with some text\nline 21 of the file with some text\nline 22 of the file with some text\nline 23 of the file with some text\nline 24 of the file with some text\nline 25 of the file with some text\nline 26 of the file with some text\nline 27 of the file with some text\nline 28 of the file with some text\nline 29 of the file with some text\nline 30 of the file with some text\nline 31 of the file with some text\nline 32 of the file with some text\nline 33 of the file with some text\nline 34 of the file with some text\nline 35 of the file with some text\nline 36 of the file with some text\nline 37 of the file with some text\nline 38 of the file with some text\nline 39 of the file with some text\nline 40 of the file with some text\nline 41 of the file with some text\nline 42 of the file with some text\nline 43 of the file with some text\nline 44 of the file with some text\nline 45 of the file with some text\nline 46 of the file with some text\nline 47 of the file with some text\nline 48 of the file with some text\nline 49 of the file with some text\nline 50 of the file with some text\n",
+       "53549e5e2b0d668487f3b2cbd1a4c87117a40a44ececed33c71ee58984a1999f",
+       "<ts>"
+      ]
+     ],
+     "command_outputs": [],
+     "command_run_streaks": [],
+     "context_intel_events": [],
+     "file_reads": [
+      [
+       "<work>\\delta.txt",
+       1700000000000000000,
+       1741,
+       "[[0, 0]]",
+       528,
+       3,
+       "53549e5e2b0d668487f3b2cbd1a4c87117a40a44ececed33c71ee58984a1999f",
+       "<ts>",
+       "",
+       "",
+       0,
+       "",
+       0.0,
+       "toolu_pr_3",
+       0
+      ]
+     ],
+     "hint_serves": [],
+     "session_meta": [
+      [
+       "_schema_version",
+       "2"
+      ]
+     ],
+     "tool_outputs": []
+    }
+   },
+   "snap/trends.db": {
+    "journal_mode": "wal",
+    "schema": [
+     [
+      "compression_events",
+      "CREATE TABLE compression_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    session_id TEXT,\n    session_uuid TEXT,\n    feature TEXT NOT NULL,\n    command_pattern TEXT,\n    original_tokens INTEGER DEFAULT 0,\n    compressed_tokens INTEGER DEFAULT 0,\n    compression_ratio REAL DEFAULT 0.0,\n    quality_preserved INTEGER DEFAULT 1,\n    verified INTEGER DEFAULT 0,\n    detail TEXT,\n    model TEXT,\n    tier TEXT\n, origin TEXT)"
+     ],
+     [
+      "savings_events",
+      "CREATE TABLE savings_events (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    timestamp TEXT NOT NULL,\n    event_type TEXT NOT NULL,\n    tokens_saved INTEGER DEFAULT 0,\n    cost_saved_usd REAL DEFAULT 0.0,\n    session_id TEXT,\n    session_uuid TEXT,\n    detail TEXT,\n    model TEXT,\n    unjoinable INTEGER DEFAULT 0\n, origin TEXT)"
+     ],
+     [
+      "sqlite_sequence",
+      "CREATE TABLE sqlite_sequence(name,seq)"
+     ]
+    ],
+    "rows": {
+     "compression_events": [
+      [
+       1,
+       "<ts>",
+       "eq-pre",
+       null,
+       "delta_read",
+       "Read:delta.txt",
+       528,
+       67,
+       0.8731,
+       1,
+       1,
+       "+1/-1",
+       "unknown",
+       "measured",
+       "local"
+      ],
+      [
+       2,
+       "<ts>",
+       "eq-pre",
+       null,
+       "delta_read_reread",
+       "Read:delta.txt",
+       0,
+       461,
+       0.0,
+       1,
+       1,
+       "full reread after delta",
+       "unknown",
+       "measured",
+       "local"
+      ]
+     ],
+     "savings_events": [
+      [
+       1,
+       "<ts>",
+       "delta_read",
+       461,
+       0.002305,
+       "eq-pre",
+       null,
+       "delta.txt:+1/-1",
+       "opus",
+       0,
+       "local"
+      ],
+      [
+       2,
+       "<ts>",
+       "delta_read_reread",
+       461,
+       0.002305,
+       "eq-pre",
+       null,
+       "delta.txt: full reread after delta",
+       "opus",
+       0,
+       "local"
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "windows_only": true
+}

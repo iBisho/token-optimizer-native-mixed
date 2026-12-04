@@ -1,0 +1,36 @@
+{
+ "name": "not the Read tool",
+ "golden_base": 2,
+ "expected_path": "fast",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Edit\", \"session_id\": \"eq-pre\", \"tool_use_id\": \"toolu_pr_1\", \"tool_input\": {\"file_path\": \"<work:json>\\\\notes.txt\"}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    "snap/diagnostics/unexpected_tool_invocations.jsonl",
+    "{\"event\": \"read_cache_invoked_for_non_read_tool\", \"tool_name\": \"Edit\", \"ts\": 0.0}\n"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

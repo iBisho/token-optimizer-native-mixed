@@ -1,0 +1,94 @@
+{
+ "name": "prompt, cold guard off",
+ "golden_base": 2,
+ "expected_path": "prompt-native",
+ "env": {
+  "TOKEN_OPTIMIZER_COLD_GUARD": "off"
+ },
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"UserPromptSubmit\", \"session_id\": \"eqprompt-session-1\", \"transcript_path\": \"<home:json>/.claude/projects/proj/eqprompt-session-1.jsonl\", \"cwd\": \"<home:json>/work/proj\", \"prompt\": \"hello again\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj/eqprompt-session-1.jsonl",
+   "age": 3630,
+   "kind": "file",
+   "text": "{\"type\": \"user\", \"timestamp\": \"2026-11-30T10:00:00.000Z\", \"message\": {\"content\": \"hello\"}}\r\n{\"type\": \"assistant\", \"timestamp\": \"2026-11-30T08:00:00.000Z\", \"message\": {\"model\": \"claude-opus-5-5\", \"content\": [{\"type\": \"text\", \"text\": \"Hi.\"}], \"usage\": {\"input_tokens\": 10, \"cache_read_input_tokens\": 500000, \"cache_creation_input_tokens\": 0, \"output_tokens\": 200}}}\r\n"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/.quality-cache-throttle-eqprompt-session-1",
+   "age": 0,
+   "kind": "file",
+   "text": ""
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eqprompt-session-1.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"score\": 90}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "work",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "work/proj",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/projects/proj/eqprompt-session-1.jsonl",
+    365
+   ],
+   [
+    ".claude/token-optimizer/.quality-cache-throttle-eqprompt-session-1",
+    0
+   ],
+   [
+    ".claude/token-optimizer/quality-cache-eqprompt-session-1.json",
+    13
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

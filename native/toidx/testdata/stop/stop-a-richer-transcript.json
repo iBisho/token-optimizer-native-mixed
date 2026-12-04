@@ -1,0 +1,93 @@
+{
+ "name": "stop: a richer transcript",
+ "golden_base": 2,
+ "expected_path": "stop-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"session_id\": \"eq-stop-1\", \"transcript_path\": \"<home:json>/.claude/projects/proj1/eq-stop-1.jsonl\", \"cwd\": \"<home:json>\", \"hook_event_name\": \"Stop\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj1",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj1/eq-stop-1.jsonl",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"type\": \"user\", \"uuid\": \"u1\", \"message\": {\"content\": \"Port the stop hook. You must keep output identical.\"}}\n{\"type\": \"assistant\", \"uuid\": \"a1\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"I decided to port it because speed matters.\"}, {\"type\": \"tool_use\", \"id\": \"t1\", \"name\": \"Edit\", \"input\": {\"file_path\": \"C:/x/a.go\"}}]}}\n{\"type\": \"user\", \"uuid\": \"u2\", \"message\": {\"content\": \"Now run the tests please\"}}\n{\"type\": \"assistant\", \"uuid\": \"a2\", \"message\": {\"content\": [{\"type\": \"tool_use\", \"id\": \"t2\", \"name\": \"TodoWrite\", \"input\": {\"todos\": [{\"content\": \"Write the harness\", \"status\": \"in_progress\", \"activeForm\": \"Writing the harness\"}, {\"content\": \"Run it in CI\", \"status\": \"pending\", \"activeForm\": \"Running it in CI\"}]}}, {\"type\": \"tool_use\", \"id\": \"t3\", \"name\": \"Read\", \"input\": {\"file_path\": \"C:/x/b.go\"}}]}}\n{\"type\": \"user\", \"uuid\": \"u3\", \"message\": {\"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"t3\", \"is_error\": true, \"content\": \"Error: file not found\"}]}}\n{\"type\": \"assistant\", \"uuid\": \"a3\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"I will fix the path. The next step is to rerun the build.\"}]}}\n"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eq-stop-1.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"score\": 60.5, \"grade\": \"C\", \"measured\": true, \"model\": \"opus\", \"topic\": \"ports\", \"fill_pct\": 45.0, \"model_context_window\": 1000000, \"signals\": {\"a\": 90.0, \"b\": 12}, \"breakdown\": {\"context_fill_degradation\": {\"fill_pct\": 45.0, \"model_context_window\": 1000000}}}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/.session-end-flush.lock",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/projects/proj1/eq-stop-1.jsonl",
+    1127
+   ],
+   [
+    ".claude/token-optimizer/checkpoints/eq-stop-1-<ts>-u<id>-stop.json",
+    "{\n  \"version\": 2,\n  \"generated\": \"<iso>\",\n  \"trigger\": \"stop\",\n  \"fill_pct\": 45.0,\n  \"quality_score\": 60.5,\n  \"quality\": {\n    \"score\": 60.5,\n    \"grade\": \"C\",\n    \"measured\": true,\n    \"model\": \"opus\",\n    \"topic\": \"ports\",\n    \"fill_pct\": 45.0,\n    \"model_context_window\": 1000000,\n    \"signals\": {\n      \"a\": 90.0,\n      \"b\": 12\n    },\n    \"breakdown\": {\n      \"context_fill_degradation\": {\n        \"fill_pct\": 45.0,\n        \"model_context_window\": 1000000\n      }\n    }\n  },\n  \"session_id\": \"eq-stop-1\",\n  \"git\": {\n    \"branch\": \"<branch>\",\n    \"sha\": \"<sha>\"\n  },\n  \"active_task\": \"Now run the tests please\",\n  \"active_plan\": null,\n  \"todos\": [\n    {\n      \"content\": \"Write the harness\",\n      \"status\": \"in_progress\"\n    },\n    {\n      \"content\": \"Run it in CI\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"modified_files\": [\n    {\n      \"path\": \"C:/x/a.go\",\n      \"action\": \"modified\",\n      \"range\": \"\"\n    }\n  ],\n  \"recent_reads\": [\n    \"C:/x/b.go\"\n  ],\n  \"decisions\": [\n    \"I decided to port it because speed matters\"\n  ],\n  \"open_questions\": [],\n  \"error_context\": [],\n  \"agent_state\": [],\n  \"continuation\": \"I will fix the path. The next step is to rerun the build.\",\n  \"task_state\": {\n    \"version\": 2,\n    \"objective\": {\n      \"text\": \"Port the stop hook. You must keep output identical.\",\n      \"source\": {\n        \"kind\": \"user_message\",\n        \"id\": \"u1\"\n      }\n    },\n    \"user_constraints\": [\n      {\n        \"text\": \"You must keep output identical.\",\n        \"source\": {\n          \"kind\": \"user_message\",\n          \"id\": \"u1\"\n        }\n      }\n    ],\n    \"requirements\": [\n      {\n        \"text\": \"Write the harness\",\n        \"status\": \"in_progress\",\n        \"source\": {\n          \"kind\": \"todo_snapshot\",\n          \"id\": null\n        }\n      },\n      {\n        \"text\": \"Run it in CI\",\n        \"status\": \"pending\",\n        \"source\": {\n          \"kind\": \"todo_snapshot\",\n          \"id\": null\n        }\n      }\n    ],\n    \"verified_facts\": [],\n    \"assumptions\": [],\n    \"changed_files\": [\n      {\n        \"path\": \"C:/x/a.go\",\n        \"op\": \"modified\",\n        \"source\": {\n          \"kind\": \"tool_use\",\n          \"id\": null\n        }\n      }\n    ],\n    \"checks\": [\n      {\n        \"tool\": \"Edit\",\n        \"target\": \"C:/x/a.go\",\n        \"outcome\": \"unknown\",\n        \"explicit_success\": false,\n        \"source_id\": \"t1\",\n        \"source\": {\n          \"kind\": \"tool_result\",\n          \"id\": \"t1\"\n        }\n      },\n      {\n        \"tool\": \"TodoWrite\",\n        \"target\": \"\",\n        \"outcome\": \"unknown\",\n        \"explicit_success\": false,\n        \"source_id\": \"t2\",\n        \"source\": {\n          \"kind\": \"tool_result\",\n          \"id\": \"t2\"\n        }\n      },\n      {\n        \"tool\": \"Read\",\n        \"target\": \"C:/x/b.go\",\n        \"outcome\": \"failed\",\n        \"explicit_success\": false,\n        \"source_id\": \"t3\",\n        \"source\": {\n          \"kind\": \"tool_result\",\n          \"id\": \"t3\"\n        }\n      }\n    ],\n    \"dead_ends\": [\n      {\n        \"text\": \"failed: Read C:/x/b.go\",\n        \"tool\": \"Read\",\n        \"target\": \"C:/x/b.go\",\n        \"source\": {\n          \"kind\": \"tool_result\",\n          \"id\": \"t3\"\n        }\n      }\n    ],\n    \"next_action\": {\n      \"text\": \"Write the harness\",\n      \"basis\": \"requirements\",\n      \"source\": {\n        \"kind\": \"todo_snapshot\",\n        \"id\": null\n      }\n    },\n    \"done_condition\": null,\n    \"archive_pointers\": [],\n    \"unknown_fields\": [\n      \"done_condition\",\n      \"assumptions\"\n    ],\n    \"current_direction\": [\n      {\n        \"text\": \"Port the stop hook. You must keep output identical.\",\n        \"source\": {\n          \"kind\": \"user_message\",\n          \"id\": \"u1\"\n        }\n      },\n      {\n        \"text\": \"Now run the tests please\",\n        \"source\": {\n          \"kind\": \"user_message\",\n          \"id\": \"u2\"\n        }\n      }\n    ]\n  }\n}"
+   ],
+   [
+    ".claude/token-optimizer/checkpoints/eq-stop-1-<ts>-u<id>-stop.md",
+    "# Session State Checkpoint\nGenerated: <iso> | Trigger: stop | Fill: 45% | Quality: 60.5 | Git: <git>\n\n## Current direction\n- Port the stop hook. You must keep output identical.\n- Now run the tests please\n\n## Session began\nSession began with: Port the stop hook. You must keep output identical.\n\n## User Constraints\n- You must keep output identical.\n\n## Next Action\n- Write the harness\n  (basis: requirements; source: todo_snapshot)\n\n## Requirements\n- [~] Write the harness\n- [ ] Run it in CI\n\n## Checks Run\n- Edit C:/x/a.go: unknown\n- TodoWrite : unknown\n- Read C:/x/b.go: failed\n\n## Dead Ends\n- failed: Read C:/x/b.go\n\n## Modified Files\n- C:/x/a.go [modified]\n\n## Key Decisions\n- I decided to port it because speed matters\n\n## Context Quality\n- Score: C (60.5/100) | Fill: 45% (1M window) | Model: opus\n- Weakest signals: b=12, a=90.0\n- Topic hint: ports\n\n## Recently Read\n- C:/x/b.go\n\n## Continuation\nI will fix the path. The next step is to rerun the build.\n"
+   ],
+   [
+    ".claude/token-optimizer/hook-status.json",
+    "{\n  \"stop_payload\": {\n    \"at\": \"<iso>\",\n    \"result\": \"stdin fields: 4; session_id=yes; transcript_path=yes\"\n  }\n}"
+   ],
+   [
+    ".claude/token-optimizer/quality-cache-eq-stop-1.json",
+    262
+   ],
+   [
+    ".claude/token-optimizer/redact-patterns-status.json",
+    "{\n  \"source\": \"<home>\\\\.claude\\\\token-optimizer\\\\redact-patterns.json\",\n  \"sha256\": null,\n  \"active\": true,\n  \"failure\": null,\n  \"patterns_loaded\": 0,\n  \"entries_rejected\": 0,\n  \"duplicates_skipped\": 0,\n  \"errors\": [],\n  \"updated_at\": \"<iso>\"\n}"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

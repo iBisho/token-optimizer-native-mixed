@@ -1,0 +1,89 @@
+{
+ "name": "session end: with a session id",
+ "golden_base": 2,
+ "expected_path": "stop-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"session_id\": \"eq-stop-1\", \"transcript_path\": \"<home:json>/.claude/projects/proj1/eq-stop-1.jsonl\", \"cwd\": \"<home:json>\", \"hook_event_name\": \"SessionEnd\", \"reason\": \"other\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj1",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/projects/proj1/eq-stop-1.jsonl",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"type\": \"user\", \"uuid\": \"u1\", \"message\": {\"content\": \"Port the stop hook. You must keep output identical.\"}}\n{\"type\": \"assistant\", \"uuid\": \"a1\", \"message\": {\"content\": [{\"type\": \"text\", \"text\": \"I decided to port it because speed matters.\"}, {\"type\": \"tool_use\", \"id\": \"t1\", \"name\": \"Edit\", \"input\": {\"file_path\": \"C:/x/a.go\"}}]}}\n{\"type\": \"user\", \"uuid\": \"u2\", \"message\": {\"content\": \"Now run the tests please\"}}\n"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eq-stop-1.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"score\": 60.5, \"grade\": \"C\", \"measured\": true, \"model\": \"opus\", \"topic\": \"ports\", \"fill_pct\": 45.0, \"model_context_window\": 1000000, \"signals\": {\"a\": 90.0, \"b\": 12}, \"breakdown\": {\"context_fill_degradation\": {\"fill_pct\": 45.0, \"model_context_window\": 1000000}}}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/.session-end-flush.lock",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/projects/proj1/eq-stop-1.jsonl",
+    415
+   ],
+   [
+    ".claude/token-optimizer/hook-status.json",
+    "{\n  \"stop_payload\": {\n    \"at\": \"<iso>\",\n    \"result\": \"stdin fields: 5; session_id=yes; transcript_path=yes\"\n  }\n}"
+   ],
+   [
+    ".claude/token-optimizer/quality-cache-eq-stop-1.json",
+    262
+   ],
+   [
+    "snap/.keepwarm-pauses-v2.lock",
+    0
+   ],
+   [
+    "snap/kw2-ended-<id><id>",
+    "<ts>"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

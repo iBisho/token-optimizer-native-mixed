@@ -1,0 +1,31 @@
+{
+ "name": "allow: no archive",
+ "golden_base": 2,
+ "expected_path": "guard-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"PreToolUse\", \"tool_name\": \"mcp__srv__fetch\", \"session_id\": \"eq-guard\", \"tool_use_id\": \"toolu_new\", \"tool_input\": {\"q\": \"weather in Z\\u00fcrich\", \"n\": 3}}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": true
+}

@@ -1,0 +1,31 @@
+{
+ "name": "hand-off: tool name that is not text",
+ "golden_base": 2,
+ "expected_path": "fast",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"tool_name\": [\"mcp__x__y\"], \"session_id\": \"eq-guard\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": "{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\"}}\n"
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": false
+}
