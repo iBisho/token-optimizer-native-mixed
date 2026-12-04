@@ -234,7 +234,6 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: cd ../.. && python native/tests/hook_equivalence_session_start.py native/toidx/dist/toidx.exe
       - name: SessionStart golden fixtures, record
-        continue-on-error: true # TEMPORARY, see above
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         env:
           TOIDX_GOLDEN_BASE: ${{ runner.temp }}
