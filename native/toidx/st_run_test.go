@@ -227,13 +227,6 @@ func TestStStopCapture(t *testing.T) {
 	f := newStFixture(t)
 	transcript := stTranscript(t, f)
 	payload := `{"hook_event_name": "Stop", "session_id": "sess-abcdef-1234", "transcript_path": ` + pyDumps(transcript, true, false) + `, "cwd": "C:\\x"}`
-	// a cold quality cache: compact_capture would parse the transcript
-	if f.run(payload) {
-		t.Fatal("a cold quality cache must hand off")
-	}
-	if !strings.HasPrefix(ptWhy, "capture_cold") {
-		t.Errorf("reason %q", ptWhy)
-	}
 	e, _ := ptQualityEnvLive(time.Now())
 	cachePath := e.cachePathFor(transcript)
 	result := ptQRecOf(t, `{"score":60.5,"grade":"C","measured":true,"model":"opus","topic":"ports",

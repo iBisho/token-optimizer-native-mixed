@@ -31,3 +31,24 @@ tripwire sidecar: identical code to a tick that was due at the start.
 | Any `OSError` while stating the marker (missing, denied, vanished) means "not due" | `_tick_due` `except (OSError, TypeError, ValueError)` | late check: a stat error returns no tick; the up-front classification hands an error other than "missing" off (`quality_due_marker_stat`) | A path this port cannot judge stays with Python. |
 | A margin tick that turns due late, but whose plan is unsure (no `transcript_path`, custom redaction, an unreadable transcript shape, ...), cannot hand off because earlier handlers have written. The tick is **dropped**: marker untouched, so the next call finds it 120 s+ old, plans it up front and hands it off | Python would run `quality_cache` in this call | `ptQMarginTick.late` returns nil on any panic | Deviation, bounded: the quality refresh is delayed by one tool call; the next call takes the normal due path. About 2 % of the 2.8 % margin calls, and only when the plan is unsure. |
 | `quality_due_marker_stat`, `quality_due_host`, `quality_due_marker_name` replace the old catch-all `quality_due_margin` in the hand-off log | - | `ptQualityMarkerState` | Logging only. |
+
+## A4: the Stop checkpoint with a cold quality cache (`st_capture.go`)
+
+Hook: Stop (not SessionEnd, which only marks the session ended). `stop_runner._sub_compact_capture_stop`
+calls `continuity.compact_capture(trigger="stop")`. `quality-cache-<stem>.json` missing, unreadable or
+without a `score` is a cold cache: Python re-parses the whole transcript
+(`_parse_jsonl_for_quality` + `compute_quality_score`) to fill the checkpoint's quality block. That used to be
+the `capture_cold_quality_cache...` hand-off. Now `stPlanCapture` sets `parseCold`, the engine switch the
+PreCompact and pre-fanout ports already use (`pf_cold.go`).
+
+Contracts kept: checkpoint `.md` and `.json` sidecar, the `Quality:`/`Fill:` header, the checkpoint event,
+retention cleanups, the redaction status file; no stdout, exit 0.
+
+### Ported Python quirks (A4)
+
+| Behaviour | Python | Go | Why kept / fix |
+|---|---|---|---|
+| A cache file that is valid JSON but has no `score` (or `score: null`) is cold; the cold summary replaces the cache blob only inside the checkpoint, the cache file is not written | `compact_capture`: `cached.get("score") is not None` | `compactCapture` (`pt_quality_capture.go`) | Same rule as PreCompact. |
+| The cold summary has `topic` = `None` (the parsed quality data has no `topic` key) and `total_messages`, `decisions_found`, `model`, `compactions` added | `compact_capture` | `coldQualitySummary` (`pf_cold.go`) | The checkpoint prints no topic line for a cold session. |
+| A `ParseFailure` (empty, unreadable or too large file) is falsy: no quality block, no `Quality:` in the header, fill from nothing | `if quality_data:` | `coldQualitySummary` returns nil | Rendering. |
+| The capture runs inside the runner's shared 13 s deadline, not its own 8 s: only the process exit at 13 s stops it, and then the flush worker is never started | `_runner_budget(8)` only gates *starting* the capture (`budget < 0.1`) | `startPtDeadline(stStopBudget)` | A long cold parse can cost the flush worker of that Stop; the next Stop or SessionEnd starts it. |

@@ -1,7 +1,7 @@
 {
  "name": "stop: cold quality cache",
  "golden_base": 2,
- "expected_path": "fast",
+ "expected_path": "stop-native",
  "env": {},
  "payloads": [
   {

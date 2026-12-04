@@ -20,7 +20,8 @@ package main
 // the same notice as PostToolUse). The checkpoint step reuses the quality
 // tick's compact_capture engine (pt_quality_capture.go), planned in a dry run
 // first: whatever it cannot judge (cold quality cache, odd transcript, custom
-// redaction, ...) hands the whole hook to Python before anything is written.
+// redaction, ...) hands the whole hook to Python before anything is written
+// (st_capture.go; a cold quality cache is scored from the transcript natively).
 //
 // Other hand-offs (reason in stop-handoffs-<day>.log): a payload that is not
 // an object, a Stop payload without a string session_id and transcript_path
@@ -36,7 +37,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 )
@@ -259,43 +259,6 @@ func stPlanStatus(home string, in map[string]any, now time.Time) (string, string
 	}
 	data = pyObjSet(data, "stop_payload", pyObj{{"at", rdPyISOUTC(now.Truncate(time.Second))}, {"result", result}})
 	return path, pyDumpsIndent(data, true), true
-}
-
-// stPlanCapture plans compact_capture(trigger="stop") for a Stop payload with
-// both identity fields: the live capture to run later, or nil when Python
-// would return None without writing (a transcript outside the projects dir).
-func stPlanCapture(transcript, sid string, now time.Time) (run func(), ok bool) {
-	defer func() {
-		if r := recover(); r != nil {
-			u, is := r.(ptQUnsure)
-			if !is {
-				panic(r)
-			}
-			ptHandOff("capture_" + ptQWhyCode(u.why))
-			run, ok = nil, false
-		}
-	}()
-	e, live := ptQualityEnvLive(now)
-	if !live {
-		ptHandOff("capture_env")
-		return nil, false
-	}
-	file, inside := e.confineTranscriptPath(transcript)
-	if !inside {
-		return nil, true
-	}
-	var cache pyObj
-	if ptQExists(file) {
-		cache = ptQReadQualityCache(e.cachePathFor(file))
-	}
-	args := ptQCaptureArgs{transcript: transcript, sessionID: sid, trigger: "stop", cache: cache}
-	e.compactCapture(args, true)
-	var once sync.Once
-	e.redactStatus = func() { once.Do(func() { writeRedactStatus(time.Now()) }) }
-	return func() {
-		defer func() { _ = recover() }() // _run_safely: a failing capture never stops the flush
-		e.compactCapture(args, false)
-	}, true
 }
 
 // run is main() after the plan: Python's order, with the runner deadline.

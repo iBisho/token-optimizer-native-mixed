@@ -59,6 +59,20 @@ RICH = LINES + [
 ]
 
 
+USAGE = [
+    {"type": "user", "uuid": "u1", "timestamp": "2026-11-30T10:00:00.000Z",
+     "message": {"content": "Port the stop hook. You must keep output identical."}},
+    {"type": "assistant", "uuid": "a1", "timestamp": "2026-11-30T10:00:05.000Z", "message": {
+        "model": "claude-opus-5-5",
+        "content": [{"type": "text", "text": "I decided to port it because speed matters."},
+                    {"type": "tool_use", "id": "t1", "name": "Edit", "input": {"file_path": "C:/x/a.go"}}],
+        "usage": {"input_tokens": 150000, "cache_read_input_tokens": 60000, "cache_creation_input_tokens": 0,
+                  "output_tokens": 200}}},
+    {"type": "user", "uuid": "u2", "timestamp": "2026-11-30T10:00:30.000Z",
+     "message": {"content": "Now run the tests please"}},
+]
+
+
 def seed(sid=SID, lines=LINES, cache=CACHE, status=None):
     """Transcript under <claude home>/projects, its quality cache, an optional
     hook-status.json, and the fresh flush lock that keeps the spawned worker idle."""
@@ -112,7 +126,11 @@ def stop_scenarios():
     # Path.resolve() accepts a missing file; the Go engine's confine step does not, so this goes to Python
     one("stop: transcript file missing (placeholder checkpoint)", payload(), fast, seed(lines=None, cache=None))
     one("stop: transcript outside the projects dir", payload(transcript=str(he.SHARED["transcript"])), native, seed())
-    one("stop: cold quality cache", payload(), fast, seed(cache=None))
+    # A cold cache is scored from the transcript (continuity.compact_capture -> _parse_jsonl_for_quality)
+    one("stop: cold quality cache", payload(), native, seed(cache=None))
+    one("stop: cold quality cache, richer transcript", payload(), native, seed(lines=RICH, cache=None))
+    one("stop: cold quality cache, transcript with usage", payload(), native, seed(lines=USAGE, cache=None))
+    one("stop: cache without a score counts as cold", payload(), native, seed(cache={"grade": "C", "measured": True}))
     one("stop: no identity", he.js({"hook_event_name": "Stop"}), fast, seed())
     one("stop: no transcript path", he.js({"hook_event_name": "Stop", "session_id": SID}), fast, seed())
     one("stop: payload is a list", b"[1]", fast, seed())
