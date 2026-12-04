@@ -108,6 +108,7 @@ type ssCtx struct {
 	stderr  io.Writer // the process's real stderr (only the deadline notice goes there)
 	pending int       // _SUBCOMMANDS_PENDING
 	wrapped []string  // _wrapped: every subcommand's stdout, in dispatch order
+	lean    bool      // run_ensure_health's _lean (_remote_lean_profile), set by the "lean" block
 
 	out strings.Builder // stdout of the running subcommand (print / redirect_stdout)
 	err strings.Builder // stderr of the running subcommand
