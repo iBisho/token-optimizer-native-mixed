@@ -102,8 +102,10 @@ def scenarios():
         out.append((name, stdin if isinstance(stdin, list) else [stdin], setup, expected, env))
 
     native, fast = "fanout-native", "fast"
+    # Seeded timestamps older than the recorder's 400-day window (hook_equivalence_guard.REL_WINDOW): inside
+    # it they become <isonow-N> with N = seconds since the seed, which differs between two recordings.
     history = [{"trigger": "milestone-edit-batch", "write_count": n, "unique_file_count": 1,
-                "timestamp": f"2026-01-01T00:00:0{n % 10}+00:00"} for n in range(1, 11)]
+                "timestamp": f"2020-01-01T00:00:0{n % 10}+00:00"} for n in range(1, 11)]
     # a capture
     one("capture: transcript and quality cache", payload(), native, seed())
     one("capture: a richer transcript", payload(), native, seed(lines=RICH))
