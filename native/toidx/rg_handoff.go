@@ -39,6 +39,8 @@ func nativeHookFor(scriptRel string, scriptArgs []string) nativeHookRun {
 		return runSessionStart
 	case pfEligible(scriptRel, scriptArgs):
 		return runFanout
+	case pcEligible(scriptRel, scriptArgs):
+		return runCompact
 	}
 	return nil
 }
