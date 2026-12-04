@@ -212,8 +212,10 @@ func (e *ptQEnv) upsPlanContinuity(in map[string]any) *upsContJob {
 	if sid != "" {
 		sidSafe = ptSanitizeSessionID(sid)
 	}
-	if upsResumeRequested(text) {
-		ptQFail("resume request: the lean reconstruction path")
+	if cues := upsResumeCuesOf(text); cues.requested() && cwd != "" {
+		// Deliberate "continue prior work": the lean block of a same-project
+		// session, or nothing (never the un-gated lightweight hint).
+		return e.upsPlanResume(text, sid, sidSafe, cwd, checkpoints, cues)
 	}
 	for _, k := range []string{"TOKEN_OPTIMIZER_RELEVANCE_THRESHOLD", "TOKEN_OPTIMIZER_RELEVANCE_FULL_THRESHOLD"} {
 		if _, set := os.LookupEnv(k); set {

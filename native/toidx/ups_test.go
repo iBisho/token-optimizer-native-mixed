@@ -182,15 +182,11 @@ func TestUPSContinuityTeaser(t *testing.T) {
 	if j := e.upsPlanContinuity(map[string]any{"prompt": "unrelated question about rendering", "session_id": "99999999-aaaa-bbbb-cccc-dddddddddddd"}); j != nil {
 		t.Errorf("unexpected hint %q", j.hint)
 	}
-	// A resume cue hands off.
-	func() {
-		defer func() {
-			if r := recover(); r == nil {
-				t.Error("a resume request must hand off")
-			}
-		}()
-		e.upsPlanContinuity(map[string]any{"prompt": "continue where we left off", "session_id": "99999999-aaaa-bbbb-cccc-dddddddddddd"})
-	}()
+	// A resume cue without a cwd falls through to the lightweight hint (the
+	// lean reconstruction needs a project; see ups_resume_test.go).
+	if j := e.upsPlanContinuity(map[string]any{"prompt": "continue where we left off", "session_id": "99999999-aaaa-bbbb-cccc-dddddddddddd"}); j == nil || j.hint == "" {
+		t.Error("a resume cue without cwd answers with the lightweight hint")
+	}
 	// The same session never sees its own checkpoints.
 	if j := e.upsPlanContinuity(map[string]any{"prompt": "keepwarm tokenizer parser", "session_id": "11111111-2222-3333-4444-555555555555"}); j != nil {
 		t.Errorf("own checkpoint surfaced: %q", j.hint)
