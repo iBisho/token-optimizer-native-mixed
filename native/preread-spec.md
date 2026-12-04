@@ -53,6 +53,20 @@ Main session (`agent_id` empty): one transaction deletes `file_reads`, `cached_c
 | `context_reset_at` holds `repr(max(now, previous))`, published with an exclusive create of `.context-reset-<pid>-<uuid>.tmp`, fsync, `os.replace`, under an OS byte-lock on `session-store/.context-reset-guard-<n>` (n = `sha256(marker path)[0] & 15`, waits up to 2 s); stale temporaries of dead writers older than a day are swept first | `context_reset_marker.publish` | `prrMarkContextReset`, `prrExclusive` (`prr_compact_windows.go`) | The same lock files are taken by the Python writers. A busy lock or an OSError prints `[Session Store] Context reset marker not updated: ...` to stderr and the read goes on. |
 | `mark_context_reset` runs only for the main session; `snapshot_reset_epoch` is read after the reset | `handle_read` | `prrPlanReset` bumps the planned epoch | - |
 
+## A2d: a file that is not there (`prr_gone.go`)
+
+`Path(raw).resolve()` is non-strict, so a missing file still has a path; the two `os.stat` failures in `_handle_read_impl` are then answered natively: no ledger entry = exit `first_read`, nothing written, no decision line; a ledger entry = the repeated-tool-use check first, then `delete_file_entry`, exit `file_unavailable` and an allow decision `file_deleted` (`file_tokens_est` = the entry's `tokens_est`).
+
+### Ported Python quirks
+
+| Behaviour | Python | Go | Why kept / fix |
+|---|---|---|---|
+| The longest existing prefix is resolved (symlinks, drive-letter case), the missing rest is appended exactly as typed | `Path.resolve()` non-strict | `prrResolveMissing` | Only plain ASCII tails (`[A-Za-z0-9_.-]`, no trailing dot, no device names such as `NUL`/`COM1`) and clean absolute paths are followed; everything else hands off as `path`. |
+| A missing file with no entry sets exit_reason `first_read` BEFORE the stat, so the funnel row says `first_read` although nothing was read; the funnel state is `false` | `funnel.row["exit_reason"] = "first_read"` | `prrOpMissing` | Observable in `structure_funnel.jsonl`. |
+| The entry is deleted before the decision line; a failed DELETE ends the call without it | no try/except around `store.delete_file_entry` | `prrDeleteEntry`; on failure `decName` is cleared | - |
+| `file_deleted` is logged with the stored `tokens_est` untouched (not recomputed) and no savings row; `last_tool_use_id` is set on the dict only, never saved (the row is gone) | `entry["last_tool_use_id"] = ...` | not reproduced (not observable) | - |
+| Only "does not exist" is followed; a permission or other stat error hands off as `stat` | `except OSError` | `errors.Is(err, fs.ErrNotExist)` | Windows reports these differently from Go. |
+
 ## A2c: code-map follow-up note (`prr_codemap.go`)
 
 `_codemap("note_read", file_path)` runs at the top of the store branch, before the store is opened (`codemap_reread.note_read` -> `codemap_ledger.note_read`). A lookup that answered a question leaves `<snap>/codemap/pending.json` (`paths`: file -> lookup ids, `until`: end of the follow-up window). A Read of a covered file inside the window inserts one `codemap_reads` row per lookup id and bumps `codemap_events.reads_after`; a Read of anything after the window closed deletes the file.

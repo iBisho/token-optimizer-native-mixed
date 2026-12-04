@@ -662,6 +662,9 @@ func prrPlan(data []byte) *prrJob {
 	}
 	filePath, ok := ptResolveExisting(raw)
 	if !ok {
+		filePath, ok = prrResolveMissing(raw) // prr_gone.go: a file that is not there (any more)
+	}
+	if !ok {
 		return prrNo("path")
 	}
 	sid, ok := prrStoreID(in)
@@ -796,7 +799,7 @@ func prrPlanStore(job *prrJob, in map[string]any, mode, language string, saveCtx
 	now := ptNow()
 	st, err := os.Stat(filePath)
 	if err != nil {
-		return prrNo("stat")
+		return prrPlanGone(job, view, mode, language, saveCtx, filePath, offset, limit, toolUseID, err) // prr_gone.go
 	}
 
 	if view.entry == nil {

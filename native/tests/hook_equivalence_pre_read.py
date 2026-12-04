@@ -111,7 +111,8 @@ def seed_store(path, read_count=1, ranges="[[0, 0]]", last_type="", content_hash
             "CREATE TABLE cached_content (file_path TEXT PRIMARY KEY, content TEXT NOT NULL,"
             " content_hash TEXT NOT NULL, cached_at REAL NOT NULL);"
             "CREATE TABLE session_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);")
-        st = os.stat(path)
+        # a row for a file that is gone must name its mtime and size
+        st = os.stat(path) if mtime is None or size is None else None
         conn.execute("INSERT INTO file_reads VALUES (?, ?, ?, ?, ?, ?, ?, 1.5, '', ?, 0, '', 0.0, ?, ?)",
                      (str(Path(path).resolve()), st.st_mtime_ns if mtime is None else mtime,
                       st.st_size if size is None else size, ranges, tokens, read_count, content_hash, last_type,
@@ -344,7 +345,20 @@ def pre_payloads():
                                     "tool_use_id": "toolu_pr_1", "tool_input": {"file_path": str(notes)}}), "fast")
     one("empty payload", b"{}", native)
     one("invalid session id", read_payload(notes, sid="bad id"), "fast")
-    one("missing file", read_payload(notes.parent / "missing-file.txt"), "fast")
+    # a file that is not there: no ledger entry = exit "first_read" and nothing written; an entry = the entry is
+    # deleted and an allow "file_deleted" is logged (a repeated tool id is still a duplicate first)
+    gone = notes.parent / "gone-file.txt"
+    one("missing file", read_payload(notes.parent / "missing-file.txt"), native)
+    one("missing file in a missing directory", read_payload(notes.parent / "no-dir" / "deeper" / "x.txt"), native)
+    one("missing file, read twice", [read_payload(notes.parent / "missing-file.txt"),
+                                     read_payload(notes.parent / "missing-file.txt", "toolu_pr_2")], native)
+    one("missing file with a name the port does not spell", read_payload(notes.parent / "has space.txt"), "fast")
+    one("read of a file the ledger remembers but that is gone", read_payload(gone, "toolu_pr_2"), native,
+        seed_store(gone, mtime=1, size=3))
+    one("the same tool id on a file that is gone", read_payload(gone, "toolu_prev"), native,
+        seed_store(gone, mtime=1, size=3))
+    one("read of a gone file in a hinted, compacted session", read_payload(gone, "toolu_pr_2", top=boundary), native,
+        seed_all(seed_store(gone, mtime=1, size=3), seed_hints([(other, 60, 0)])))
     return scenarios
 
 

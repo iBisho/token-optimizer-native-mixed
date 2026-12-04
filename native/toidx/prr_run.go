@@ -128,7 +128,11 @@ func (j *prrJob) runStore(stdout io.Writer) {
 		j.fun.exit(j.exitName)
 	}
 	switch j.op {
-	case prrOpDuplicate:
+	case prrOpDuplicate, prrOpMissing:
+	case prrOpVanished:
+		if !prrDeleteEntry(db, j.filePath) {
+			j.decName = "" // the exception ends the call before the decision line
+		}
 	case prrOpFirst:
 		if j.cacheOp == prrCacheFirstDo {
 			prrUpsertCached(s, db, j.filePath, j.cacheText, j.cacheHash)
