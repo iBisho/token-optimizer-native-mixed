@@ -1,0 +1,45 @@
+{
+ "name": "stop: transcript in a project directory that does not exist",
+ "golden_base": 2,
+ "expected_path": "stop-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"session_id\": \"eq-stop-1\", \"transcript_path\": \"<home:json>/.claude/projects/nowhere/eq-stop-1.jsonl\", \"cwd\": \"<home:json>\", \"hook_event_name\": \"Stop\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "snap/.session-end-flush.lock",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/checkpoints/eq-stop-1-<ts>-u<id>-stop.md",
+    "# Session State Checkpoint\nGenerated: <iso> | Trigger: stop | Note: No transcript data available\n"
+   ],
+   [
+    ".claude/token-optimizer/hook-status.json",
+    "{\n  \"stop_payload\": {\n    \"at\": \"<iso>\",\n    \"result\": \"stdin fields: 4; session_id=yes; transcript_path=yes\"\n  }\n}"
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}
