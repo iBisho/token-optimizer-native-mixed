@@ -114,9 +114,11 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      TOIDX_GOLDEN_BASE: ${{ runner.temp }}
     steps:
+      # The `runner` context is not available in a job-level `env`, so the golden
+      # base (the short temp dir, see the unit tests step above) is exported here.
+      - name: Golden base
+        run: echo "TOIDX_GOLDEN_BASE=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Exclude the workspace and temp dir from Defender
         continue-on-error: true
         shell: pwsh
