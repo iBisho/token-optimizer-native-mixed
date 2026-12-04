@@ -1,0 +1,41 @@
+{
+ "name": "prompt, transcript not written yet (its project folder does not exist)",
+ "golden_base": 2,
+ "expected_path": "prompt-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"UserPromptSubmit\", \"session_id\": \"eqprompt-session-1\", \"transcript_path\": \"<home:json>/.claude/projects/fresh/eqprompt-session-1.jsonl\", \"cwd\": \"<home:json>/work/proj\", \"prompt\": \"run it\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "work",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": "work/proj",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [],
+  "db": {}
+ },
+ "windows_only": true
+}

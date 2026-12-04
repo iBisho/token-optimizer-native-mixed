@@ -150,6 +150,11 @@ func (e *ptQEnv) upsPlanColdWarn(dir, marker, sid, projectDir, gapKey string, mo
 	w.stateJSON = `{"gap_key":` + pyDumps(gapKey, true, false) + `,"told_at":` + pyFloatStr(w.told) +
 		`,"kind":"warn","context":` + strconv.FormatInt(context, 10) + `,"model":` + pyDumps(model, true, false) +
 		`,"ttl":"` + ttl + `","session_id":` + pyDumps(sid, true, false) + `,"project_id":"` + hex.EncodeToString(sum[:]) + `"}`
+	// The event's detail goes through credential_patterns: custom patterns, or a
+	// status file this port cannot write exactly, are Python's.
+	if customRedactionInPlay() || !ptRedactStatusSure() {
+		ptQFail("custom redaction or an unwritable redaction status: " + ptRedactStatusWhy())
+	}
 	w.event = e.planCompressionEvent(ptQCompressionEvent{feature: "cold_guard", sessionID: sid, detail: "warn", tier: "estimated"})
 	return w
 }
@@ -202,7 +207,7 @@ func (w *upsColdWarn) publish() bool {
 
 // run publishes the marker, logs the compression event and returns the
 // systemMessage line ("" when another hook told first).
-func (w *upsColdWarn) run() string {
+func (w *upsColdWarn) run(r *ptRun) string {
 	if w == nil {
 		return ""
 	}
@@ -212,6 +217,7 @@ func (w *upsColdWarn) run() string {
 	if !w.publish() {
 		return ""
 	}
+	r.redactStatus() // _log_compression_event's first redaction writes the status file
 	w.e.runCompressionEvent(w.event)
 	return pyDumps(pyObj{{"systemMessage", w.text}}, true, false) + "\n"
 }

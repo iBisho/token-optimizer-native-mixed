@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +43,8 @@ func TestUPSColdGuardWarn(t *testing.T) {
 	if w.text != want {
 		t.Fatalf("text %q\nwant %q", w.text, want)
 	}
-	out := w.run()
+	r := &ptRun{snap: b.snap, stdout: io.Discard, stderr: io.Discard}
+	out := w.run(r)
 	if out != `{"systemMessage": "`+want+`"}`+"\n" {
 		t.Fatalf("output %q", out)
 	}
@@ -61,8 +63,12 @@ func TestUPSColdGuardWarn(t *testing.T) {
 	if e.upsColdGuard(in, now) != nil {
 		t.Error("the gap was told already")
 	}
-	if w.run() != "" {
+	if w.run(r) != "" {
 		t.Error("a second publish of the same gap must stay silent")
+	}
+	// The event's first redaction wrote the status file, as Python's does.
+	if _, err := os.Stat(filepath.Join(b.claude, "token-optimizer", "redact-patterns-status.json")); err != nil {
+		t.Errorf("redact-patterns-status.json: %v", err)
 	}
 	// The ask mode captures a checkpoint in a worker: Python's.
 	t.Setenv("TOKEN_OPTIMIZER_COLD_GUARD", "ask")

@@ -1,0 +1,52 @@
+{
+ "name": "prompt, transcript missing",
+ "golden_base": 2,
+ "expected_path": "prompt-native",
+ "env": {},
+ "payloads": [
+  {
+   "text": "{\"hook_event_name\": \"UserPromptSubmit\", \"session_id\": \"eqprompt-session-1\", \"transcript_path\": \"<home:json>/.claude/projects/proj/eqprompt-session-1.jsonl\", \"cwd\": \"<home:json>/work/proj\", \"prompt\": \"run it\"}"
+  }
+ ],
+ "pre": [
+  {
+   "path": ".claude",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer",
+   "age": 0,
+   "kind": "dir"
+  },
+  {
+   "path": ".claude/token-optimizer/quality-cache-eqprompt-session-1.json",
+   "age": 0,
+   "kind": "file",
+   "text": "{\"score\": 90}"
+  },
+  {
+   "path": "snap",
+   "age": 0,
+   "kind": "dir"
+  }
+ ],
+ "codes": [
+  0
+ ],
+ "stdouts": [
+  {
+   "text": ""
+  }
+ ],
+ "state": {
+  "files": [
+   [
+    ".claude/token-optimizer/quality-cache-eqprompt-session-1.json",
+    13
+   ]
+  ],
+  "db": {}
+ },
+ "windows_only": true
+}

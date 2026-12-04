@@ -10,15 +10,66 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"testing"
 	"time"
 )
 
 const promptGoldenDir = "testdata/prompt"
+
+var (
+	// norm_out of the recorder: the cold-session text names the idle time.
+	upsGoldenIdleRe = regexp.MustCompile(`idle \d+h \d+m`)
+	// norm_state: the once-resume marker is named by a hash of the block text,
+	// which holds the home path.
+	upsGoldenResumeRe = regexp.MustCompile(`(once-resume-)[0-9a-f]{16}`)
+)
+
+// upsGoldenNormState is the recorder's norm_state applied to the Go side: the
+// once-resume marker's hash and the cold-guard marker's size (it moves with
+// the digits of told_at) are masked, and the files are sorted again.
+func upsGoldenNormState(state any) any {
+	o, ok := state.(pyObj)
+	if !ok {
+		return state
+	}
+	out := make(pyObj, len(o))
+	for i, kv := range o {
+		out[i] = kv
+		files, isList := kv.v.([]any)
+		if kv.k != "files" || !isList {
+			continue
+		}
+		nf := make([]any, len(files))
+		for j, f := range files {
+			pair, isPair := f.([]any)
+			if !isPair || len(pair) != 2 {
+				nf[j] = f
+				continue
+			}
+			name, _ := pair[0].(string)
+			val := pair[1]
+			name = upsGoldenResumeRe.ReplaceAllString(name, "${1}<h>")
+			if _, size := val.(json.Number); size && strings.Contains(name, "cold-guard/") {
+				val = "<marker>"
+			}
+			nf[j] = []any{name, val}
+		}
+		sort.SliceStable(nf, func(a, b int) bool {
+			na, _ := nf[a].([]any)[0].(string)
+			nb, _ := nf[b].([]any)[0].(string)
+			return na < nb
+		})
+		out[i] = pyKV{kv.k, nf}
+	}
+	return out
+}
 
 func TestPromptGolden(t *testing.T) {
 	dir := promptGoldenDir
@@ -120,7 +171,7 @@ func TestPromptGolden(t *testing.T) {
 					t.Errorf("call %d: Python exited %d, the native path exits 0", i+1, c)
 				}
 				want, _ := goldenBytes(stdouts.([]any)[i], nil)
-				if got := goldenMask(out.String(), roots); got != string(want) {
+				if got := upsGoldenIdleRe.ReplaceAllString(goldenMask(out.String(), roots), "idle <h>h <m>m"); got != string(want) {
 					t.Errorf("call %d stdout:%s", i+1, goldenDiffWindow(string(want), got))
 				}
 			}
@@ -131,7 +182,7 @@ func TestPromptGolden(t *testing.T) {
 				return // handed off: nothing was written
 			}
 			wantState, _ := pyObjGet(fx, "state")
-			got := goldenMaskTree(goldenDumpState(t, home), roots)
+			got := upsGoldenNormState(goldenMaskTree(goldenDumpState(t, home), roots))
 			if d := goldenFirstDiff("state", wantState, got); d != "" {
 				t.Errorf("dump_state differs at %s", d)
 			}

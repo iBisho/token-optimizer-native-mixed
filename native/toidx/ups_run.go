@@ -233,7 +233,7 @@ func (p *upsPlanned) execute(stdout, stderr io.Writer) {
 	defer dl.cancel()
 	var bufs []string
 	if p.cold != nil {
-		bufs = append(bufs, p.cold.run())
+		bufs = append(bufs, p.cold.run(r))
 	}
 	if p.cont != nil {
 		bufs = append(bufs, p.cont.run(r))
