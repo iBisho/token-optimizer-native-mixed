@@ -24,6 +24,9 @@ import (
 	"time"
 )
 
+// pcNativeLabel is what TOIDX_HOOK_TRACE records for an answer given natively.
+const pcNativeLabel = "compact-native"
+
 const (
 	pcMeasureRel   = "skills/token-optimizer/scripts/measure.py"
 	pcReadCacheRel = "skills/token-optimizer/scripts/read_cache.py"
@@ -108,7 +111,7 @@ func runCompact(interp string, plan hookPlan, args []string) int {
 		return rgPython("compact", kind+":pins", interp, plan, in, now)
 	}
 	if pcNativeTo(kind, in.buf, interp, plan, now, ptTextStdout(os.Stdout), os.Stderr) {
-		hookTrace("compact-native")
+		hookTrace(pcNativeLabel)
 		return 0
 	}
 	return rgPython("compact", kind+":"+ptHandOffReason("plan"), interp, plan, in, now)
