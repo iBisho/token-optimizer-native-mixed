@@ -229,6 +229,34 @@ jobs:
           cd ../..
           python native/tests/hook_equivalence_stop.py --record "$RUNNER_TEMP/stop-fixtures-2"
           python native/tests/hook_equivalence_stop.py --check "$RUNNER_TEMP/stop-fixtures" "$RUNNER_TEMP/stop-fixtures-2"
+      # SessionStart: the whole runner (ss_*.go)
+      - name: SessionStart matches run.py
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cd ../.. && python native/tests/hook_equivalence_session_start.py native/toidx/dist/toidx.exe
+      - name: SessionStart golden fixtures, record
+        continue-on-error: true # TEMPORARY, see above
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_session_start.py --record "$RUNNER_TEMP/session-start-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: session-start-fixtures
+          path: ${{ runner.temp }}/session-start-fixtures
+      - name: SessionStart golden fixtures are up to date
+        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/session-start/*.json') != '' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_session_start.py --check native/toidx/testdata/session-start "$RUNNER_TEMP/session-start-fixtures"
+      - name: SessionStart golden fixtures are deterministic
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: |
+          cd ../..
+          python native/tests/hook_equivalence_session_start.py --record "$RUNNER_TEMP/session-start-fixtures-2"
+          python native/tests/hook_equivalence_session_start.py --check "$RUNNER_TEMP/session-start-fixtures" "$RUNNER_TEMP/session-start-fixtures-2"
       # PreToolUse on Agent|Task: the pre-fanout checkpoint (pf_*.go)
       - name: pre-fanout checkpoint matches run.py
         if: ${{ !cancelled() && runner.os == 'Windows' }}
