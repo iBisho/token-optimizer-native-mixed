@@ -10,6 +10,10 @@ import (
 	"strings"
 )
 
+// ssConfigLockTimeout is _CONFIG_LOCK_TIMEOUT_S (the same 75 ms as the quality
+// tick's ptQConfigLockTimeout, which lives in a Windows-only file).
+const ssConfigLockTimeout = 0.075
+
 // readConfigFlag is _read_config_flag(key, default) on a local host.
 func (c *ssCtx) readConfigFlag(key string, def any) any {
 	return c.env.readConfigFlag(key, def)
@@ -24,7 +28,7 @@ func (c *ssCtx) writeConfigFlag(key string, value any) {
 	if err := os.MkdirAll(dir, 0o777); err != nil {
 		return
 	}
-	l := newPtLease(filepath.Join(dir, ".config.lease"), ptQConfigLockTimeout, true)
+	l := newPtLease(filepath.Join(dir, ".config.lease"), ssConfigLockTimeout, true)
 	if c.dl != nil {
 		l.deadline = ptLeaseDeadline(c.dl.remaining)
 	}
