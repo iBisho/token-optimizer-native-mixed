@@ -145,7 +145,9 @@ def seed_hints(rows, sid=SID):
 
 def seed_codemap(paths, until_in=600):
     """<snap>/codemap/pending.json as codemap_ledger.log_lookup writes it: {path: [lookup event ids]} and the
-    end of the follow-up window (until_in seconds from now; negative: closed). A str is written as is."""
+    end of the follow-up window (until_in > 0: open, negative: closed). A str is written as is. The window end
+    is a fixed far-future / far-past time, not now +- n: the file is part of the dumped state, which must not
+    change from one recording to the next."""
     def setup(home):
         d = home / "snap" / "codemap"
         d.mkdir(parents=True, exist_ok=True)
@@ -153,7 +155,7 @@ def seed_codemap(paths, until_in=600):
             text = paths
         else:
             text = json.dumps({"paths": {str(Path(p).resolve()): ids for p, ids in paths.items()},
-                               "until": time.time() + until_in}, separators=(",", ":"))
+                               "until": 4102444800.0 if until_in > 0 else 1000.0}, separators=(",", ":"))
         (d / "pending.json").write_text(text, encoding="utf-8")
     return setup
 

@@ -93,7 +93,8 @@ func TestPreReadPlanDecisions(t *testing.T) {
 		{"no file path", `{"tool_name":"Read","session_id":"s1","tool_use_id":"t9","tool_input":{}}`, true},
 		{"tool_input is not an object", `{"tool_name":"Read","session_id":"s1","tool_input":"x"}`, false},
 		{"relative path", prrPayload("s1", "t2", "notes.txt", ""), false},
-		{"missing file", prrPayload("s1", "t2", filepath.Join(home, "nope.txt"), ""), false},
+		{"missing file", prrPayload("s1", "t2", filepath.Join(home, "nope.txt"), ""), true}, // prr_gone.go
+		{"missing file with a name the port does not spell", prrPayload("s1", "t2", filepath.Join(home, "no pe.txt"), ""), false},
 		{"bad session id", prrPayload("bad id", "t2", small, ""), false},
 		{"big python first read (skeleton)", prrPayload("s1", "t3", bigPy, ""), false},
 		{"generated-looking python first read (no skeleton)", prrPayload("s1", "t3b", genPy, ""), true},

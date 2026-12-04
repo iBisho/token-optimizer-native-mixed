@@ -113,16 +113,29 @@ func (j *prrJob) runStore(stdout io.Writer) {
 		writeRedactStatus(time.Now())
 	}
 	j.hint.run(j.snap, db) // claim_hint_follow and its savings row, before the compaction scan
-	if j.reset != nil && !j.reset.run(db, j.snap, j.sid) {
-		j.handBack = true // the reset did not land: Python redoes the whole call
-		return
-	}
+	// Python's order: the cursor first, then the reset (the rowid order of session_meta shows it).
+	cursorWritten := false
 	if j.cursor != "" {
 		if _, err := db.exec("INSERT OR REPLACE INTO session_meta (key, value) VALUES (?, ?)", "compact_scan_cursor", j.cursor); err == nil {
 			_ = db.commit()
+			cursorWritten = true
 		} else {
 			_ = db.rollback()
 		}
+	}
+	if j.reset != nil && !j.reset.run(db, j.snap, j.sid) {
+		// The reset did not land: put the cursor back so Python, who redoes the whole
+		// call, finds the boundary again (Python itself would have lost it).
+		if cursorWritten {
+			if prev, isStr := j.prevCursor.(string); j.hadCursor && isStr {
+				_, _ = db.exec("INSERT OR REPLACE INTO session_meta (key, value) VALUES (?, ?)", "compact_scan_cursor", prev)
+			} else if !j.hadCursor {
+				_, _ = db.exec("DELETE FROM session_meta WHERE key = ?", "compact_scan_cursor")
+			}
+			_ = db.commit()
+		}
+		j.handBack = true
+		return
 	}
 	if j.exitName != "" {
 		j.fun.exit(j.exitName)

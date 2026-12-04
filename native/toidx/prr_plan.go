@@ -80,25 +80,27 @@ type prrJob struct {
 	filePath  string
 
 	// prrStoreRun
-	sid       string
-	cursor    string
-	epoch     int64
-	op        prrOp
-	entry     *prrEntry
-	cacheOp   prrCacheOp
-	cacheText string
-	cacheHash string
-	exitName  string
-	toolUseID string
-	shadow    *prrShadow
-	savings   *prrSavings // the measured removal this deny logs
-	comp      *ptCompressionEvent
-	debitSav  *prrSavings // the reversal of a delta credit (emit_reread_debit)
-	debitEv   *ptCompressionEvent
-	codemap   *prrCodemapNote // codemap_ledger.note_read for this file (prr_codemap.go)
-	hint      *prrHintClaim   // claim_hint_follow for this file (prr_hint.go)
-	reset     *prrResetPlan   // a compaction boundary's context reset (prr_compact.go)
-	handBack  bool            // the run could not do what the plan decided: Python takes the call
+	sid        string
+	cursor     string
+	prevCursor any  // the compact_scan_cursor value read at plan time
+	hadCursor  bool // ... and whether the row existed
+	epoch      int64
+	op         prrOp
+	entry      *prrEntry
+	cacheOp    prrCacheOp
+	cacheText  string
+	cacheHash  string
+	exitName   string
+	toolUseID  string
+	shadow     *prrShadow
+	savings    *prrSavings // the measured removal this deny logs
+	comp       *ptCompressionEvent
+	debitSav   *prrSavings // the reversal of a delta credit (emit_reread_debit)
+	debitEv    *ptCompressionEvent
+	codemap    *prrCodemapNote // codemap_ledger.note_read for this file (prr_codemap.go)
+	hint       *prrHintClaim   // claim_hint_follow for this file (prr_hint.go)
+	reset      *prrResetPlan   // a compaction boundary's context reset (prr_compact.go)
+	handBack   bool            // the run could not do what the plan decided: Python takes the call
 }
 
 // prrDenyJSON is _emit_pretool_response("deny", reason, context).
@@ -786,6 +788,7 @@ func prrPlanStore(job *prrJob, in map[string]any, mode, language string, saveCtx
 			return prrNo("compact_scan")
 		}
 		job.cursor = cursor
+		job.prevCursor, job.hadCursor = view.cursor, view.haveCursor
 		if found {
 			prrPlanReset(job, view, in)
 		}
