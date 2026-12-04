@@ -20,9 +20,41 @@ package main
 // the engine itself writes.
 
 import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
+
+// ptQResolveMissing is Path(abs).resolve() for a path whose leaf does not
+// exist (ntpath.realpath, strict=False): the longest existing ancestor,
+// resolved, followed by the components that are missing. A missing component
+// that is a dangling symlink resolves differently in Python (the link is
+// followed textually), so it is refused.
+func ptQResolveMissing(abs string) string {
+	var tail []string
+	cur := abs
+	for {
+		if _, err := os.Lstat(cur); err == nil {
+			ptQFail("dangling symlink in a transcript path")
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			ptQFail("transcript path with no existing ancestor")
+		}
+		tail = append([]string{filepath.Base(cur)}, tail...)
+		cur = parent
+		r, err := filepath.EvalSymlinks(cur)
+		if err == nil {
+			return filepath.Join(append([]string{r}, tail...)...)
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			ptQFail("transcript path that does not resolve")
+		}
+	}
+}
 
 // stPlanCapture plans compact_capture(trigger="stop") for a Stop payload with
 // both identity fields: the live capture to run later, or nil when Python
@@ -43,7 +75,7 @@ func stPlanCapture(transcript, sid string, now time.Time) (run func(), ok bool) 
 		ptHandOff("capture_env")
 		return nil, false
 	}
-	file, inside := e.confineTranscriptPath(transcript)
+	file, inside := e.confineTranscriptPathOpt(transcript, true)
 	if !inside {
 		return nil, true
 	}
@@ -51,7 +83,7 @@ func stPlanCapture(transcript, sid string, now time.Time) (run func(), ok bool) 
 	if ptQExists(file) {
 		cache = ptQReadQualityCache(e.cachePathFor(file))
 	}
-	args := ptQCaptureArgs{transcript: transcript, sessionID: sid, trigger: "stop", cache: cache, parseCold: true}
+	args := ptQCaptureArgs{transcript: transcript, sessionID: sid, trigger: "stop", cache: cache, parseCold: true, resolveMissing: true}
 	e.compactCapture(args, true)
 	var once sync.Once
 	e.redactStatus = func() { once.Do(func() { writeRedactStatus(time.Now()) }) }

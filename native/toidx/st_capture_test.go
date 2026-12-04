@@ -50,6 +50,44 @@ func TestStStopColdCacheCaptureNatively(t *testing.T) {
 	}
 }
 
+// A transcript that does not exist yet takes the placeholder checkpoint
+// (Path.resolve() accepts a missing file) instead of handing the hook off.
+func TestStStopMissingTranscriptPlaceholder(t *testing.T) {
+	f := newStFixture(t)
+	missing := filepath.Join(f.claude, "projects", "proj1", "not-yet-here.jsonl")
+	if err := os.MkdirAll(filepath.Dir(missing), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	payload := `{"hook_event_name": "Stop", "session_id": "sess-abcdef-1234", "transcript_path": ` + pyDumps(missing, true, false) + `}`
+	if !f.run(payload) {
+		t.Fatalf("handed off: %s", ptWhy)
+	}
+	e, _ := ptQualityEnvLive(time.Now())
+	md := stStopCheckpoints(t, e)
+	if len(md) != 1 {
+		t.Fatalf("checkpoints: %v", md)
+	}
+	body := strings.ReplaceAll(string(mustRead(t, md[0])), "\r\n", "\n") // text-mode write on Windows
+	if !strings.Contains(body, " | Trigger: stop | Note: No transcript data available\n") || !strings.HasPrefix(filepath.Base(md[0]), "sess-abcdef-1234-") {
+		t.Errorf("placeholder %q (%s)", body, md[0])
+	}
+	if len(f.spawned) != 1 {
+		t.Errorf("spawns %v", f.spawned)
+	}
+}
+
+func TestPtQResolveMissingKeepsTheMissingTail(t *testing.T) {
+	dir := t.TempDir()
+	real, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := ptQResolveMissing(filepath.Join(dir, "a", "b", "c.jsonl"))
+	if want := filepath.Join(real, "a", "b", "c.jsonl"); got != want {
+		t.Errorf("got %q want %q", got, want)
+	}
+}
+
 // A cache file without a score is as cold as no cache file.
 func TestStStopCacheWithoutScoreIsCold(t *testing.T) {
 	f := newStFixture(t)

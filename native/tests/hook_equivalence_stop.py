@@ -123,8 +123,10 @@ def stop_scenarios():
     one("stop: no event name counts as Stop", payload(event=None), native, seed())
     one("stop: extra payload fields", payload(stop_hook_active=True, permission_mode="default", agent_id="agent-1"),
         native, seed())
-    # Path.resolve() accepts a missing file; the Go engine's confine step does not, so this goes to Python
-    one("stop: transcript file missing (placeholder checkpoint)", payload(), fast, seed(lines=None, cache=None))
+    # Path.resolve() accepts a missing file: the placeholder checkpoint ("No transcript data available")
+    one("stop: transcript file missing (placeholder checkpoint)", payload(), native, seed(lines=None, cache=None))
+    one("stop: transcript in a project directory that does not exist",
+        payload(transcript="<home:json>/.claude/projects/nowhere/eq-stop-1.jsonl"), native, seed(lines=None, cache=None))
     one("stop: transcript outside the projects dir", payload(transcript=str(he.SHARED["transcript"])), native, seed())
     # A cold cache is scored from the transcript (continuity.compact_capture -> _parse_jsonl_for_quality)
     one("stop: cold quality cache", payload(), native, seed(cache=None))

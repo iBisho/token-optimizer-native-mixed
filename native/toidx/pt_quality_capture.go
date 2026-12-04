@@ -11,7 +11,9 @@ package main
 // spawn, the cleanups and the event.
 
 import (
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -31,6 +33,9 @@ type ptQCaptureArgs struct {
 	qualityScore any    // nil is None
 	cache        pyObj  // dry: the quality cache file as it would be on disk
 	parseCold    bool   // a cold quality cache is scored from the transcript (pf_cold.go) instead of handing off
+	// resolveMissing: a transcript path that does not exist yet resolves like Path.resolve()
+	// and takes the placeholder checkpoint (Stop, st_capture.go) instead of handing off.
+	resolveMissing bool
 }
 
 // ptQSanitizeTrigger is _sanitize_trigger(trigger) for a str.
@@ -44,6 +49,13 @@ func ptQSanitizeTrigger(trigger string) string {
 // confineTranscriptPath is _confine_transcript_path(path): the resolved path,
 // or ok=false for None.
 func (e *ptQEnv) confineTranscriptPath(p string) (string, bool) {
+	return e.confineTranscriptPathOpt(p, false)
+}
+
+// confineTranscriptPathOpt is confineTranscriptPath; missingOK resolves a path
+// that does not exist yet the way Path.resolve() does (ptQResolveMissing,
+// st_capture.go) instead of handing the call off.
+func (e *ptQEnv) confineTranscriptPathOpt(p string, missingOK bool) (string, bool) {
 	if strings.HasPrefix(p, "~") {
 		ptQFail("transcript path with ~ (expanduser)")
 	}
@@ -56,7 +68,10 @@ func (e *ptQEnv) confineTranscriptPath(p string) (string, bool) {
 	}
 	resolved, err := filepath.EvalSymlinks(abs)
 	if err != nil {
-		ptQFail("transcript path that does not resolve")
+		if !missingOK || !errors.Is(err, fs.ErrNotExist) {
+			ptQFail("transcript path that does not resolve")
+		}
+		resolved = ptQResolveMissing(abs)
 	}
 	root, err := filepath.EvalSymlinks(filepath.Join(e.claudeDir, "projects"))
 	if err != nil {
@@ -207,7 +222,7 @@ func (e *ptQEnv) compactCapture(a ptQCaptureArgs, dry bool) string {
 	ts := ln.Format("2006-01-02T15:04:05-0700")
 	tsFile := ln.Format("20060102-150405") + "-u" + ptQRandHex(8)
 
-	filePath, ok := e.confineTranscriptPath(a.transcript)
+	filePath, ok := e.confineTranscriptPathOpt(a.transcript, a.resolveMissing)
 	if !ok {
 		return ""
 	}
