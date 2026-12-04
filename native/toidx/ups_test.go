@@ -442,15 +442,7 @@ func TestUPSQualityTick(t *testing.T) {
 	if !stat(cache).After(before) {
 		t.Error("an old cache was not rewritten")
 	}
-	// No cache: the bootstrap goes to Python.
-	if err := os.Remove(cache); err != nil {
-		t.Fatal(err)
-	}
-	upsWhy = ""
-	tp := filepath.Join(b.claude, "projects", "proj", sid+".jsonl")
-	if upsNativeTo([]byte(`{"prompt": "x", "session_id": "`+sid+`", "transcript_path": `+pyDumps(tp, true, false)+`}`), time.Now(), &out, &errb) {
-		t.Error("a missing cache must hand off")
-	}
+	// No cache: the bootstrap is native (ups_boot_test.go).
 }
 
 func TestUPSOptedOut(t *testing.T) {

@@ -13,10 +13,13 @@ package main
 //
 // The PostToolUse tick's pieces (pt_quality_*.go) do the work; this file adds
 // the gate, the warn branch and the order of the final writes. A missing
-// cache (the bootstrap, 2 s lease) and a missing transcript hand off.
+// cache (the bootstrap, 2 s lease, and the runner's recovery run) and a missing
+// transcript (no output at all) are native too: ups_boot.go.
 
 import (
+	"errors"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -41,6 +44,9 @@ type upsTick struct {
 	warnRows    []ptQNudgeRow
 	finalResult pyObj // what the checkpoints see as `result`
 	finalWrite  pyObj // the cache file's content when they run
+
+	bootstrap bool     // no cache file yet (ups_boot.go)
+	retry     *upsBoot // the runner's recovery run, if the cache is still missing afterwards
 }
 
 // upsPlanTick plans the subcommand; it hands off (ptQFail) wherever the
@@ -56,21 +62,30 @@ func (e *ptQEnv) upsPlanTick(in map[string]any) *upsTick {
 	}
 	tst, err := os.Stat(sj)
 	if err != nil {
-		ptQFail("transcript that does not exist: the global cache path")
+		// filepath None: quality_cache returns None before it computes or
+		// writes anything, and so does the recovery run that follows.
+		return t
 	}
 	cachePath := e.cachePathFor(sj)
 	cst, err := os.Stat(cachePath)
 	if err != nil {
-		ptQFail("quality cache missing: the bootstrap holds a 2 s lease")
-	}
-	age := e.now.Sub(cst.ModTime()).Seconds()
-	unchanged := float64(tst.ModTime().UnixNano())/1e9 <= float64(cst.ModTime().UnixNano())/1e9
-	if age < ptQThrottleSeconds && unchanged {
-		return t // throttled: quality_cache returns None
+		if !errors.Is(err, fs.ErrNotExist) {
+			ptQFail("quality cache stat error")
+		}
+		t.bootstrap = true // no cache yet: the 2 s bootstrap lease, then the recovery run
+	} else {
+		age := e.now.Sub(cst.ModTime()).Seconds()
+		unchanged := float64(tst.ModTime().UnixNano())/1e9 <= float64(cst.ModTime().UnixNano())/1e9
+		if age < ptQThrottleSeconds && unchanged {
+			return t // throttled: quality_cache returns None
+		}
 	}
 	t.plan = e.planQualityCacheBody(sj, cachePath)
 	t.msgs = e.planTickMessages(t.plan)
 	t.planWarn()
+	if t.bootstrap {
+		t.planBootRetry(in)
+	}
 	return t
 }
 
@@ -246,6 +261,12 @@ func (e *ptQEnv) upsNudgeRows(p *ptQCachePlan, tel *ptQAbsTokens, kind string) [
 // run is _sub_quality_cache_warn's body: its stdout, and its stderr text
 // (which the runner routes to the diagnostics log).
 func (t *upsTick) run(r *ptRun, stderr *strings.Builder) string {
+	out := t.runWarn(r, stderr)
+	return out + t.runBootRetry(r, stderr)
+}
+
+// runWarn is the `quality-cache --warn` call itself.
+func (t *upsTick) runWarn(r *ptRun, stderr *strings.Builder) string {
 	e := t.e
 	e.redactStatus = r.redactStatus
 	remaining := r.dl.remaining
@@ -256,11 +277,14 @@ func (t *upsTick) run(r *ptRun, stderr *strings.Builder) string {
 		return ""
 	}
 	p := t.plan
-	lease := p.lock(e, remaining, func(s string) { stderr.WriteString(s) })
+	lease := t.lockLease(remaining, stderr)
 	if lease == nil {
 		return ""
 	}
 	defer lease.release()
+	if t.bootstrap && t.cacheWrittenByOther() {
+		return "" // double-checked locking: another process bootstrapped it while this one waited
+	}
 	if !ptQWriteQualityCache(e.cacheDir, p.cachePath, p.markerPath, p.result) {
 		return ""
 	}

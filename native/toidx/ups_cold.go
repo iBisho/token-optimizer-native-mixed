@@ -173,13 +173,13 @@ func (e *ptQEnv) upsColdGuardPass(in map[string]any, now time.Time) bool {
 	if tp == "" {
 		return true
 	}
-	path, ok := e.confineTranscriptPath(tp)
+	path, ok := e.upsConfineTranscript(tp)
 	if !ok {
 		return true
 	}
-	projects, err := filepath.EvalSymlinks(filepath.Join(e.claudeDir, "projects"))
-	if err != nil {
-		projects = filepath.Join(e.claudeDir, "projects")
+	projects, ok := upsResolveNonStrict(filepath.Join(e.claudeDir, "projects"))
+	if !ok {
+		ptQFail("projects directory that does not resolve")
 	}
 	if !samePath(filepath.Dir(filepath.Dir(path)), projects) || filepath.Base(path) != sid+".jsonl" {
 		return true
