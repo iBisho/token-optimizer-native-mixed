@@ -272,7 +272,8 @@ def pre_state(home):
     fixed = []
     for name, value in state["files"]:
         if name.endswith(".jsonl") and ("read-cache/decisions/" in name or name.endswith(
-                ("diagnostics/structure_funnel.jsonl", "diagnostics/periphery_exposures.jsonl"))):
+                ("diagnostics/structure_funnel.jsonl", "diagnostics/periphery_exposures.jsonl",
+                 "diagnostics/unexpected_tool_invocations.jsonl"))):
             text = (home / name).read_bytes().decode("utf-8").replace("\r\n", "\n")
             value = FUNNEL_TS.sub('"timestamp":0.0', DECISION_TS.sub('"ts": 0.0', text))
         fixed.append((name, value))
