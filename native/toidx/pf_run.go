@@ -180,8 +180,9 @@ func pfPlan(data []byte, now time.Time) (j *pfJob, ok bool) {
 			return nil, true // one capture per milestone
 		}
 	}
-	if len(result) == 0 {
-		ptQFail("cold quality cache: compact_capture would parse the transcript")
+	onDisk := result
+	if len(result) == 0 { // no cache: checkpoint_trigger starts from {"score": None, "fill_pct": None}
+		result = pyObj{{"score", nil}, {"fill_pct", nil}}
 	}
 	captured := make([]string, 0, len(capList)+1)
 	for _, c := range capList {
@@ -204,7 +205,7 @@ func pfPlan(data []byte, now time.Time) (j *pfJob, ok bool) {
 		}
 	}
 	j.args = ptQCaptureArgs{transcript: file, sessionID: sid, trigger: pfTrigger,
-		fillPct: pfModelFill(result), qualityScore: j.score, cache: result}
+		fillPct: pfModelFill(result), qualityScore: j.score, cache: onDisk, parseCold: true}
 	if e.compactCapture(j.args, true) == "" {
 		return nil, true // compact_capture returned None: nothing is recorded
 	}

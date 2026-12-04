@@ -30,6 +30,7 @@ type ptQCaptureArgs struct {
 	fillPct      any    // nil is None
 	qualityScore any    // nil is None
 	cache        pyObj  // dry: the quality cache file as it would be on disk
+	parseCold    bool   // a cold quality cache is scored from the transcript (pf_cold.go) instead of handing off
 }
 
 // ptQSanitizeTrigger is _sanitize_trigger(trigger) for a str.
@@ -283,7 +284,10 @@ func (e *ptQEnv) compactCapture(a ptQCaptureArgs, dry bool) string {
 		cached = ptQReadQualityCache(e.cachePathFor(filePath))
 	}
 	if len(cached) == 0 || ptQGet(cached, "score", nil) == nil {
-		ptQFail("cold quality cache: compact_capture would parse the transcript")
+		if !a.parseCold {
+			ptQFail("cold quality cache: compact_capture would parse the transcript")
+		}
+		cached = e.coldQualitySummary(filePath)
 	}
 	qs = cached
 	if qualityScore == nil {

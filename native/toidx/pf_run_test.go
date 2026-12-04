@@ -89,6 +89,36 @@ func TestPfCapture(t *testing.T) {
 	}
 }
 
+// A session without a quality cache is scored from its transcript (the cold
+// branch of compact_capture) and the cache starts from {"score": None, "fill_pct": None}.
+func TestPfColdCache(t *testing.T) {
+	f := newStFixture(t)
+	transcript := stTranscript(t, f)
+	if !f.fanout(`{"session_id": "sess-abcdef-1234"}`) {
+		t.Fatalf("handed off: %s", ptWhy)
+	}
+	cps := f.checkpoints()
+	if len(cps) != 1 {
+		t.Fatalf("checkpoints %v", cps)
+	}
+	e, _ := ptQualityEnvLive(time.Now())
+	body := string(mustRead(t, filepath.Join(e.checkpointDir(), cps[0])))
+	if !strings.Contains(body, " | Trigger: milestone-pre-fanout | Fill: ") || !strings.Contains(body, " | Quality: ") {
+		t.Errorf("checkpoint %q", body)
+	}
+	side := string(mustRead(t, filepath.Join(e.checkpointDir(), strings.TrimSuffix(cps[0], ".md")+".json")))
+	if !strings.Contains(side, `"quality": {`) || !strings.Contains(side, `"total_messages": 3`) {
+		t.Errorf("sidecar without the scored quality block: %.300s", side)
+	}
+	c := ptQReadQualityCache(e.cachePathFor(transcript))
+	if len(c) < 2 || c[0].k != "score" || c[1].k != "fill_pct" || c[0].v != nil {
+		t.Errorf("cache keys %v", c)
+	}
+	if got := pyDumps(ptQGet(c, "milestones_captured", nil), true, false); got != `["pre-fanout"]` {
+		t.Errorf("milestones_captured %s", got)
+	}
+}
+
 func TestPfMilestoneTakenAndCooldown(t *testing.T) {
 	f := newStFixture(t)
 	transcript := stTranscript(t, f)
@@ -148,10 +178,6 @@ func TestPfHandOffs(t *testing.T) {
 	f := newStFixture(t)
 	transcript := stTranscript(t, f)
 	payload := `{"session_id": "sess-abcdef-1234"}`
-	// a cold quality cache: compact_capture would parse the transcript
-	if f.fanout(payload) || !strings.HasPrefix(ptWhy, "capture_cold") {
-		t.Errorf("cold cache: reason %q", ptWhy)
-	}
 	for name, cache := range map[string]string{
 		"milestones list of numbers": `{"score":60.5,"fill_pct":45.0,"milestones_captured":[1]}`,
 		"milestones null":            `{"score":60.5,"fill_pct":45.0,"milestones_captured":null}`,
