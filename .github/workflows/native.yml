@@ -56,11 +56,6 @@ jobs:
       - name: vet
         if: ${{ !cancelled() }}
         run: go vet ./...
-      - name: vet (linux)
-        if: ${{ !cancelled() }}
-        # native-release.yml vets and runs `go run . version` on a Linux runner, so
-        # the tree has to compile there too (the *_other.go twins of the Windows files).
-        run: GOOS=linux go vet ./...
       - name: unit tests
         if: ${{ !cancelled() }}
         # The golden base is padded to 120 characters; the runner's checkout path is
