@@ -229,3 +229,30 @@ jobs:
           cd ../..
           python native/tests/hook_equivalence_stop.py --record "$RUNNER_TEMP/stop-fixtures-2"
           python native/tests/hook_equivalence_stop.py --check "$RUNNER_TEMP/stop-fixtures" "$RUNNER_TEMP/stop-fixtures-2"
+      # PreToolUse on Agent|Task: the pre-fanout checkpoint (pf_*.go)
+      - name: pre-fanout checkpoint matches run.py
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cd ../.. && python native/tests/hook_equivalence_fanout.py native/toidx/dist/toidx.exe
+      - name: pre-fanout checkpoint golden fixtures, record
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_fanout.py --record "$RUNNER_TEMP/fanout-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: fanout-fixtures
+          path: ${{ runner.temp }}/fanout-fixtures
+      - name: pre-fanout checkpoint golden fixtures are up to date
+        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/fanout/*.json') != '' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_fanout.py --check native/toidx/testdata/fanout "$RUNNER_TEMP/fanout-fixtures"
+      - name: pre-fanout checkpoint golden fixtures are deterministic
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: |
+          cd ../..
+          python native/tests/hook_equivalence_fanout.py --record "$RUNNER_TEMP/fanout-fixtures-2"
+          python native/tests/hook_equivalence_fanout.py --check "$RUNNER_TEMP/fanout-fixtures" "$RUNNER_TEMP/fanout-fixtures-2"
