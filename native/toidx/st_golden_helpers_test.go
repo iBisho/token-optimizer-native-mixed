@@ -14,6 +14,7 @@ func TestHkRelClocks(t *testing.T) {
 		pyObj{{"path", "snap/tool-archive/s/manifest.jsonl"}, {"kind", "file"}, {"text", `{"timestamp": "<isonow-30>"}` + "\n"}},
 		pyObj{{"path", "snap/tool-archive/s/context_reset_at"}, {"kind", "file"}, {"text", "<epochnow-10>"}},
 		pyObj{{"path", "snap/x"}, {"kind", "dir"}},
+		pyObj{{"path", "m"}, {"kind", "file"}, {"text", `["<isonowZ-5>", "<isonownaive-7>"]`}},
 	}
 	hkRelClocks(pre, now)
 	text := func(i int) string { v, _ := pyObjGet(pre[i].(pyObj), "text"); s, _ := v.(string); return s }
@@ -22,6 +23,9 @@ func TestHkRelClocks(t *testing.T) {
 	}
 	if got := text(1); got != "1799999990.0" {
 		t.Errorf("epoch: %q", got)
+	}
+	if got, want := text(3), `["2027-01-15T07:59:55Z", "2027-01-15T07:59:53"]`; got != want {
+		t.Errorf("forms: %q want %q", got, want)
 	}
 }
 

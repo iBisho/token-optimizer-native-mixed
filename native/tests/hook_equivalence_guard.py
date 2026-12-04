@@ -39,6 +39,8 @@ sys.path.insert(0, str(he.REPO / "skills" / "token-optimizer" / "scripts"))
 GUARD = "skills/token-optimizer/scripts/refetch_guard.py"
 SID = "eq-guard"
 ISO_UTC = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?\+00:00")
+ISO_Z = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
+ISO_NAIVE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?![\d.Z+:<-])")
 EPOCH = re.compile(r"\b\d{10}(?:\.\d+)?\b")
 REL_WINDOW = 400 * 86400
 
@@ -147,6 +149,19 @@ def rel_clocks(entries, now):
             return m.group(0)
         return f"<isonow-{round(now - v)}>"
 
+    def iso_form(form):
+        # manifest timestamps written with a Z suffix or without any offset (UTC wall time)
+        def sub(m):
+            s = m.group(0)
+            try:
+                v = datetime.fromisoformat(s[:-1] + "+00:00" if form == "Z" else s + "+00:00").timestamp()
+            except ValueError:
+                return s
+            if not now - REL_WINDOW <= v <= now + 86400:
+                return s
+            return f"<isonow{form}-{round(now - v)}>"
+        return sub
+
     def epoch(m):
         v = float(m.group(0))
         if not now - REL_WINDOW <= v <= now + 86400:
@@ -158,6 +173,9 @@ def rel_clocks(entries, now):
         if e.get("kind") != "file" or text is None:
             continue
         text = ISO_UTC.sub(iso, text)
+        if e["path"].endswith("manifest.jsonl"):
+            text = ISO_Z.sub(iso_form("Z"), text)
+            text = ISO_NAIVE.sub(iso_form("naive"), text)
         if e["path"].endswith("context_reset_at"):
             text = EPOCH.sub(epoch, text)
         e["text"] = text

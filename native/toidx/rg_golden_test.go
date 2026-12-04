@@ -33,6 +33,8 @@ type hkGolden struct {
 var (
 	hkISONowRe   = regexp.MustCompile(`<isonow-([0-9]+)>`)
 	hkEpochNowRe = regexp.MustCompile(`<epochnow-([0-9]+)>`)
+	// manifest timestamps written with a Z suffix or with no offset (UTC wall time)
+	hkISOFormRe = regexp.MustCompile(`<isonow(Z|naive)-([0-9]+)>`)
 )
 
 // hkRelClocks puts the replay's clock back into the seeded files
@@ -54,6 +56,15 @@ func hkRelClocks(pre []any, now time.Time) {
 			s = hkISONowRe.ReplaceAllStringFunc(s, func(m string) string {
 				n, _ := strconv.ParseInt(hkISONowRe.FindStringSubmatch(m)[1], 10, 64)
 				return rdPyISOUTC(now.Add(-time.Duration(n) * time.Second))
+			})
+			s = hkISOFormRe.ReplaceAllStringFunc(s, func(m string) string {
+				g := hkISOFormRe.FindStringSubmatch(m)
+				n, _ := strconv.ParseInt(g[2], 10, 64)
+				iso := rdPyISOUTC(now.Add(-time.Duration(n) * time.Second))
+				if g[1] == "Z" {
+					return strings.TrimSuffix(iso, "+00:00") + "Z"
+				}
+				return strings.TrimSuffix(iso, "+00:00")
 			})
 			s = hkEpochNowRe.ReplaceAllStringFunc(s, func(m string) string {
 				n, _ := strconv.ParseInt(hkEpochNowRe.FindStringSubmatch(m)[1], 10, 64)
