@@ -283,3 +283,30 @@ jobs:
           cd ../..
           python native/tests/hook_equivalence_fanout.py --record "$RUNNER_TEMP/fanout-fixtures-2"
           python native/tests/hook_equivalence_fanout.py --check "$RUNNER_TEMP/fanout-fixtures" "$RUNNER_TEMP/fanout-fixtures-2"
+      # PreCompact, PostCompact, CwdChanged, StopFailure: the compaction hooks (pc_*.go)
+      - name: compaction hooks match run.py
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cd ../.. && python native/tests/hook_equivalence_compact.py native/toidx/dist/toidx.exe
+      - name: compaction hooks golden fixtures, record
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_compact.py --record "$RUNNER_TEMP/compact-fixtures"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        with:
+          name: compact-fixtures
+          path: ${{ runner.temp }}/compact-fixtures
+      - name: compaction hooks golden fixtures are up to date
+        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/compact/*/*.json') != '' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: cd ../.. && python native/tests/hook_equivalence_compact.py --check native/toidx/testdata/compact "$RUNNER_TEMP/compact-fixtures"
+      - name: compaction hooks golden fixtures are deterministic
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        env:
+          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+        run: |
+          cd ../..
+          python native/tests/hook_equivalence_compact.py --record "$RUNNER_TEMP/compact-fixtures-2"
+          python native/tests/hook_equivalence_compact.py --check "$RUNNER_TEMP/compact-fixtures" "$RUNNER_TEMP/compact-fixtures-2"
