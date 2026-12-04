@@ -58,6 +58,8 @@ func pcMaskCache(v any, now float64) any {
 			switch {
 			case kv.k == "progressive_capture_ms" || kv.k == "inode" || kv.k == "device":
 				out[i] = pyKV{kv.k, int64(0)}
+			case kv.k == "anchor" && isStr:
+				out[i] = pyKV{kv.k, "<sha>"}
 			case isStr && strings.Contains(s, "checkpoints") && strings.HasSuffix(s, ".md"):
 				parts := pcPathSplit.Split(s, -1)
 				out[i] = pyKV{kv.k, "<ck>/" + pcCkStamp.ReplaceAllString(parts[len(parts)-1], "<ts>-u<id>")}
@@ -135,13 +137,13 @@ func TestPcDumpStateMasks(t *testing.T) {
 	text := `{"score": 60.5, "compactions": 1, "_compact_bumped_at": ` + pyFloatStr(float64(now)-3) + `, "progressive_capture_ms": 812, ` +
 		`"history": [{"at": "2026-12-04T10:00:00.5+00:00"}, {"at": "2026-12-04T10:00:00Z", "ok": true}], ` +
 		`"last_checkpoint_path": "C:\\h\\.claude\\token-optimizer\\checkpoints\\s-20261204-100000-u0123456789abcdef-stop.md", ` +
-		`"inode": 281474978122855, "device": 10974387285115203278, "old": 1000000000.0}`
+		`"inode": 281474978122855, "device": 10974387285115203278, "anchor": "740baa83", "old": 1000000000.0}`
 	if err := os.WriteFile(p, []byte(text), 0o666); err != nil {
 		t.Fatal(err)
 	}
 	want := "{\n  \"score\": 60.5,\n  \"compactions\": 1,\n  \"_compact_bumped_at\": \"<epoch>\",\n  \"progressive_capture_ms\": 0,\n" +
 		"  \"history\": [\n    {\n      \"at\": \"<iso>\"\n    },\n    {\n      \"at\": \"<iso>\",\n      \"ok\": true\n    }\n  ],\n" +
-		"  \"last_checkpoint_path\": \"<ck>/s-<ts>-u<id>-stop.md\",\n  \"inode\": 0,\n  \"device\": 0,\n  \"old\": 1000000000.0\n}"
+		"  \"last_checkpoint_path\": \"<ck>/s-<ts>-u<id>-stop.md\",\n  \"inode\": 0,\n  \"device\": 0,\n  \"anchor\": \"<sha>\",\n  \"old\": 1000000000.0\n}"
 	if got := pcCacheText(t, p); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}

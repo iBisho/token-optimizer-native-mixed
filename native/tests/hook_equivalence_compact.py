@@ -198,6 +198,9 @@ def mask_cache(value, now):
             if k in ("progressive_capture_ms", "inode", "device"):
                 # the transcript tracker's file id: NTFS hands every new file another one
                 out[k] = 0
+            elif k == "anchor" and isinstance(v, str):
+                # sha256 of the transcript's last 4 KiB: a boundary row there holds a clock time
+                out[k] = "<sha>"
             elif isinstance(v, str) and "checkpoints" in v and v.endswith(".md"):
                 out[k] = "<ck>/" + CK_TS.sub("<ts>-u<id>", re.split(r"[\\/]", v)[-1])
             else:
