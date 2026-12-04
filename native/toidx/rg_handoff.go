@@ -35,6 +35,8 @@ func nativeHookFor(scriptRel string, scriptArgs []string) nativeHookRun {
 		return runCodemap
 	case stEligible(scriptRel, scriptArgs):
 		return runStop
+	case ssEligible(scriptRel, scriptArgs):
+		return runSessionStart
 	case pfEligible(scriptRel, scriptArgs):
 		return runFanout
 	}
