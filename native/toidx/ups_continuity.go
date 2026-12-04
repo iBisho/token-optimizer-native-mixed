@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/dlclark/regexp2"
 )
@@ -950,8 +951,10 @@ func (e *ptQEnv) upsDescriptor(path string) string {
 // upsWinParts is PureWindowsPath(p).parts for plain paths: the drive+root
 // anchor first (as pathlib prints it), then the components.
 func upsWinParts(p string) []string {
-	if !ptQASCII(p) {
-		ptQFail("path with non-ASCII characters in a descriptor")
+	// PureWindowsPath only splits on the two separators, so non-ASCII
+	// components pass through unchanged; invalid UTF-8 is Python's.
+	if !utf8.ValidString(p) {
+		ptQFail("path that is not valid UTF-8 in a descriptor")
 	}
 	s := strings.ReplaceAll(p, "/", `\`)
 	var parts []string

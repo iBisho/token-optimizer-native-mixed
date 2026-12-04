@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // upsServe is a planned record_hint_serve.
@@ -26,7 +27,10 @@ func upsNormalizeHintPath(p string) string {
 	if p == "" {
 		return ""
 	}
-	if strings.HasPrefix(p, "~") || !ptQASCII(p) || !isAbsClean(p) || strings.HasPrefix(p, `\\`) {
+	// Non-ASCII is fine: ptResolveExisting is CPython's GetFinalPathNameByHandle
+	// on Windows, and a missing tail is joined back unchanged. Only text that is
+	// not valid UTF-8 (a lone surrogate in Python) is left to Python.
+	if strings.HasPrefix(p, "~") || !utf8.ValidString(p) || !isAbsClean(p) || strings.HasPrefix(p, `\\`) {
 		ptQFail("hint path that realpath may spell differently")
 	}
 	tail := ""

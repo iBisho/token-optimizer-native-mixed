@@ -72,6 +72,19 @@ func TestPromptGolden(t *testing.T) {
 				t.Fatal(err)
 			}
 			roots := []goldenRoot{{"home", home}, {"work", work}, {"plugin", plugin}}
+			// The price table the resume_lean credit and the cold-guard warning are
+			// priced from (prompt_root in the recorder).
+			priceDir := filepath.Join(plugin, "skills", "token-optimizer", "pricing")
+			if err := os.MkdirAll(priceDir, 0o777); err != nil {
+				t.Fatal(err)
+			}
+			prices, err := os.ReadFile(filepath.Join(repoRoot, "skills", "token-optimizer", "pricing", "prices.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(priceDir, "prices.json"), prices, 0o666); err != nil {
+				t.Fatal(err)
+			}
 			pre, _ := pyObjGet(fx, "pre")
 			goldenRebuild(t, home, pre.([]any), roots)
 			env, _ := pyObjGet(fx, "env")

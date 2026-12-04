@@ -18,6 +18,7 @@ live_only) are compared live but not recorded.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,14 @@ SID = "eqprompt-session-1"
 OTHER = "aaaaaaaa-1111-2222-3333-444444444444"
 THIRD = "bbbbbbbb-1111-2222-3333-555555555555"
 NATIVE = "prompt-native"
+
+
+def prompt_root(base):
+    """hook_equivalence.build_root plus the bundled price table the resume_lean credit and the cold-guard
+    warning are priced from (without it both hand off to Python: no exact price card)."""
+    root = he.build_root(base)
+    shutil.copytree(he.REPO / "skills" / "token-optimizer" / "pricing", root / "skills" / "token-optimizer" / "pricing")
+    return root
 
 
 # ---- seeds ------------------------------------------------------------------------------------
@@ -320,7 +329,9 @@ def norm_state(state, expected):
     for name, value in state["files"]:
         name = RESUME_NAME_RE.sub(r"\1<h>", name)
         if "cold-guard/" in name:
-            if expected == "fast":
+            if expected == "fast" or isinstance(value, int):
+                # an int is the file's size, which moves with the digits of repr(time.time()) in told_at
+                # (the marker's text itself is checked by TestUPSColdGuardWarn)
                 value = "<marker>"
             elif isinstance(value, str):
                 value = TOLD_AT_RE.sub('"told_at":"<t>"', value)
@@ -400,7 +411,7 @@ def prompt_checks(toidx, base, root, clean, out, trace):
 
 def record_fixtures(outdir):
     base = he.golden_prepare()
-    root = he.build_root(base)
+    root = prompt_root(base)
     clean = clean_env()
     clean.update(TOKEN_OPTIMIZER_NO_PROC_SCAN="1")
     work = he.shared_work(base)
@@ -480,7 +491,7 @@ def main():
         return check_fixtures(Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None)
     toidx = Path(sys.argv[1]).resolve()
     base = Path(tempfile.mkdtemp()).resolve()
-    root = he.build_root(base)
+    root = prompt_root(base)
     out = base / "probe.json"
     trace = base / "trace.txt"
     clean = clean_env()
