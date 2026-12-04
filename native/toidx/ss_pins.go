@@ -24,6 +24,7 @@ func ssPins() []struct{ rel, blob string } {
 	pins := append([]struct{ rel, blob string }(nil), ssOwnPins...)
 	pins = append(pins, ssRoutingPins...)
 	pins = append(pins, ssCodemapPins...)
+	pins = append(pins, ssCompactPins...)
 	have := map[string]bool{}
 	var uniq []struct{ rel, blob string }
 	for _, p := range pins {
