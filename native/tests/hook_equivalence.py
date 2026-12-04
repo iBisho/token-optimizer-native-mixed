@@ -422,6 +422,10 @@ def tick_payloads(one, seq):
             call(command="grep -rn compute_something src", stdout=grep_30k), "posttool-native",
             setup(retries, trends=True)),
         seq("quality tick twice (the second is throttled)", [call(), call()], "posttool-native", setup(short)),
+        # The marker is 115-120 s old: neither certainly idle nor certainly due. Python's gate looks a moment
+        # later (still young, a few seconds of slack); Go decides at the quality handler's turn.
+        one("quality tick, marker inside the margin band", call(), "posttool-native", setup(short, age=115.5)),
+        one("quality tick, margin band with a heavy session", call(), "posttool-native", setup(heavy, age=115.5)),
         one("quality tick, progressive checkpoints off", call(), "posttool-native", setup(heavy),
             env={"TOKEN_OPTIMIZER_PROGRESSIVE_CHECKPOINTS": "0"}),
         one("quality tick, feature switch off", call(), "posttool-native", setup(retries, trends=True),

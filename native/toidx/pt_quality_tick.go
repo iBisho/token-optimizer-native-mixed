@@ -14,12 +14,11 @@ package main
 // ptPlanQualityTick is read-only and decides everything that can hand off;
 // run does the writes. Nothing here runs unless the throttle marker is at
 // least 120 s old: younger is the "not due" fast path, and a marker inside the
-// margin (the Python hook would check a little later) is handed off.
+// margin (the Python hook would check a little later) is decided at the
+// quality handler's turn (pt_quality_margin.go).
 
 import (
 	"io"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
@@ -35,25 +34,24 @@ type ptQTickRun struct {
 	msgs     ptQTickMessages
 	snap     string
 	tripwire bool
+	late     func() *ptQTickRun // margin band: decides at its turn (nil result: not due or dropped)
 }
 
-// ptQualityDue: the throttle marker is at least 120 s old (the gate's
-// _tick_due is certainly True).
-func ptQualityDue(in map[string]any, now time.Time) bool {
-	home, ok := ptClaudeHome()
-	if !ok || !ptLocalHost() {
-		return false
+// ptPlanQualityTick plans a tick whose marker is not idle. nil: hand off. A
+// marker inside the margin band becomes a late-deciding tick (pt_quality_margin.go).
+func ptPlanQualityTick(in map[string]any, now time.Time) *ptQTickRun {
+	switch kind, marker, why := ptQualityMarkerState(in, now); kind {
+	case ptQMarkerMargin:
+		return ptQMarginTick(in, marker)
+	case ptQMarkerOther:
+		ptHandOff("quality_due_" + why)
+		return nil
 	}
-	name, ok := ptQualityMarkerName(in)
-	if !ok {
-		return false
-	}
-	st, err := os.Stat(filepath.Join(home, "token-optimizer", name))
-	return err == nil && now.Sub(st.ModTime()).Seconds() >= qualityThrottleS
+	return ptPlanDueTick(in, now)
 }
 
-// ptPlanQualityTick plans a tick whose marker is not idle. nil: hand off.
-func ptPlanQualityTick(in map[string]any, now time.Time) (run *ptQTickRun) {
+// ptPlanDueTick plans a tick whose marker is at least 120 s old at now.
+func ptPlanDueTick(in map[string]any, now time.Time) (run *ptQTickRun) {
 	defer func() {
 		if r := recover(); r != nil {
 			u, is := r.(ptQUnsure)
@@ -64,10 +62,6 @@ func ptPlanQualityTick(in map[string]any, now time.Time) (run *ptQTickRun) {
 			run = nil
 		}
 	}()
-	if !ptQualityDue(in, now) {
-		ptHandOff("quality_due_margin")
-		return nil
-	}
 	e, ok := ptQualityEnvLive(now)
 	if !ok {
 		ptHandOff("quality_due_env")
@@ -122,6 +116,11 @@ func ptQWhyCode(why string) string {
 
 // run is the handler body: it returns the stdout of quality_cache.
 func (t *ptQTickRun) run(r *ptRun) string {
+	if t.late != nil {
+		if t = t.late(); t == nil {
+			return ""
+		}
+	}
 	e := t.e
 	e.redactStatus = r.redactStatus
 	remaining := r.dl.remaining
