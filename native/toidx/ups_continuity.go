@@ -135,8 +135,8 @@ func upsResumeRequested(text string) bool {
 
 type upsContJob struct {
 	hint       string
-	markerPath string    // the once-per-(prior session, form) marker the run claims
-	serve      *upsServe // record_hint_serve of the files the block named
+	markerPath string         // the once-per-(prior session, form) marker the run claims
+	serve      *upsServe      // record_hint_serve of the files the block named
 	credit     *upsResumeBook // the resume_lean savings row booked while the block was built (ups_resume_book.go)
 	env        *ptQEnv
 }

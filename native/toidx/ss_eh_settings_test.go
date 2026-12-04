@@ -143,13 +143,13 @@ func TestSsEHSettingsCleanupPeriod(t *testing.T) {
 
 func TestSsHookIdentity(t *testing.T) {
 	for cmd, want := range map[string]string{
-		"python3 measure.py quality-cache --warn --quiet": "measure.py:quality-cache",
-		"python3 read_cache.py --quiet":                  "read_cache.py",
-		"python3 read_cache.py --clear --quiet":          "read_cache.py:--clear",
-		"echo COMPACTION GUIDANCE here":                  "echo:COMPACTION",
-		`python3 "C:\x\measure.py" compact-restore --new-session-only`: "measure.py:compact-restore:--new-session-only",
+		"python3 measure.py quality-cache --warn --quiet":                               "measure.py:quality-cache",
+		"python3 read_cache.py --quiet":                                                 "read_cache.py",
+		"python3 read_cache.py --clear --quiet":                                         "read_cache.py:--clear",
+		"echo COMPACTION GUIDANCE here":                                                 "echo:COMPACTION",
+		`python3 "C:\x\measure.py" compact-restore --new-session-only`:                  "measure.py:compact-restore:--new-session-only",
 		`D="$(ls -d /a/*/ | sort -V | tail -n1)"; python3 "$D/run.py" x.py session-end`: "x.py:session-end",
-		"bash -c `which python3` foo.py --clear": "foo.py:foo.py:--clear", // the script after the subshell counts as the subcommand
+		"bash -c `which python3` foo.py --clear":                                        "foo.py:foo.py:--clear", // the script after the subshell counts as the subcommand
 	} {
 		if got := ssHookCommandIdentity(cmd); got != want {
 			t.Errorf("%q: got %q want %q", cmd, got, want)

@@ -319,7 +319,7 @@ func (t *ssQForce) lock(remaining func() float64, warn func(string)) *ptLease {
 	return nil
 }
 
-// ssQStemTail is re.sub(r'[^0-9A-Za-z-]', '', Path(cache_path).stem[-8:]).
+// ssQStemTail is re.sub(r'[^0-9A-Za-z-]', ”, Path(cache_path).stem[-8:]).
 func ssQStemTail(cachePath string) string {
 	stem := pyStem(cachePath)
 	if n := pyStrLen(stem); n > 8 {

@@ -97,8 +97,8 @@ type prrJob struct {
 	debitEv   *ptCompressionEvent
 	codemap   *prrCodemapNote // codemap_ledger.note_read for this file (prr_codemap.go)
 	hint      *prrHintClaim   // claim_hint_follow for this file (prr_hint.go)
-	reset     *prrResetPlan // a compaction boundary's context reset (prr_compact.go)
-	handBack  bool          // the run could not do what the plan decided: Python takes the call
+	reset     *prrResetPlan   // a compaction boundary's context reset (prr_compact.go)
+	handBack  bool            // the run could not do what the plan decided: Python takes the call
 }
 
 // prrDenyJSON is _emit_pretool_response("deny", reason, context).

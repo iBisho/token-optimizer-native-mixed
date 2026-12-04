@@ -49,12 +49,12 @@ func upsColdHasBlocks(o pyObj) bool {
 // upsColdWarn is one planned warning: everything evaluate decides before it
 // publishes the marker.
 type upsColdWarn struct {
-	e                  *ptQEnv
-	dir, marker        string
-	gapKey, stateJSON  string
-	told               float64
-	text               string
-	event              *ptQPlannedEvent
+	e                 *ptQEnv
+	dir, marker       string
+	gapKey, stateJSON string
+	told              float64
+	text              string
+	event             *ptQPlannedEvent
 }
 
 // upsKeepwarmTTL is cache_policy._keepwarm_ttl_kind(usage) == "1h".

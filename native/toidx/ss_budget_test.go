@@ -103,14 +103,14 @@ func TestSsBudgetObserveSkips(t *testing.T) {
 		env     map[string]string
 		create  bool
 	}{
-		"remote":           {ssBudgetPayload, map[string]string{"CLAUDE_CODE_REMOTE": "True"}, true},
-		"no trends.db":     {ssBudgetPayload, nil, false},
-		"relative cwd":     {`{"session_id": "s", "cwd": "proj", "transcript_path": "C:\\t.jsonl"}`, nil, true},
-		"drive-relative":   {`{"session_id": "s", "cwd": "C:proj", "transcript_path": "C:\\t.jsonl"}`, nil, true},
-		"numeric cwd":      {`{"session_id": "s", "cwd": 5, "transcript_path": "C:\\t.jsonl"}`, nil, true},
-		"no transcript":    {`{"session_id": "s", "cwd": "C:\\p"}`, nil, true},
-		"numeric session":  {`{"session_id": 7, "cwd": "C:\\p", "transcript_path": "C:\\t.jsonl"}`, nil, true},
-		"empty session":    {`{"session_id": "", "cwd": "C:\\p", "transcript_path": "C:\\t.jsonl"}`, nil, true},
+		"remote":          {ssBudgetPayload, map[string]string{"CLAUDE_CODE_REMOTE": "True"}, true},
+		"no trends.db":    {ssBudgetPayload, nil, false},
+		"relative cwd":    {`{"session_id": "s", "cwd": "proj", "transcript_path": "C:\\t.jsonl"}`, nil, true},
+		"drive-relative":  {`{"session_id": "s", "cwd": "C:proj", "transcript_path": "C:\\t.jsonl"}`, nil, true},
+		"numeric cwd":     {`{"session_id": "s", "cwd": 5, "transcript_path": "C:\\t.jsonl"}`, nil, true},
+		"no transcript":   {`{"session_id": "s", "cwd": "C:\\p"}`, nil, true},
+		"numeric session": {`{"session_id": 7, "cwd": "C:\\p", "transcript_path": "C:\\t.jsonl"}`, nil, true},
+		"empty session":   {`{"session_id": "", "cwd": "C:\\p", "transcript_path": "C:\\t.jsonl"}`, nil, true},
 	}
 	for name, tc := range cases {
 		c := ssBudgetCtx(t, tc.payload, tc.env)
@@ -141,10 +141,10 @@ func TestSsBudgetObserveRefusals(t *testing.T) {
 		payload string
 		env     map[string]string
 	}{
-		"rooted cwd":       {`{"session_id": "s", "cwd": "\\p", "transcript_path": "C:\\t.jsonl"}`, nil},
-		"unc transcript":   {`{"session_id": "s", "cwd": "C:\\p", "transcript_path": "\\\\srv\\share\\t.jsonl"}`, nil},
-		"arabic digits":    {ssBudgetPayload, map[string]string{"SLASH_COMMAND_TOOL_CHAR_BUDGET": "\u0661\u0662"}},
-		"beyond int64":     {ssBudgetPayload, map[string]string{"SLASH_COMMAND_TOOL_CHAR_BUDGET": "99999999999999999999"}},
+		"rooted cwd":     {`{"session_id": "s", "cwd": "\\p", "transcript_path": "C:\\t.jsonl"}`, nil},
+		"unc transcript": {`{"session_id": "s", "cwd": "C:\\p", "transcript_path": "\\\\srv\\share\\t.jsonl"}`, nil},
+		"arabic digits":  {ssBudgetPayload, map[string]string{"SLASH_COMMAND_TOOL_CHAR_BUDGET": "\u0661\u0662"}},
+		"beyond int64":   {ssBudgetPayload, map[string]string{"SLASH_COMMAND_TOOL_CHAR_BUDGET": "99999999999999999999"}},
 	} {
 		c := ssBudgetCtx(t, tc.payload, tc.env)
 		p := ssBudgetDB(t, c, true)

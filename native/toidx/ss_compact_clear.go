@@ -168,7 +168,7 @@ func ssPlanPublish(dir string) {
 			if !ptQASCII(parts[0]) {
 				ptQFail("context-reset temp name with a non-ASCII pid")
 			}
-			if ok, _ := ptASCIIDigits(parts[0]); !ok ||strings.Trim(parts[1], "0123456789abcdef") != "" {
+			if ok, _ := ptASCIIDigits(parts[0]); !ok || strings.Trim(parts[1], "0123456789abcdef") != "" {
 				continue
 			}
 			info, err := en.Info()

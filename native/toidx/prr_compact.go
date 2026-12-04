@@ -32,8 +32,8 @@ import (
 )
 
 const (
-	prrCompactMaxPaths = 32      // _COMPACT_SCAN_MAX_PATHS
-	prrCompactMaxSeen  = 256     // _COMPACT_SCAN_MAX_SEEN
+	prrCompactMaxPaths = 32       // _COMPACT_SCAN_MAX_PATHS
+	prrCompactMaxSeen  = 256      // _COMPACT_SCAN_MAX_SEEN
 	prrCompactScanCap  = 64 << 20 // a delta this big may outrun the 0.25 s scan budget: Python decides
 )
 

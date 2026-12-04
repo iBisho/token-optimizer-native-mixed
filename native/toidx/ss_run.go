@@ -293,16 +293,16 @@ func ssRequire(name string, fn ssStep) ssStep {
 // The steps. Each ss_<step>.go assigns its own in an init() (or here, once
 // written); nil = not ported = hand-off.
 var (
-	ssStepEnsureHealth    ssStep // measure._ensure_health_daemon_revive_first + run_ensure_health
-	ssStepObserveBudget   ssStep // setup_budget_monitor.observe_hook
-	ssStepQualityForce    ssStep // daemon pulse, settings self-heal, quality_cache(force=True)
-	ssStepCompactRestore  ssStep // compact_restore(is_compact=True)
-	ssStepClearCompacted  ssStep // _clear_resume_dedup_markers + read_cache.handle_clear_compacted
-	ssStepNewSession      ssStep // marker + compact_restore(new_session_only=True)
-	ssStepCodemapCleanup  ssStep // codemap_hint.cleanup_old_indexes_daily
-	ssStepCodemapHint     ssStep // codemap_hint.session_text
-	ssStepRoutingDefault  ssStep // routing_default.session_start
-	ssReady               = false
+	ssStepEnsureHealth   ssStep // measure._ensure_health_daemon_revive_first + run_ensure_health
+	ssStepObserveBudget  ssStep // setup_budget_monitor.observe_hook
+	ssStepQualityForce   ssStep // daemon pulse, settings self-heal, quality_cache(force=True)
+	ssStepCompactRestore ssStep // compact_restore(is_compact=True)
+	ssStepClearCompacted ssStep // _clear_resume_dedup_markers + read_cache.handle_clear_compacted
+	ssStepNewSession     ssStep // marker + compact_restore(new_session_only=True)
+	ssStepCodemapCleanup ssStep // codemap_hint.cleanup_old_indexes_daily
+	ssStepCodemapHint    ssStep // codemap_hint.session_text
+	ssStepRoutingDefault ssStep // routing_default.session_start
+	ssReady              = false
 )
 
 // ---- diagnostics log (sessionstart_runner._write_diagnostics) ----------------------------
