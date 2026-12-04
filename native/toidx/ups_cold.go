@@ -5,15 +5,13 @@ package main
 // assistant usage comes from _bounded_last_usage, the final 1 MiB of the
 // transcript).
 //
-// Only the decision "pass" is native, and only when it has no side effect:
-// every path that would warn, hold the prompt or write a marker (an idle gap
-// of an hour or more on a context of 300K or more that was not told yet)
-// hands the hook to Python, which also owns the price card, the marker
-// publish and the checkpoint of the "ask" mode.
+// Native: "pass" (no side effect) and "warn" (an idle gap of an hour or more
+// on a context of 300K or more that was not told yet: the systemMessage, the
+// marker publish under its lease and the compression event, ups_cold_warn.go).
+// The "ask" mode (a checkpoint captured in a worker process, a held prompt)
+// stays with Python.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"io"
 	"os"
 	"path/filepath"
@@ -70,25 +68,26 @@ func upsColdPrune(dir string, now time.Time) {
 }
 
 // upsColdLastUsage is _bounded_last_usage(path): the last main-session
-// assistant row of the final 1 MiB with a non-empty usage.
-func upsColdLastUsage(path string) (usage pyObj, ts any, found bool) {
+// assistant row of the final 1 MiB with a non-empty usage, with its model
+// (message.model or row.model) and timestamp.
+func upsColdLastUsage(path string) (usage pyObj, model any, ts any, found bool) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	defer f.Close()
 	size, err := f.Seek(0, io.SeekEnd)
 	if err != nil {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	start := max(0, size-upsColdTailBytes)
 	if _, err := f.Seek(start, io.SeekStart); err != nil {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	buf := make([]byte, upsColdTailBytes)
 	n, err := io.ReadFull(f, buf)
 	if err != nil && err != io.ErrUnexpectedEOF && err != io.EOF {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	lines := strings.Split(string(buf[:n]), "\n")
 	if start > 0 {
@@ -118,18 +117,20 @@ func upsColdLastUsage(path string) (usage pyObj, ts any, found bool) {
 			continue
 		}
 		u, isU := ptQGet(msg, "usage", nil).(pyObj)
-		model := upsPyOr(ptQGet(msg, "model", nil), ptQGet(row, "model", nil))
-		if !isU || len(u) == 0 || model == "<synthetic>" {
+		m := upsPyOr(ptQGet(msg, "model", nil), ptQGet(row, "model", nil))
+		if !isU || len(u) == 0 || m == "<synthetic>" {
 			continue
 		}
-		return u, upsPyOr(ptQGet(row, "timestamp", nil), ptQGet(row, "ts", nil)), true
+		return u, m, upsPyOr(ptQGet(row, "timestamp", nil), ptQGet(row, "ts", nil)), true
 	}
-	return nil, nil, false
+	return nil, nil, nil, false
 }
 
-// upsColdGuardPass reports that cold_guard.evaluate returns {"kind": "pass"}
-// without touching anything; it hands off (ptQFail) when it might not.
-func (e *ptQEnv) upsColdGuardPass(in map[string]any, now time.Time) bool {
+// upsColdGuard is cold_guard.evaluate on this port: nil is {"kind": "pass"}
+// without touching anything, a *upsColdWarn the "warn" decision; it hands off
+// (ptQFail) when Python might do something else (the "ask" mode, ask-mode
+// marker history, state it cannot read).
+func (e *ptQEnv) upsColdGuard(in map[string]any, now time.Time) *upsColdWarn {
 	snap, ok := ptSnapshotDir()
 	if !ok {
 		ptQFail("snapshot dir this port cannot resolve")
@@ -141,16 +142,16 @@ func (e *ptQEnv) upsColdGuardPass(in map[string]any, now time.Time) bool {
 	sid, sidIsStr := in["session_id"].(string)
 	text, isStr := prompt.(string)
 	if !isStr || pyStrip(text) == "" || strings.HasPrefix(pyLstrip(text), "/") {
-		return true
+		return nil
 	}
 	if _, has := in["agent_id"]; has {
-		return true
+		return nil
 	}
 	if _, has := os.LookupEnv("TOKEN_OPTIMIZER_KEEPWARM_PING"); has {
-		return true
+		return nil
 	}
 	if !sidIsStr || !upsSessionIDRe.MatchString(sid) {
-		return true
+		return nil
 	}
 	mode := "warn"
 	if v, set := os.LookupEnv("TOKEN_OPTIMIZER_COLD_GUARD"); set && (v == "off" || v == "warn" || v == "ask") {
@@ -159,35 +160,35 @@ func (e *ptQEnv) upsColdGuardPass(in map[string]any, now time.Time) bool {
 		mode = s
 	}
 	if mode == "off" {
-		return true
+		return nil
 	}
 
 	// _transcript: the confined path must be projects/<project>/<session>.jsonl.
 	tp, isTP := in["transcript_path"].(string)
 	if !isTP {
 		if in["transcript_path"] == nil || !pyTruthy(in["transcript_path"]) {
-			return true // Path(None) raises TypeError: no transcript
+			return nil // Path(None) raises TypeError: no transcript
 		}
 		ptQFail("transcript_path of an unusual type")
 	}
 	if tp == "" {
-		return true
+		return nil
 	}
 	path, ok := e.upsConfineTranscript(tp)
 	if !ok {
-		return true
+		return nil
 	}
 	projects, ok := upsResolveNonStrict(filepath.Join(e.claudeDir, "projects"))
 	if !ok {
 		ptQFail("projects directory that does not resolve")
 	}
 	if !samePath(filepath.Dir(filepath.Dir(path)), projects) || filepath.Base(path) != sid+".jsonl" {
-		return true
+		return nil
 	}
 
-	usage, ts, found := upsColdLastUsage(path)
+	usage, model, ts, found := upsColdLastUsage(path)
 	if !found {
-		return true // context 0 < 300K
+		return nil // context 0 < 300K
 	}
 	context := ptQContextTokenCount(usage)
 	var last float64
@@ -206,22 +207,33 @@ func (e *ptQEnv) upsColdGuardPass(in map[string]any, now time.Time) bool {
 		}
 	}
 	if context < upsColdMinContext || !haveLast {
-		return true
+		return nil
 	}
 	idle := float64(now.UnixNano())/1e9 - last
 	if idle < upsColdHour {
-		return true
+		return nil
 	}
 	// Idle for an hour on a big context: told already for this gap?
-	sum := sha256.Sum256([]byte(sid))
-	marker := ptQReadJSON(filepath.Join(dir, hex.EncodeToString(sum[:])+".json"), false)
-	if marker.state == ptQFileOK {
-		if o, isO := marker.v.(pyObj); isO {
-			if gk, isS := ptQGet(o, "gap_key", nil).(string); isS && gk == ts.(string) {
-				return true
-			}
+	marker := upsColdMarkerPath(dir, sid)
+	cur := ptQReadJSON(marker, false)
+	switch cur.state {
+	case ptQFileMissing:
+	case ptQFileOK:
+		o, isO := cur.v.(pyObj)
+		if !isO {
+			ptQFail("cold-guard marker that is not a dict")
 		}
+		if gk, isS := ptQGet(o, "gap_key", nil).(string); isS && gk == ts.(string) {
+			return nil
+		}
+		if upsColdHasBlocks(o) {
+			ptQFail("cold-guard marker with ask-mode history")
+		}
+	default:
+		ptQFail("cold-guard marker this port cannot read")
 	}
-	ptQFail("cold session: the guard warns or holds this prompt")
-	return false
+	if mode == "ask" {
+		ptQFail("cold guard ask mode: checkpoint capture in a worker process")
+	}
+	return e.upsPlanColdWarn(dir, marker, sid, filepath.Base(filepath.Dir(path)), ts.(string), model, usage, context, idle, now)
 }

@@ -151,9 +151,10 @@ var (
 	upsExactLegacy  = regexp.MustCompile(`^([0-9]+)(?:[-.]([0-9]+))?-(opus|sonnet|haiku)$`)
 )
 
-// upsExactCard is savings._counted_exact_card(model, tier_data) without a
-// prompt length (a card that also has a long-context table is not resolved).
-func upsExactCard(model string, t upsPriceTables) map[string]float64 {
+// upsExactCard is savings._counted_exact_card(model, tier_data, prompt_tokens):
+// without a prompt length (nil) a card that also has a long-context table is
+// not resolved.
+func upsExactCard(model string, t upsPriceTables, prompt *int64) map[string]float64 {
 	if model == "" {
 		return nil
 	}
@@ -173,8 +174,13 @@ func upsExactCard(model string, t upsPriceTables) map[string]float64 {
 		if !has {
 			return nil, false
 		}
-		if _, long := t.lc[k]; long {
-			return nil, true // prompt_tokens is None: not resolved
+		if lcCard, long := t.lc[k]; long {
+			if prompt == nil {
+				return nil, true // prompt_tokens is None: not resolved
+			}
+			if *prompt > 100_000 { // ANTHROPIC_LONG_CONTEXT_INPUT_THRESHOLD
+				return lcCard, true
+			}
 		}
 		return card, true
 	}
@@ -279,7 +285,7 @@ func (e *ptQEnv) upsExactRate(sidSafe, family, rateKey string, t upsPriceTables)
 			best = it
 		}
 	}
-	card := upsExactCard(best.model, t)
+	card := upsExactCard(best.model, t, nil)
 	rate, has := card[rateKey]
 	if rateKey == "cache_write_1h" && (!has || math.IsNaN(rate) || math.IsInf(rate, 0)) {
 		rate, has = card["cache_write"]

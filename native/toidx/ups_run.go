@@ -16,10 +16,11 @@ package main
 // stderr goes to a diagnostics log, never to the host.
 //
 // Native: the consent gate (an opted-out install prints nothing), the cold
-// guard's "pass", the continuity hint (ups_continuity*.go), the verbosity
-// steer when it is off, the quality tick with its warn branch
-// (ups_quality.go). Python: cold-guard warn/hold, harness hosts, a missing
-// quality cache, TOKEN_OPTIMIZER_VERBOSITY_STEER=1.
+// guard's "pass" and "warn" (ups_cold*.go), the continuity hint and the lean
+// resume (ups_continuity.go, ups_resume*.go), the verbosity steer when it is
+// off, the quality tick with its warn branch and its bootstrap
+// (ups_quality.go, ups_boot.go). Python: the cold guard's "ask" mode, harness
+// hosts, TOKEN_OPTIMIZER_VERBOSITY_STEER=1.
 
 import (
 	"io"
@@ -139,6 +140,7 @@ func upsPruneHandOffLogs(dir, prefix string, now time.Time) {
 
 type upsPlanned struct {
 	snap string
+	cold *upsColdWarn
 	cont *upsContJob
 	tick *upsTick
 }
@@ -208,10 +210,7 @@ func upsPlan(in map[string]any, now time.Time) (plan *upsPlanned) {
 		return nil
 	}
 	p := &upsPlanned{snap: snap}
-	if !e.upsColdGuardPass(in, now) {
-		upsHandOff("cold_guard")
-		return nil
-	}
+	p.cold = e.upsColdGuard(in, now)
 	p.cont = e.upsPlanContinuity(in)
 	if v, set := os.LookupEnv("TOKEN_OPTIMIZER_VERBOSITY_STEER"); set && pyStrip(v) == "1" {
 		upsHandOff("verbosity_steer")
@@ -233,6 +232,9 @@ func (p *upsPlanned) execute(stdout, stderr io.Writer) {
 	r.dl = dl
 	defer dl.cancel()
 	var bufs []string
+	if p.cold != nil {
+		bufs = append(bufs, p.cold.run())
+	}
 	if p.cont != nil {
 		bufs = append(bufs, p.cont.run(r))
 	}

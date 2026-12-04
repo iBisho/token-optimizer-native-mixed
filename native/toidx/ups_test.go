@@ -252,30 +252,30 @@ func TestUPSColdGuardPass(t *testing.T) {
 	}
 	now := time.Now()
 	// A slash command, a blank prompt and a subagent pass without reading the transcript.
-	if !e.upsColdGuardPass(map[string]any{"prompt": "/clear", "session_id": sid, "transcript_path": tp}, now) ||
-		!e.upsColdGuardPass(map[string]any{"prompt": "  ", "session_id": sid}, now) ||
-		!e.upsColdGuardPass(map[string]any{"prompt": "x", "session_id": sid, "agent_id": "a"}, now) {
+	if e.upsColdGuard(map[string]any{"prompt": "/clear", "session_id": sid, "transcript_path": tp}, now) != nil ||
+		e.upsColdGuard(map[string]any{"prompt": "  ", "session_id": sid}, now) != nil ||
+		e.upsColdGuard(map[string]any{"prompt": "x", "session_id": sid, "agent_id": "a"}, now) != nil {
 		t.Error("expected pass")
 	}
 	write(row(recent, 500_000))
-	if !e.upsColdGuardPass(in, now) {
+	if e.upsColdGuard(in, now) != nil {
 		t.Error("a recent big session passes")
 	}
 	write(row(old, 100_000))
-	if !e.upsColdGuardPass(in, now) {
+	if e.upsColdGuard(in, now) != nil {
 		t.Error("an old small session passes")
 	}
 	write(row(old, 500_000))
 	func() {
 		defer func() {
 			if r := recover(); r == nil {
-				t.Error("a cold big session must hand off")
+				t.Error("a cold big session without a ready trends.db must hand off")
 			}
 		}()
-		e.upsColdGuardPass(in, now)
+		e.upsColdGuard(in, now)
 	}()
 	t.Setenv("TOKEN_OPTIMIZER_COLD_GUARD", "off")
-	if !e.upsColdGuardPass(in, now) {
+	if e.upsColdGuard(in, now) != nil {
 		t.Error("mode off passes")
 	}
 }
