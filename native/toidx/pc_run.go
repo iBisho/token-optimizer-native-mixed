@@ -44,14 +44,17 @@ func pcPins() []struct{ rel, blob string } {
 	return append(append([]struct{ rel, blob string }(nil), postToolNativePins...), pcExtraPins...)
 }
 
-// pcKindOf names the command: "capture", "dynamic", "post", "clear" or "" for
-// anything this file does not answer.
+// pcKindOf names the command: "capture" (PreCompact), "failure" (StopFailure),
+// "dynamic", "post", "clear" or "" for anything this file does not answer.
 func pcKindOf(scriptRel string, args []string) string {
 	switch scriptRel {
 	case pcMeasureRel:
 		switch {
 		case len(args) == 4 && args[0] == "compact-capture" && args[1] == "--trigger" &&
 			(args[2] == "auto" || args[2] == "stop-failure") && args[3] == "--quiet":
+			if args[2] == "stop-failure" {
+				return "failure"
+			}
 			return "capture"
 		case len(args) == 2 && args[0] == "dynamic-compact-instructions" && args[1] == "--quiet":
 			return "dynamic"
@@ -78,7 +81,7 @@ func pcKindOfArgs(args []string) string {
 }
 
 func pcStdinCap(kind string) int {
-	if kind == "capture" || kind == "dynamic" {
+	if kind == "capture" || kind == "failure" || kind == "dynamic" {
 		return pcMeasureStdinCap
 	}
 	return pcWideStdinCap
@@ -135,6 +138,10 @@ func pcNativeTo(kind string, data []byte, interp string, plan hookPlan, now time
 			return pcClearNativeTo(in, stdout, stderr)
 		case "post":
 			return pcPostNativeTo(in, now, stdout, stderr)
+		case "capture":
+			return pcCaptureNativeTo(in, "auto", now, stderr)
+		case "failure":
+			return pcCaptureNativeTo(in, "stop-failure", now, stderr)
 		}
 		ptHandOff("not_ported")
 		return false

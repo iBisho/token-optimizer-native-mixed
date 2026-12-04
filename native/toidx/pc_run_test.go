@@ -16,7 +16,7 @@ func TestPcKindOf(t *testing.T) {
 		want string
 	}{
 		{pcMeasureRel, []string{"compact-capture", "--trigger", "auto", "--quiet"}, "capture"},
-		{pcMeasureRel, []string{"compact-capture", "--trigger", "stop-failure", "--quiet"}, "capture"},
+		{pcMeasureRel, []string{"compact-capture", "--trigger", "stop-failure", "--quiet"}, "failure"},
 		{pcMeasureRel, []string{"compact-capture", "--trigger", "stop", "--quiet"}, ""},
 		{pcMeasureRel, []string{"compact-capture", "--trigger", "auto"}, ""},
 		{pcMeasureRel, []string{"dynamic-compact-instructions", "--quiet"}, "dynamic"},
