@@ -14,9 +14,9 @@ import (
 // plugin root; cache=true puts the root under plugins/cache/<mkt>/token-optimizer/<v>.
 func newSsSetCtx(t *testing.T, cache bool) *ssCtx {
 	t.Helper()
-	snap := t.TempDir()
+	snap := ssLongTempDir(t)
 	t.Setenv("TOKEN_OPTIMIZER_SNAPSHOT_DIR", snap)
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", ssLongTempDir(t))
 	t.Setenv("TOKEN_OPTIMIZER_REDACT_PATTERNS_FILE", "")
 	e := newPtQTestEnv(t, map[string]string{"TOKEN_OPTIMIZER_SNAPSHOT_DIR": snap})
 	e.redactStatus = func() {} // no status file from a unit test
@@ -29,9 +29,25 @@ func newSsSetCtx(t *testing.T, cache bool) *ssCtx {
 	return &ssCtx{in: map[string]any{}, env: e, home: e.claudeDir, snap: snap, plan: hookPlan{root: root}}
 }
 
+// ssLongTempDir is t.TempDir() spelled the way Python's Path.resolve() spells
+// it. On the CI runner TEMP is C:\Users\RUNNER~1\...: CLAUDE_CONFIG_DIR in that
+// 8.3 form makes claudeConfigDir defer to Python (the resolved path differs),
+// which is a correct hand-off but not what these unit tests exercise.
+func ssLongTempDir(t *testing.T) string {
+	t.Helper()
+	d, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// ssSetWhy is the hand-off reason of the last ssSetRun that handed off.
+var ssSetWhy string
+
 func ssSetRun(c *ssCtx, f func()) bool {
-	_, ok := ptQTry(func() int { f(); return 0 })
-	return ok
+	ssSetWhy = ssQTry(f)
+	return ssSetWhy == ""
 }
 
 func TestSsPluginProbes(t *testing.T) {
@@ -83,7 +99,7 @@ func TestSsSettingsSelfHealSnapshot(t *testing.T) {
 	sp := filepath.Join(c.env.claudeDir, "settings.json")
 	ptQWrite(t, sp, `{"model": "opus", "env": {"A": "b"}, "apiToken": "zzz", "hooks": {}}`)
 	if !ssSetRun(c, func() { ssEHSelfHeal(c) }) {
-		t.Fatal("healthy sighting handed off")
+		t.Fatalf("healthy sighting handed off: %s", ssSetWhy)
 	}
 	heal := ssHealDir(c)
 	hw, err := os.ReadFile(filepath.Join(heal, "highwater.json"))

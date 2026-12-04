@@ -178,6 +178,10 @@ def main_session_start():
     suite = hg.Suite("session-start", SESSION_START, [],
                      he.REPO / "native" / "toidx" / "testdata" / "session-start", scenarios, "sessionstart-native",
                      prep=prep, state=ss_state, warm=(payload(), seed()),
+                     # A home's first SessionStart installs hooks, measures the baseline and starts the throttles that a
+                     # real install already has; native hands that run to Python. One Python start in the same home
+                     # first (another session id) brings it to the steady state the native path is compared in.
+                     pre=payload(sid="eq-session-start-pre"),
                      env={"TOKEN_OPTIMIZER_COLD_COMPILE_WAIT_S": "-1", "TOKEN_OPTIMIZER_NATIVE_SESSIONSTART": "1"})
     return hg.main(suite)
 

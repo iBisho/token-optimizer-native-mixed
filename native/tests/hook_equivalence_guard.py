@@ -50,7 +50,7 @@ class Suite:
     expected path, extra env or None)]."""
 
     def __init__(self, label, script_rel, script_args, fixture_dir, scenarios, native_path,
-                 prep=None, state=None, settle=None, warm=None, env=None):
+                 prep=None, state=None, settle=None, warm=None, env=None, pre=None):
         self.label = label
         self.script_rel = script_rel
         self.script_args = list(script_args)
@@ -62,6 +62,18 @@ class Suite:
         self.settle = settle or (lambda home: None)
         self.warm = warm  # (stdin bytes, setup(home) or None): one run that warms the bytecode first
         self.env = dict(env or {})  # added to every run (e.g. the cold-compile gate off)
+        # stdin of one run through Python in every fresh home, after its setup and before the scenario: a hook
+        # whose first run in a home installs and measures things (SessionStart) is then compared in the state
+        # a real install is in, not only on the first-run path that hands off.
+        self.pre = pre
+
+    def run_pre(self, root, home, env):
+        """The suite's priming run through Python (never toidx), when it has one."""
+        if self.pre is None:
+            return
+        subprocess.run(self.cmd(root), input=he.expand_home(self.pre, home), capture_output=True, env=env,
+                       timeout=120)
+        self.settle(home)
 
     def cmd(self, root):
         return [sys.executable, str(root / "hooks" / "run.py"), self.script_rel, *self.script_args]
@@ -219,6 +231,7 @@ def record_fixtures(suite, outdir):
                        CLAUDE_PLUGIN_ROOT=str(root), **dict(suite.env, **(extra or {})))
             if setup:
                 setup(home)
+            suite.run_pre(root, home, env)
             now = time.time()
             pre = rel_clocks(he.fx_snapshot(home, roots, now), now)
             codes, outs, notices = [], [], []
@@ -295,6 +308,7 @@ def compare(suite, toidx):
         he.record(home, env)
         if setup:
             setup(home)
+        suite.run_pre(root, home, env)
         return home, env
 
     def mask(data, home):

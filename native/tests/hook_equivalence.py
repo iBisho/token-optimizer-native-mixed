@@ -1438,8 +1438,42 @@ def golden_rmchild(base, name):
     target = base / name
     if target.is_symlink():
         target.unlink()
-    elif target.exists():
-        shutil.rmtree(target)
+        return
+    # A hook can leave a detached child behind (the dashboard self-heal, the
+    # recommendations refresh, the code-map warm): it runs for seconds after
+    # the hook returned and holds files under the base, so Windows refuses the
+    # delete. Retry, and from the second try stop whatever still runs from the
+    # base (it is a scratch directory the harness owns).
+    tries = 9
+    for attempt in range(tries):
+        if not target.exists():
+            return
+        try:
+            shutil.rmtree(target)
+            return
+        except OSError:
+            if attempt == tries - 1:
+                raise
+            if attempt >= 1:
+                golden_reap(base)
+            time.sleep(0.5 * (attempt + 1))
+
+
+def golden_reap(base):
+    """Stop the processes whose command line names the golden base (detached
+    hook children). Windows only: the other platforms release deleted files."""
+    if os.name != "nt":
+        return
+    needle = str(base).replace("'", "''")
+    script = ("Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.ProcessId -ne %d "
+              "-and $_.CommandLine -and $_.CommandLine.IndexOf('%s', [StringComparison]::OrdinalIgnoreCase) -ge 0 } "
+              "| ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+              % (os.getpid(), needle))
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                       capture_output=True, timeout=60, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def golden_hash_masks(work):

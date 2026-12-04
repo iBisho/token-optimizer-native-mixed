@@ -362,8 +362,30 @@ func isSafeSubdir(candidate, base string) bool {
 	if err != nil {
 		return false
 	}
-	baseRes, _ := resolvePlain(base)
-	return !samePath(res, baseRes) && isRelativeTo(res, baseRes)
+	return !samePath(res, resolveLoose(base)) && isRelativeTo(res, resolveLoose(base))
+}
+
+// resolveLoose is Path.resolve(strict=False): the deepest existing ancestor is
+// resolved (links, and on Windows 8.3 short names such as RUNNER~1), the
+// missing tail is kept as written. resolvePlain only reports a move; this
+// follows it, so a resolved candidate compares against a resolved base.
+func resolveLoose(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return p
+	}
+	dir, tail := abs, ""
+	for {
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			return filepath.Join(real, tail)
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return abs
+		}
+		tail = filepath.Join(filepath.Base(dir), tail)
+		dir = parent
+	}
 }
 
 // claudePluginDataIdentity is plugin_env.resolve_claude_plugin_data_env for
