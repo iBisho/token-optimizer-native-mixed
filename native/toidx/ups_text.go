@@ -33,10 +33,10 @@ func upsLower(s string) string {
 	return strings.ToLower(s)
 }
 
-// upsCasefold is str.casefold() for ASCII (anything else is refused).
+// upsCasefold is str.casefold() as a comparison key (ups_casefold.go).
 func upsCasefold(s string) string {
 	if !ptQASCII(s) {
-		ptQFail("str.casefold() of non-ASCII")
+		return upsCasefoldNonASCII(s)
 	}
 	return strings.ToLower(s)
 }
