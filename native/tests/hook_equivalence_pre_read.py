@@ -142,6 +142,21 @@ def seed_hints(rows, sid=SID):
     return setup
 
 
+def seed_codemap(paths, until_in=600):
+    """<snap>/codemap/pending.json as codemap_ledger.log_lookup writes it: {path: [lookup event ids]} and the
+    end of the follow-up window (until_in seconds from now; negative: closed). A str is written as is."""
+    def setup(home):
+        d = home / "snap" / "codemap"
+        d.mkdir(parents=True, exist_ok=True)
+        if isinstance(paths, str):
+            text = paths
+        else:
+            text = json.dumps({"paths": {str(Path(p).resolve()): ids for p, ids in paths.items()},
+                               "until": time.time() + until_in}, separators=(",", ":"))
+        (d / "pending.json").write_text(text, encoding="utf-8")
+    return setup
+
+
 def seed_all(*setups):
     def setup(home):
         for each in setups:
@@ -294,6 +309,13 @@ def pre_payloads():
     one("first read of a file whose hint was credited", read_payload(notes), native, seed_hints([(notes, 60, 1)]))
     one("re-read of a hinted file with a seeded row", read_payload(notes, "toolu_pr_2"), native,
         seed_all(seed_store(notes), seed_hints([(notes, 60, 0), (other, 60, 0)])), env=model)
+    # a code-map lookup left <snap>/codemap/pending.json: a Read of a covered file inside the window is
+    # recorded in trends.db (note_read), one after the window closed deletes the file
+    one("read of a file a code-map lookup covered", read_payload(notes), native, seed_codemap({notes: [7, 9]}))
+    one("read of another file while a code-map lookup is pending", read_payload(notes), native, seed_codemap({other: [7]}))
+    one("read after the code-map follow-up window closed", read_payload(notes), native, seed_codemap({notes: [7]}, -60))
+    one("unreadable code-map pending file", read_payload(notes), native, seed_codemap("not json"))
+    one("code-map pending file that is not an object", read_payload(notes), native, seed_codemap("[1]"))
     # a compaction boundary in the transcript empties the read ledger (reset_context_state; a subagent: only
     # its ledger) and stamps the context reset marker; each boundary acts once
     boundary = {"transcript_path": str(PRE["compacted"])}
@@ -343,6 +365,9 @@ def pre_state(home):
         for table, rows in out["rows"].items():
             out["rows"][table] = [tuple(DECISION_TS.sub('"ts": 0.0', v) if isinstance(v, str) else v for v in row)
                                   for row in rows]
+        # a Read of a file a code-map lookup covered: (event id, path, time.time())
+        if "codemap_reads" in out["rows"]:
+            out["rows"]["codemap_reads"] = [(r[0], r[1], "<ts>") for r in out["rows"]["codemap_reads"]]
     return state
 
 

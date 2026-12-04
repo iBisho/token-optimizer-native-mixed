@@ -9,8 +9,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -97,7 +95,8 @@ type prrJob struct {
 	comp      *ptCompressionEvent
 	debitSav  *prrSavings // the reversal of a delta credit (emit_reread_debit)
 	debitEv   *ptCompressionEvent
-	hint      *prrHintClaim // claim_hint_follow for this file (prr_hint.go)
+	codemap   *prrCodemapNote // codemap_ledger.note_read for this file (prr_codemap.go)
+	hint      *prrHintClaim   // claim_hint_follow for this file (prr_hint.go)
 	reset     *prrResetPlan // a compaction boundary's context reset (prr_compact.go)
 	handBack  bool          // the run could not do what the plan decided: Python takes the call
 }
@@ -731,9 +730,11 @@ func prrPlan(data []byte) *prrJob {
 	}
 
 	// _codemap("note_read"): a pending code-map lookup records the read.
-	if _, err := os.Stat(filepath.Join(snap, "codemap", "pending.json")); err == nil || !errors.Is(err, fs.ErrNotExist) {
+	note, ok := prrPlanCodemap(snap, filePath)
+	if !ok {
 		return prrNo("codemap_pending")
 	}
+	job.codemap = note
 	if !ptSessionIDOK(sid) {
 		return prrNo("session_id")
 	}

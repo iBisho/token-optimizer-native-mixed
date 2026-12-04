@@ -64,6 +64,10 @@ func prrDumpState(t *testing.T, home string) pyObj {
 						cells[k] = prrDecisionTSRe.ReplaceAllString(s, `"ts": 0.0`)
 					}
 				}
+				// a Read of a file a code-map lookup covered: (event id, path, time.time())
+				if tbl.k == "codemap_reads" && len(cells) == 3 {
+					cells[2] = "<ts>"
+				}
 			}
 		}
 	}

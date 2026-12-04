@@ -98,6 +98,7 @@ func (j *prrJob) run(stdout, stderr io.Writer) {
 }
 
 func (j *prrJob) runStore(stdout io.Writer) {
+	j.codemap.run(j.snap) // _codemap("note_read"), before the store is opened
 	s := newPtStore(j.snap, j.sid)
 	defer s.close()
 	db, err := s.connect()

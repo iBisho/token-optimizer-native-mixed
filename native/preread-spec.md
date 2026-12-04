@@ -52,3 +52,21 @@ Main session (`agent_id` empty): one transaction deletes `file_reads`, `cached_c
 | The reset runs in one `with conn:` transaction; the cursor is written BEFORE it | `handle_read` | Go resets first, then writes the cursor; a reset the store refuses hands the whole call to Python (`reset_failed`) with the cursor untouched, so Python finds the boundary again | Python in that case lost the boundary (cursor advanced, ledger kept); the Go order cannot. A busy store only. |
 | `context_reset_at` holds `repr(max(now, previous))`, published with an exclusive create of `.context-reset-<pid>-<uuid>.tmp`, fsync, `os.replace`, under an OS byte-lock on `session-store/.context-reset-guard-<n>` (n = `sha256(marker path)[0] & 15`, waits up to 2 s); stale temporaries of dead writers older than a day are swept first | `context_reset_marker.publish` | `prrMarkContextReset`, `prrExclusive` (`prr_compact_windows.go`) | The same lock files are taken by the Python writers. A busy lock or an OSError prints `[Session Store] Context reset marker not updated: ...` to stderr and the read goes on. |
 | `mark_context_reset` runs only for the main session; `snapshot_reset_epoch` is read after the reset | `handle_read` | `prrPlanReset` bumps the planned epoch | - |
+
+## A2c: code-map follow-up note (`prr_codemap.go`)
+
+`_codemap("note_read", file_path)` runs at the top of the store branch, before the store is opened (`codemap_reread.note_read` -> `codemap_ledger.note_read`). A lookup that answered a question leaves `<snap>/codemap/pending.json` (`paths`: file -> lookup ids, `until`: end of the follow-up window). A Read of a covered file inside the window inserts one `codemap_reads` row per lookup id and bumps `codemap_events.reads_after`; a Read of anything after the window closed deletes the file.
+
+### Ported Python quirks
+
+| Behaviour | Python | Go | Why kept / fix |
+|---|---|---|---|
+| A missing, unreadable, non-UTF-8 or directory pending file, invalid JSON, or a non-object are all `{}`: nothing happens and the file stays | `_read_pending` try/except | `prrPlanCodemap` | Observable (file kept). |
+| A missing, zero, empty or non-numeric-falsy `until` counts as 0, so the window is closed and the Read deletes the file even when `paths` is present | `float(data.get("until") or 0) < time.time()` | `prrPlanCodemap` (`expired`) | The deletion is observable. |
+| `paths` that is not an object (list, number) makes `.get` raise: swallowed, file stays; a falsy `paths` is `{}` | `paths = data.get("paths") or {}` | same | - |
+| `until: true` is 1.0 (a bool is an int), so the window is closed; a huge integer `until` overflows `float()` and is swallowed (nothing, file stays); a huge float literal is infinite (never expires) | `float(...)` | `json.Number` + `ParseFloat` | Python semantics. |
+| The path is matched verbatim against the `paths` keys (the path as the hook received it, not resolved); on duplicate keys the last one wins | `paths.get(file_path)` | loop over the ordered object | - |
+| trends.db is opened with timeout 3 s, `PRAGMA busy_timeout=3000`, the full `codemap_ledger._SCHEMA` script and the `codemap_failures` `stage`/`code` column checks run on every covered Read, even when only the table already exists | `_connect` | `prrCodemapSchema`, `run` | Schema text is observable in `sqlite_master`; copied byte for byte. |
+| Every error (locked db, bad rows) is swallowed; the insert and the update share one commit, so a failed update leaves no `codemap_reads` row | `try/except Exception: pass` | `run` | - |
+| `codemap_reads.ts_epoch` is the wall clock at the Read (masked in the equivalence dump) | `time.time()` | `ptNow()` | - |
+| Not followed (hand off as `codemap_pending`): a UTF-8 BOM, a string `until`, ids that are not a list of ints (a string or dict would be iterated, a float or string raises mid-way after earlier ids were written), a pending file over 16 MiB, unsure JSON numbers | various | `prrPlanCodemap` returns `ok=false` | Rare; Python decides. |
