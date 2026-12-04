@@ -2,21 +2,28 @@ name: Native
 
 # Checks that the toidx sources (native/toidx) format, vet, build and run on
 # Windows, the only platform the fork supports. The shipped binaries come from
-# native-release.yml (native/README.md, "Distribution"). The Python tests that
-# compare the native paths against upstream need a real transcript history,
-# so they run locally (native/README.md, "Verify").
+# native-release.yml (native/README.md, "Distribution").
 #
-# Every step after gofmt runs even when an earlier one failed (`!cancelled()`),
-# so one run reports every problem at once; the job still ends red when any step
-# fails. Each golden fixture set is also recorded twice in the same run and the
-# two recordings are compared: a value that changes between recordings
-# (a wall-clock stamp, a machine id) shows up there, all of them at once.
+# Two stages, so a push is judged in minutes instead of one long serial job:
+#   build  gofmt, vet, go test, the binary, the source digest; uploads toidx.exe.
+#   hooks  one parallel job per hook: the Python equivalence harness against
+#          run.py, then the golden fixtures of that hook (record + upload +
+#          "up to date" check against native/toidx/testdata/<dir>).
+# Every step runs even when an earlier one failed (`!cancelled()`), so a job
+# reports every problem at once; jobs do not cancel each other (fail-fast off).
+#
+# Determinism (a second recording must equal the first: a value that changes
+# between recordings, a wall-clock stamp or a machine id, shows up there) doubles
+# the recording time, so it runs nightly, on manual runs and on pull requests,
+# not on every push.
 on:
   push:
     branches: [main]
     paths: ['native/**', '.github/workflows/native.yml']
   pull_request:
     paths: ['native/**', '.github/workflows/native.yml']
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,15 +31,8 @@ permissions:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # The fork supports Windows only.
-          - os: windows-latest
-            out: toidx.exe
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: native/toidx
@@ -42,7 +42,6 @@ jobs:
       # time budgets on the hosted runner (the 300k grep scenario could not be
       # recorded in 5 tries). Throwaway VM only; best effort.
       - name: Exclude the workspace and temp dir from Defender
-        if: runner.os == 'Windows'
         continue-on-error: true
         shell: pwsh
         working-directory: ${{ runner.temp }}  # the job default (native/toidx) exists only after checkout
@@ -66,247 +65,94 @@ jobs:
         run: go test ./...
       - name: build
         if: ${{ !cancelled() }}
-        # Windows: GUI subsystem, so the hook front door never opens a console
-        # window (pipes still work, as for pythonw.exe).
-        run: go build -trimpath -ldflags="-s -w ${{ runner.os == 'Windows' && '-H windowsgui' || '' }}" -o "dist/${{ matrix.out }}" .
+        # GUI subsystem, so the hook front door never opens a console window
+        # (pipes still work, as for pythonw.exe).
+        run: go build -trimpath -ldflags="-s -w -H windowsgui" -o dist/toidx.exe .
       - name: smoke
         if: ${{ !cancelled() }}
-        run: test "$(./dist/${{ matrix.out }} version)" -ge 2
+        run: test "$(./dist/toidx.exe version)" -ge 2
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: toidx-${{ runner.os }}
+          path: native/toidx/dist/toidx.exe
       - uses: actions/setup-python@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() }}
         with:
           python-version: '3.12'
       - name: source digest matches native_index.source_digest
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() }}
         run: |
           go_digest=$(./dist/toidx.exe source-digest .)
           py_digest=$(cd ../.. && python -c "import sys; sys.path.insert(0, 'skills/token-optimizer/scripts'); from _measure.native_index import source_digest; print(source_digest('.'))")
           echo "go=$go_digest py=$py_digest"
           test "$go_digest" = "$py_digest"
-      - name: hook front door matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence.py native/toidx/dist/toidx.exe
-      # Golden fixtures for TestPostToolGolden (go test replays them in-process):
-      # recorded from run.py on every Windows run and uploaded, so a first set or
-      # a refresh can be downloaded and committed under native/toidx/testdata/posttool.
-      - name: PostToolUse golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence.py --record "$RUNNER_TEMP/posttool-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+
+  hooks:
+    needs: build
+    # Run even when `build` is red (its tests may fail for reasons unrelated to
+    # the harness), as long as it produced the binary.
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # script: native/tests/<script>; dir: native/toidx/testdata/<dir>;
+          # artifact: the fixtures a fresh recording uploads; fixtures: false = no golden set.
+          - {hook: "PostToolUse (front door)", script: hook_equivalence.py, dir: posttool, artifact: posttool-fixtures, fixtures: true, bench: true}
+          - {hook: "PreToolUse:Read", script: hook_equivalence_pre_read.py, dir: pre-read, artifact: pre-read-fixtures, fixtures: true}
+          - {hook: "UserPromptSubmit", script: hook_equivalence_prompt.py, dir: prompt, artifact: prompt-fixtures, fixtures: true}
+          - {hook: "refetch guard", script: hook_equivalence_guard.py, dir: guard, artifact: guard-fixtures, fixtures: true}
+          - {hook: "SubagentStart code-map hint", script: hook_equivalence_codemap.py, fixtures: false}
+          - {hook: "Stop and SessionEnd", script: hook_equivalence_stop.py, dir: stop, artifact: stop-fixtures, fixtures: true}
+          - {hook: "SessionStart", script: hook_equivalence_session_start.py, dir: session-start, artifact: session-start-fixtures, fixtures: true}
+          - {hook: "pre-fanout checkpoint", script: hook_equivalence_fanout.py, dir: fanout, artifact: fanout-fixtures, fixtures: true}
+          - {hook: "compaction hooks", script: hook_equivalence_compact.py, dir: compact, artifact: compact-fixtures, fixtures: true}
+    name: hook (${{ matrix.hook }})
+    defaults:
+      run:
+        shell: bash
+    env:
+      TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+    steps:
+      - name: Exclude the workspace and temp dir from Defender
+        continue-on-error: true
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, $env:RUNNER_TOOL_CACHE
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          name: posttool-fixtures
-          path: ${{ runner.temp }}/posttool-fixtures
-      - name: PostToolUse golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/posttool/*.json') != '' }}
-        run: cd ../.. && python native/tests/hook_equivalence.py --check native/toidx/testdata/posttool "$RUNNER_TEMP/posttool-fixtures"
-      - name: PostToolUse golden fixtures are deterministic (a second recording equals the first)
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence.py --record "$RUNNER_TEMP/posttool-fixtures-2"
-          python native/tests/hook_equivalence.py --check "$RUNNER_TEMP/posttool-fixtures" "$RUNNER_TEMP/posttool-fixtures-2"
-      - name: PostToolUse timing, run.py vs toidx
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        continue-on-error: true  # informational; the table lands in the job summary
-        run: cd ../.. && python native/tests/posttool_bench.py native/toidx/dist/toidx.exe 12
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
         with:
           name: toidx-${{ runner.os }}
-          path: native/toidx/dist/${{ matrix.out }}
-      # PreToolUse:Read answered natively (prr_*.go): the same steps as PostToolUse.
-      - name: PreToolUse:Read matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_pre_read.py native/toidx/dist/toidx.exe
-      - name: PreToolUse:Read golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_pre_read.py --record "$RUNNER_TEMP/pre-read-fixtures"
+          path: native/toidx/dist
+      - name: ${{ matrix.hook }} matches run.py
+        if: ${{ !cancelled() }}
+        run: python native/tests/${{ matrix.script }} native/toidx/dist/toidx.exe
+      # The golden fixtures are what TestXxxGolden replays in-process. A fresh
+      # recording is always uploaded, so a first set or a refresh can be downloaded
+      # and committed under native/toidx/testdata/<dir>.
+      - name: ${{ matrix.hook }} golden fixtures, record
+        if: ${{ !cancelled() && matrix.fixtures }}
+        run: python native/tests/${{ matrix.script }} --record "$RUNNER_TEMP/${{ matrix.artifact }}"
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && matrix.fixtures }}
         with:
-          name: pre-read-fixtures
-          path: ${{ runner.temp }}/pre-read-fixtures
-      - name: PreToolUse:Read golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/pre-read/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_pre_read.py --check native/toidx/testdata/pre-read "$RUNNER_TEMP/pre-read-fixtures"
-      - name: PreToolUse:Read golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/${{ matrix.artifact }}
+      - name: ${{ matrix.hook }} golden fixtures are up to date
+        if: ${{ !cancelled() && matrix.fixtures && hashFiles(format('native/toidx/testdata/{0}/**/*.json', matrix.dir)) != '' }}
+        run: python native/tests/${{ matrix.script }} --check "native/toidx/testdata/${{ matrix.dir }}" "$RUNNER_TEMP/${{ matrix.artifact }}"
+      - name: ${{ matrix.hook }} golden fixtures are deterministic (a second recording equals the first)
+        if: ${{ !cancelled() && matrix.fixtures && github.event_name != 'push' }}
         run: |
-          cd ../..
-          python native/tests/hook_equivalence_pre_read.py --record "$RUNNER_TEMP/pre-read-fixtures-2"
-          python native/tests/hook_equivalence_pre_read.py --check "$RUNNER_TEMP/pre-read-fixtures" "$RUNNER_TEMP/pre-read-fixtures-2"
-      # UserPromptSubmit answered natively (ups_*.go): the same steps.
-      - name: UserPromptSubmit matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_prompt.py native/toidx/dist/toidx.exe
-      - name: UserPromptSubmit golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_prompt.py --record "$RUNNER_TEMP/prompt-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        with:
-          name: prompt-fixtures
-          path: ${{ runner.temp }}/prompt-fixtures
-      - name: UserPromptSubmit golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/prompt/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_prompt.py --check native/toidx/testdata/prompt "$RUNNER_TEMP/prompt-fixtures"
-      - name: UserPromptSubmit golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence_prompt.py --record "$RUNNER_TEMP/prompt-fixtures-2"
-          python native/tests/hook_equivalence_prompt.py --check "$RUNNER_TEMP/prompt-fixtures" "$RUNNER_TEMP/prompt-fixtures-2"
-      # PreToolUse refetch guard (rg_*.go) and Stop / SessionEnd (st_*.go) answered natively: the same steps each.
-      - name: refetch guard matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_guard.py native/toidx/dist/toidx.exe
-      - name: refetch guard golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_guard.py --record "$RUNNER_TEMP/guard-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        with:
-          name: guard-fixtures
-          path: ${{ runner.temp }}/guard-fixtures
-      - name: refetch guard golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/guard/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_guard.py --check native/toidx/testdata/guard "$RUNNER_TEMP/guard-fixtures"
-      - name: refetch guard golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence_guard.py --record "$RUNNER_TEMP/guard-fixtures-2"
-          python native/tests/hook_equivalence_guard.py --check "$RUNNER_TEMP/guard-fixtures" "$RUNNER_TEMP/guard-fixtures-2"
-      - name: SubagentStart code-map hint matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_codemap.py native/toidx/dist/toidx.exe
-      - name: Stop and SessionEnd match run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_stop.py native/toidx/dist/toidx.exe
-      - name: Stop and SessionEnd golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_stop.py --record "$RUNNER_TEMP/stop-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        with:
-          name: stop-fixtures
-          path: ${{ runner.temp }}/stop-fixtures
-      - name: Stop and SessionEnd golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/stop/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_stop.py --check native/toidx/testdata/stop "$RUNNER_TEMP/stop-fixtures"
-      - name: Stop and SessionEnd golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence_stop.py --record "$RUNNER_TEMP/stop-fixtures-2"
-          python native/tests/hook_equivalence_stop.py --check "$RUNNER_TEMP/stop-fixtures" "$RUNNER_TEMP/stop-fixtures-2"
-      # SessionStart: the whole runner (ss_*.go)
-      - name: SessionStart matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_session_start.py native/toidx/dist/toidx.exe
-      - name: SessionStart golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_session_start.py --record "$RUNNER_TEMP/session-start-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        with:
-          name: session-start-fixtures
-          path: ${{ runner.temp }}/session-start-fixtures
-      - name: SessionStart golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/session-start/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_session_start.py --check native/toidx/testdata/session-start "$RUNNER_TEMP/session-start-fixtures"
-      - name: SessionStart golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence_session_start.py --record "$RUNNER_TEMP/session-start-fixtures-2"
-          python native/tests/hook_equivalence_session_start.py --check "$RUNNER_TEMP/session-start-fixtures" "$RUNNER_TEMP/session-start-fixtures-2"
-      # PreToolUse on Agent|Task: the pre-fanout checkpoint (pf_*.go)
-      - name: pre-fanout checkpoint matches run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_fanout.py native/toidx/dist/toidx.exe
-      - name: pre-fanout checkpoint golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_fanout.py --record "$RUNNER_TEMP/fanout-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        with:
-          name: fanout-fixtures
-          path: ${{ runner.temp }}/fanout-fixtures
-      - name: pre-fanout checkpoint golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/fanout/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_fanout.py --check native/toidx/testdata/fanout "$RUNNER_TEMP/fanout-fixtures"
-      - name: pre-fanout checkpoint golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence_fanout.py --record "$RUNNER_TEMP/fanout-fixtures-2"
-          python native/tests/hook_equivalence_fanout.py --check "$RUNNER_TEMP/fanout-fixtures" "$RUNNER_TEMP/fanout-fixtures-2"
-      # PreCompact, PostCompact, CwdChanged, StopFailure: the compaction hooks (pc_*.go)
-      - name: compaction hooks match run.py
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        run: cd ../.. && python native/tests/hook_equivalence_compact.py native/toidx/dist/toidx.exe
-      - name: compaction hooks golden fixtures, record
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_compact.py --record "$RUNNER_TEMP/compact-fixtures"
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        with:
-          name: compact-fixtures
-          path: ${{ runner.temp }}/compact-fixtures
-      - name: compaction hooks golden fixtures are up to date
-        if: ${{ !cancelled() && runner.os == 'Windows' && hashFiles('native/toidx/testdata/compact/*/*.json') != '' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: cd ../.. && python native/tests/hook_equivalence_compact.py --check native/toidx/testdata/compact "$RUNNER_TEMP/compact-fixtures"
-      - name: compaction hooks golden fixtures are deterministic
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        env:
-          TOIDX_GOLDEN_BASE: ${{ runner.temp }}
-        run: |
-          cd ../..
-          python native/tests/hook_equivalence_compact.py --record "$RUNNER_TEMP/compact-fixtures-2"
-          python native/tests/hook_equivalence_compact.py --check "$RUNNER_TEMP/compact-fixtures" "$RUNNER_TEMP/compact-fixtures-2"
+          python native/tests/${{ matrix.script }} --record "$RUNNER_TEMP/${{ matrix.artifact }}-2"
+          python native/tests/${{ matrix.script }} --check "$RUNNER_TEMP/${{ matrix.artifact }}" "$RUNNER_TEMP/${{ matrix.artifact }}-2"
+      - name: PostToolUse timing, run.py vs toidx
+        if: ${{ !cancelled() && matrix.bench }}
+        continue-on-error: true  # informational; the table lands in the job summary
+        run: python native/tests/posttool_bench.py native/toidx/dist/toidx.exe 12
