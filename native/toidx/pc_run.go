@@ -138,12 +138,14 @@ func pcNativeTo(kind string, data []byte, interp string, plan hookPlan, now time
 			return pcClearNativeTo(in, stdout, stderr)
 		case "post":
 			return pcPostNativeTo(in, now, stdout, stderr)
+		case "dynamic":
+			return pcDynamicNativeTo(in, now, stdout, stderr)
 		case "capture":
 			return pcCaptureNativeTo(in, "auto", now, stderr)
 		case "failure":
 			return pcCaptureNativeTo(in, "stop-failure", now, stderr)
 		}
-		ptHandOff("not_ported")
+		ptHandOff("unknown_kind")
 		return false
 	})
 }
