@@ -32,10 +32,10 @@
   },
   "fable_5_2": {
    "input": 8.0,
-   "output": 40.0,
-   "cache_read": 0.2,
    "cache_write": 10.0,
-   "cache_write_1h": 16.0
+   "cache_write_1h": 16.0,
+   "cache_read": 0.2,
+   "output": 40.0
   },
   "haiku": {
    "input": 1.0,
@@ -50,13 +50,6 @@
    "cache_read": 0.03,
    "cache_write": 0.3,
    "cache_write_1h": 0.5
-  },
-  "haiku_3_5": {
-   "input": 0.8,
-   "cache_write": 1.0,
-   "cache_write_1h": 1.6,
-   "cache_read": 0.08,
-   "output": 4.0
   },
   "haiku_4_5": {
    "input": 1.0,
@@ -85,6 +78,13 @@
    "cache_write_1h": 20.0,
    "cache_read": 0.25,
    "output": 50.0
+  },
+  "mythos_5_2": {
+   "input": 8.0,
+   "cache_write": 10.0,
+   "cache_write_1h": 16.0,
+   "cache_read": 0.2,
+   "output": 40.0
   },
   "opus": {
    "input": 5.0,
@@ -215,5 +215,5 @@
    "output": 2.5
   }
  },
- "generated_at": "2026-11-01T06:31:16Z"
+ "generated_at": "2026-12-05T15:50:07Z"
 }
